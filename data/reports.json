@@ -1,6 +1,33 @@
 {
-  "updatedAt": "2026-12-08T22:43:45+08:00",
+  "updatedAt": "2026-12-08T23:47:15+08:00",
   "reports": [
+    {
+      "slot": "2026-12-09T00:00:00+08:00",
+      "published": "2026-12-08T13:32:19Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOb29SSW1fT2xSeWFDNVRXRDVUcXQzVkxzdzlVOGdHT2JMNE5ocXVTNFlXSEtoZURPSFFDNVpMdjlSa05SdThTa3lFc1picGY1a2tJSWw5Z0Q2QzlHYmVjcEdQdFFTYUpEeUhlX0x6NFpCcmI3aV9Xb1l6VExoVnNaSnVXZDhCVEFPMlQyS1o5d2Uzdm53RG9fMmlLWGVQV054aVdnSzQtTy16clMtNDBJTDB1VHBjY2tmak52eHpuMkZNVElTUXZTWEYzQUQ?oc=5",
+      "title": "政府關門逼近 美參眾兩院分歧",
+      "market": "美股盤中走勢分歧，道瓊工業指數跌 0.23% 報 50305.50，標普 500 跌 0.09%，那斯達克漲 0.13%，費城半導體指數跌 0.73%；歐股交易中，歐洲斯托克 50 漲 0.17%，德國 DAX 跌 0.02%。",
+      "news": "據 Reuters 報導，美國政府關門期限逼近，眾議院與參議院對於如何維持聯邦機構運作仍意見分歧。",
+      "tone": "中性",
+      "watch": "市場將關注國會能否在期限前就聯邦機構運作方案達成共識，若僵局延續、政府關門成真，市場避險情緒可能升溫。",
+      "narration": {
+        "intro": "台灣時間 0 點，美股快報。",
+        "market": "美股盤中漲跌互見，道瓊下跌 0.23%，標普 500 小跌 0.09%，那斯達克則上漲 0.13%，費城半導體指數下跌 0.73%，晶片股相對疲弱。歐股仍在交易，歐洲斯托克 50 小漲 0.17%。",
+        "news": "根據路透社報導，雙方爭議的焦點在於要用什麼方式讓聯邦機構維持運作，目前仍未取得共識。",
+        "watch": "接下來要看國會能否在期限前談出方案，如果僵局延續、政府真的關門，市場避險情緒可能升溫。以上內容僅供參考，不構成投資建議。"
+      },
+      "video": "videos/2026-12-09-0000.mp4",
+      "videoSeconds": 49.7,
+      "youtube": {
+        "id": "8RpUwmAjmLc",
+        "url": "https://youtube.com/shorts/8RpUwmAjmLc",
+        "privacy": "private",
+        "publishAt": "2026-12-08T16:00:00Z",
+        "uploadedAt": "2026-12-08T15:48:54+00:00"
+      }
+    },
     {
       "slot": "2026-12-08T23:00:00+08:00",
       "published": "2026-12-08T13:38:34Z",
@@ -991,26 +1018,6 @@
       },
       "video": "videos/2026-12-07-0100.mp4",
       "videoSeconds": 50.0
-    },
-    {
-      "slot": "2026-12-07T00:00:00+08:00",
-      "published": "2026-12-06T11:45:06Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=1f55359e213f1cf91ea7776805d564c32967be411a30af312b6c652741924817",
-      "title": "輝達走私疑雲延燒 半導體重挫",
-      "market": "前一交易日收盤，半導體 ETF（SOXX）跌 6.59%，那斯達克 100 ETF（QQQ）跌 2.64%，標普 500 ETF（SPY）跌 1.50%，道瓊 ETF（DIA）跌 0.81%，科技與晶片股賣壓明顯。",
-      "news": "據 Yahoo 報導，輝達執行長黃仁勳承認公司晶片遭走私，參議員華倫則批評他在參議院作證時假裝不知情，未能對晶片走私至中國一事給出交代。",
-      "tone": "偏空",
-      "watch": "市場將關注華府對輝達晶片走私問題的後續調查與監管動向，若監管壓力升溫，半導體類股的波動可能持續擴大。",
-      "narration": {
-        "intro": "台灣時間 0 點，美股快報，焦點是輝達晶片走私疑雲。",
-        "market": "前一交易日收盤，半導體 ETF 重挫 6.59%，那斯達克 100 ETF 跌 2.64%，標普 500 ETF 跌 1.50%，道瓊 ETF 也跌 0.81%，科技股賣壓沉重。",
-        "news": "根據 Yahoo 報導，輝達執行長黃仁勳承認公司晶片遭到走私，參議員華倫批評他在參議院作證時假裝不知情，並表示這樣的態度無法讓他脫身。",
-        "watch": "接下來市場會關注華府對輝達的後續調查與監管動向，如果壓力升溫，半導體類股可能持續震盪。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-07-0000.mp4",
-      "videoSeconds": 49.4
     }
   ]
 }
