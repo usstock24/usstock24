@@ -56,6 +56,8 @@ jobs:
           key: videos-${{ github.run_id }}
           restore-keys: videos-
       - name: 補抓快取裡沒有的影片
+        env:
+          VIDEO_SEED_URL: https://github.com/${{ github.repository }}/releases/download/videos-seed
         run: python scripts/fetch_videos.py
 
       - name: 寫入 YouTube 授權檔
