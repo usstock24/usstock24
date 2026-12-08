@@ -1,6 +1,26 @@
 {
-  "updatedAt": "2026-12-09T04:36:43+08:00",
+  "updatedAt": "2026-12-09T05:35:28+08:00",
   "reports": [
+    {
+      "slot": "2026-12-09T06:00:00+08:00",
+      "published": "2026-12-08T20:04:56Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPSUowRDdVbWJTVU5Ed2dwRXZ0ZzRmb3BTa01zN09NckhPS3JlZnlBdzdfeWRjWW5VYVRteVBrSjRiMDFoM0dlWXVrVHFMMmE5M2ZMRUJQdXdfc1JMeGVrYXJ2SXh1YVBWZ1hONXZOQ3pidV8ySzBtVVY1S2pfcUVoWC0xWnIzWHVKNTRydk9kQm0wSEc5MlBQbEcyNUM0cWhZRW9NX0hqZjhiNW14VEpLdmZpTFkzaUREaUQtcUU3OVZYWUU?oc=5",
+      "title": "美眾院週三表決延長政府經費",
+      "market": "美股已收盤，道瓊漲 0.63% 收 50738.80 點、標普 500 漲 0.48% 收 7257.08 點、那斯達克漲 0.84% 收 24026.10 點，費城半導體指數則跌 0.65%。盤後 SPY 跌 0.16%、QQQ 跌 0.15%，交易中的那斯達克 100 期貨漲 0.73%、標普 500 期貨漲 0.29%。",
+      "news": "據路透報導，美國眾議院已排定於週三表決延長政府經費的法案，以避免政府關門。",
+      "tone": "偏多",
+      "watch": "市場將關注眾議院週三的表決結果，若順利通過，政府關門的不確定性可望降低；若表決受阻，市場避險情緒可能升溫。",
+      "narration": {
+        "intro": "台灣時間 6 點，美股快報。",
+        "market": "美股已經收盤，三大指數全面收高，道瓊漲 0.63%，標普 500 漲 0.48%，那斯達克漲 0.84%，不過費城半導體指數逆勢跌 0.65%。盤後標普 500 ETF 小跌 0.16%，交易中的那斯達克 100 期貨則漲 0.73%。",
+        "news": "路透報導指出，這項法案的目的是讓聯邦政府經費得以延續，避免政府關門，相關議程已經排定。",
+        "watch": "接下來要看表決能否順利過關，若通過，政府關門的不確定性可望降低；若過程受阻，市場避險情緒可能升溫。以上內容僅供參考，不構成投資建議。"
+      },
+      "video": "videos/2026-12-09-0600.mp4",
+      "videoSeconds": 50.9
+    },
     {
       "slot": "2026-12-09T05:00:00+08:00",
       "published": "2026-12-08T19:19:01Z",
@@ -998,26 +1018,6 @@
         "news": "根據 Yahoo 報導，博通將在 12 月 9 日公布財報，先前 OpenAI 與 Google 的相關消息壓低股價，市場關注其 AI 前景能否經得起考驗。",
         "watch": "博通財報將被視為 AI 晶片需求的重要指標，如果內容不如預期，半導體類股的壓力可能延續。以上內容僅供參考，不構成投資建議。"
       }
-    },
-    {
-      "slot": "2026-12-07T06:00:00+08:00",
-      "published": "2026-12-06T19:01:39Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=82bf0d4585d06c8e5abaf88a9c9e3f087cf36411aadcb4acd2644ef96b4fa13b",
-      "title": "AI 交易震盪 半導體重挫",
-      "market": "前一交易日收盤，半導體 ETF（SOXX）跌 6.59%，那斯達克 100 ETF（QQQ）跌 2.64%，標普 500 ETF（SPY）跌 1.50% 至 728.08 美元，道瓊 ETF（DIA）跌 0.81%。",
-      "news": "據 Yahoo 報導，隨著市場對 AI 泡沫破裂的擔憂升溫，華爾街策略師認為 AI 泡沫「並非破裂，而是在消風」，投資人正試圖理解震盪的 AI 交易。",
-      "tone": "偏空",
-      "watch": "市場將關注 AI 相關類股能否止穩，若半導體持續走弱，代表科技股的修正壓力可能延續。",
-      "narration": {
-        "intro": "台灣時間 6 點，美股快報，AI 交易震盪，半導體重挫。",
-        "market": "前一交易日收盤，半導體 ETF 大跌 6.59%，那斯達克 100 ETF 跌 2.64%，標普 500 ETF 跌 1.50%，道瓊 ETF 跌 0.81%，科技股賣壓明顯。",
-        "news": "根據 Yahoo 報導，市場對 AI 泡沫破裂的擔憂升溫，華爾街策略師則認為，AI 泡沫並不是破裂，而是正在消風。",
-        "watch": "接下來市場將關注 AI 相關類股能否止穩，若半導體持續走弱，科技股修正壓力可能延續。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-07-0600.mp4",
-      "videoSeconds": 45.0
     }
   ]
 }
