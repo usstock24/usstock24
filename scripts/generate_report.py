@@ -508,7 +508,7 @@ def update_market() -> None:
 
 
 def upload_youtube(slot: str) -> None:
-    """上傳時段（07、14、16、22 點）的影片以私人狀態上傳 YouTube；尚未授權或失敗都不影響快報。"""
+    """每個整點的影片都上傳 YouTube（預約整點公開）；尚未授權或失敗都不影響快報。"""
     try:
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "upload_youtube.py"), "--auto", "--slot", slot[:13]],

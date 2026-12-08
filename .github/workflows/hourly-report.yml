@@ -1,4 +1,4 @@
-# 每小時在雲端產生整點快報與短影音，上傳 YouTube（7、14、16、22 點），並部署網站到 GitHub Pages。
+# 每小時在雲端產生整點快報與短影音，上傳 YouTube（每個整點，預約整點公開），並部署網站到 GitHub Pages。
 # 需要的設定（GitHub 存放庫 → Settings）：
 #   Secrets：ANTHROPIC_API_KEY、FINNHUB_API_KEY、ELEVENLABS_API_KEY、ELEVENLABS_VOICE_ID、
 #            YOUTUBE_CLIENT_JSON、YOUTUBE_TOKEN_JSON

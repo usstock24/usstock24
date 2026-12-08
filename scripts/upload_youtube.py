@@ -7,12 +7,12 @@
 之後：
     python3 scripts/upload_youtube.py --slot 2026-12-08T07     # 上傳指定整點
     python3 scripts/upload_youtube.py --print --slot 2026-12-08T07  # 只印出標題與說明（手動上傳用）
-    python3 scripts/upload_youtube.py --auto --slot ...         # 排程用：不在上傳時段、尚未授權或已上傳就略過
+    python3 scripts/upload_youtube.py --auto --slot ...         # 排程用：尚未授權或已上傳就略過
 
 說明：
-- 只上傳 UPLOAD_HOURS 這幾個整點，一律先設為「私人」，由你在 YouTube Studio 確認後再公開。
-- Google 規定：尚未通過 API 稽核的專案，用 API 上傳的影片會被鎖定為私人。通過稽核後可把
-  PUBLISH_AT_SLOT 改成 True，影片會在整點自動公開。
+- 每個整點都上傳。整點還沒到時先設為「私人」並預約在整點自動公開；在那之前可到 YouTube Studio
+  攔下有問題的影片。整點已過才上傳（例如手動補跑）就直接公開。
+- 只有 MAIN_HOURS 這幾個整點會通知訂閱者，其他時段照常公開但不推播，避免一天 24 次通知。
 - 憑證：OAuth 用戶端檔放在 .secrets/youtube-client.json，登入後的權杖存在 .secrets/youtube-token.json，
   兩者都不可提交到 git。
 """
@@ -35,9 +35,15 @@ CLIENT_FILE = SECRETS / "youtube-client.json"
 TOKEN_FILE = SECRETS / "youtube-token.json"
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 
-UPLOAD_HOURS = {7: "早安美股", 14: "台股收盤", 16: "歐股開盤", 22: "美股開盤前"}  # 台灣時間
-PRIVACY = "private"
-PUBLISH_AT_SLOT = False  # 通過 API 稽核後改成 True：影片在整點自動公開
+# 每個整點的系列名稱（台灣時間；美股時段以冬令時間為準）。
+SERIES = {
+    0: "美股盤中", 1: "美股盤中", 2: "美股盤中", 3: "美股盤中", 4: "美股尾盤", 5: "美股收盤",
+    6: "美股盤後", 7: "早安美股", 8: "台股開盤前", 9: "台股開盤", 10: "台股盤中", 11: "台股盤中",
+    12: "台股盤中", 13: "台股尾盤", 14: "台股收盤", 15: "亞股收盤", 16: "歐股開盤", 17: "歐股盤中",
+    18: "歐股盤中", 19: "美股盤前", 20: "美股盤前", 21: "美股期貨", 22: "美股開盤前", 23: "美股開盤",
+}
+MAIN_HOURS = {7, 14, 16, 22}  # 這些整點會通知訂閱者
+PUBLISH_AT_SLOT = True   # 整點還沒到：先設私人，預約整點自動公開；False 則一律私人、手動公開
 CATEGORY_NEWS = "25"     # YouTube 類別：新聞與政治
 SITE_URL = os.environ.get("SITE_URL", "")  # 網站網址（雲端排程由 GitHub 設定帶入），會加到說明欄
 TAGS = ["美股", "美股快報", "美股盤勢", "台股", "美股期貨", "財經新聞", "Shorts"]
@@ -51,9 +57,16 @@ def load_report(slot: str) -> tuple[dict, dict]:
     sys.exit(f"錯誤：找不到整點 {slot} 的快報。")
 
 
+def privacy(slot: datetime) -> str:
+    """整點還沒到就先私人（預約公開）；已過整點且開啟自動公開就直接公開。"""
+    if not PUBLISH_AT_SLOT or slot > datetime.now(timezone.utc):
+        return "private"
+    return "public"
+
+
 def metadata(report: dict) -> dict:
     slot = datetime.fromisoformat(report["slot"])
-    series = UPLOAD_HOURS.get(slot.hour, "美股快報")
+    series = SERIES.get(slot.hour, "美股快報")
     title = f"{report['title']}｜{series} {slot:%m/%d %H:%M} #Shorts"
     lines = [
         report["market"],
@@ -63,7 +76,7 @@ def metadata(report: dict) -> dict:
         f"觀察重點：{report['watch']}",
         "",
         f"⏰ 台灣時間 {slot:%Y/%m/%d %H:%M}",
-        "📊 每日 07:00 美股收盤｜14:00 台股收盤｜16:00 歐股開盤｜22:00 美股開盤前",
+        "📊 每天 24 小時、每個整點更新｜07:00 美股收盤｜14:00 台股收盤｜16:00 歐股開盤｜22:00 美股開盤前",
     ]
     if SITE_URL:
         lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
@@ -73,8 +86,8 @@ def metadata(report: dict) -> dict:
         "",
         "#美股 #美股快報 #台股 #Shorts",
     ]
-    status = {"privacyStatus": PRIVACY, "selfDeclaredMadeForKids": False}
-    if PUBLISH_AT_SLOT and slot > datetime.now(timezone.utc):
+    status = {"privacyStatus": privacy(slot), "selfDeclaredMadeForKids": False}
+    if status["privacyStatus"] == "private" and PUBLISH_AT_SLOT:
         status["publishAt"] = slot.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {
         "snippet": {
@@ -128,7 +141,9 @@ def upload(report: dict, creds) -> str:
 
     youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
     media = MediaFileUpload(str(ROOT / report["video"]), mimetype="video/mp4", chunksize=-1, resumable=True)
-    request = youtube.videos().insert(part="snippet,status", body=metadata(report), media_body=media)
+    hour = datetime.fromisoformat(report["slot"]).hour
+    request = youtube.videos().insert(part="snippet,status", body=metadata(report), media_body=media,
+                                      notifySubscribers=hour in MAIN_HOURS)
     response = None
     while response is None:
         _, response = request.next_chunk()
@@ -140,7 +155,7 @@ def main() -> int:
     parser.add_argument("--auth", action="store_true", help="登入 Google 並授權上傳（第一次使用）")
     parser.add_argument("--slot", help="整點，例如 2026-12-08T07（預設最新一則）")
     parser.add_argument("--print", action="store_true", help="只印出標題與說明，不上傳")
-    parser.add_argument("--auto", action="store_true", help="排程用：不在上傳時段、尚未授權或已上傳就略過")
+    parser.add_argument("--auto", action="store_true", help="排程用：尚未授權或已上傳就略過")
     parser.add_argument("--force", action="store_true", help="已上傳過也再上傳一次")
     args = parser.parse_args()
 
@@ -153,14 +168,9 @@ def main() -> int:
     data = json.loads(REPORTS_FILE.read_text(encoding="utf-8"))
     slot = args.slot or max(r["slot"] for r in data["reports"])[:13]
     data, report = load_report(slot)
-    hour = datetime.fromisoformat(report["slot"]).hour
-
     if args.print:
         meta = metadata(report)
         print(f"標題：\n{meta['snippet']['title']}\n\n說明：\n{meta['snippet']['description']}")
-        return 0
-    if args.auto and hour not in UPLOAD_HOURS:
-        print(f"YouTube：{hour:02d}:00 不是上傳時段，略過。")
         return 0
     if report.get("youtube") and not args.force:
         print(f"YouTube：已上傳過（{report['youtube']['url']}），略過。")
@@ -173,18 +183,21 @@ def main() -> int:
         print("YouTube：尚未授權，略過（請執行 python3 scripts/upload_youtube.py --auth）。")
         return 0 if args.auto else 1
 
+    meta_status = metadata(report)["status"]
+    shown = "預約 " + datetime.fromisoformat(report["slot"]).strftime("%H:%M") + " 公開" if "publishAt" in meta_status else meta_status["privacyStatus"]
     video_id = upload(report, creds)
     url = f"https://youtube.com/shorts/{video_id}"
     # 重新讀取再寫入，避免蓋掉上傳期間的其他更新。
     data = json.loads(REPORTS_FILE.read_text(encoding="utf-8"))
     for item in data["reports"]:
         if item["slot"] == report["slot"]:
-            item["youtube"] = {"id": video_id, "url": url, "privacy": PRIVACY,
+            item["youtube"] = {"id": video_id, "url": url, "privacy": meta_status["privacyStatus"],
+                               "publishAt": meta_status.get("publishAt"),
                                "uploadedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat()}
     temp = REPORTS_FILE.with_suffix(".json.tmp")
     temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temp.replace(REPORTS_FILE)
-    print(f"YouTube：已上傳（{PRIVACY}）{url}")
+    print(f"YouTube：已上傳（{shown}）{url}")
     return 0
 
 

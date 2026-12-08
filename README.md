@@ -123,7 +123,7 @@ python3 scripts/update_market.py
 
 ## 上傳 YouTube Shorts（`scripts/upload_youtube.py`）
 
-台灣時間 07、14、16、22 點的快報做好影片後，會自動以**私人**狀態上傳 YouTube，在 `data/reports.json` 該則加上 `youtube`（影片網址）。確認內容後在 YouTube Studio 手動公開。
+每個整點的快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。只有 07、14、16、22 點會通知訂閱者。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
 
 - 第一次：在 Google Cloud 建立 OAuth 用戶端（桌面應用程式），下載成 `.secrets/youtube-client.json`，再執行 `python3 scripts/upload_youtube.py --auth` 登入授權。`.secrets/` 已列在 `.gitignore`。
 - 尚未授權時排程會略過上傳，不影響快報與影片。
@@ -148,7 +148,7 @@ cd us-market-watch && python3 -m http.server 8765
 
 ## 雲端自動執行（GitHub Actions ＋ GitHub Pages）
 
-`.github/workflows/hourly-report.yml` 每小時 35 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（7、14、16、22 點，私人）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
+`.github/workflows/hourly-report.yml` 每小時 35 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每個整點，預約整點公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
 
 - 影片不放進 git（太大）：每次執行用 Actions 快取保留，快取被清掉時由 `scripts/fetch_videos.py` 從線上網站補回。
 - 需要在存放庫 Settings 設定：
