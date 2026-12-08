@@ -110,7 +110,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           mkdir _site
-          cp -r index.html privacy.html terms.html css js data videos _site/
+          cp -r index.html privacy.html terms.html google*.html css js data videos _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         if: ${{ !cancelled() }}
