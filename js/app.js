@@ -351,7 +351,7 @@ function setVideoMode(on) {
 function playReport(index) {
   const report = reports[index];
   query('#video-title').textContent = hourFormat.format(reportTimes[index])+' 美股快報';
-  if (report.video) {
+  if (report.video && !brokenVideos.has(report.video)) {
     // 有排程做好的短影音就播放影片。
     setVideoMode(true);
     video.src = report.video;
@@ -372,6 +372,14 @@ function playReport(index) {
 const shortPlayer = query('#short-player');
 const inlineVideo = query('#inline-video');
 let shortPlaying = false;
+const brokenVideos = new Set(); // 讀不到的影片（例如還沒部署到網站），改用文字版播放
+inlineVideo.addEventListener('error',() => {
+  const src = inlineVideo.getAttribute('src');
+  if (!src) return;
+  brokenVideos.add(src);
+  stopShort();
+  shortPlayer.classList.add('no-video');
+});
 const COVER_TIME = 1; // 停在開場標題畫面當封面
 inlineVideo.addEventListener('loadedmetadata',() => { if (!shortPlayer.classList.contains('playing')) inlineVideo.currentTime = COVER_TIME; });
 function stopShort() {
@@ -382,7 +390,7 @@ function loadShort(report) {
   const resume = shortPlaying;
   inlineVideo.pause();
   stopShort();
-  if (report.video) {
+  if (report.video && !brokenVideos.has(report.video)) {
     if (inlineVideo.getAttribute('src') !== report.video) inlineVideo.src = report.video;
     else if (!resume) inlineVideo.currentTime = COVER_TIME;
     shortPlayer.classList.remove('no-video');
@@ -395,7 +403,7 @@ function loadShort(report) {
 }
 function playShort() {
   const index = Number(reportSelect.value);
-  if (!reports[index].video) { playReport(index); return; }
+  if (!reports[index].video || brokenVideos.has(reports[index].video)) { playReport(index); return; }
   shortPlayer.classList.add('playing');
   inlineVideo.controls = true;
   inlineVideo.currentTime = 0;
@@ -447,7 +455,13 @@ function showPreviousReports(selectedIndex) {
     card.type = 'button';
     card.className = 'short-card';
     card.innerHTML = '<span class="play-icon" aria-hidden="true">▶</span><span class="short-card-duration"></span>';
-    if (report.video) {
+    const fallback = () => {
+      const text = document.createElement('span');
+      text.className = 'short-card-fallback';
+      text.textContent = label+' '+report.title;
+      return text;
+    };
+    if (report.video && !brokenVideos.has(report.video)) {
       const cover = document.createElement('video');
       cover.className = 'short-video';
       cover.muted = true;
@@ -455,14 +469,12 @@ function showPreviousReports(selectedIndex) {
       cover.preload = 'metadata';
       cover.tabIndex = -1;
       cover.addEventListener('loadedmetadata',() => { cover.currentTime = COVER_TIME; });
+      cover.addEventListener('error',() => { brokenVideos.add(report.video); cover.replaceWith(fallback()); });
       cover.dataset.src = report.video;
       if (coverObserver) coverObserver.observe(cover); else cover.src = report.video;
       card.prepend(cover);
     } else {
-      const text = document.createElement('span');
-      text.className = 'short-card-fallback';
-      text.textContent = label+' '+report.title;
-      card.prepend(text);
+      card.prepend(fallback());
     }
     card.querySelector('.short-card-duration').textContent = durationLabel(report);
     card.setAttribute('aria-label','播放 '+label+' '+report.title);
