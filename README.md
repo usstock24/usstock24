@@ -148,6 +148,12 @@ cd us-market-watch && python3 -m http.server 8765
 
 ## 雲端自動執行（GitHub Actions ＋ GitHub Pages）
 
+**休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷各交易所的開盤日與時段）：
+- 美股有開盤的日子（以紐約日期計，約台灣時間當天 13:00 到隔天 13:00）照常每小時產生快報。
+- 美股休市日（週末、美國假日）只在台股、日韓、港陸、英德股市交易時段（含收盤後第一個整點）每小時產生。
+- 其他時段不產生，但每天台灣時間 09:00 固定一則（新聞範圍放寬到 24 小時）。
+- 日曆套件出問題時一律照常產生，不讓快報中斷。
+
 `.github/workflows/hourly-report.yml` 每小時 35 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每個整點，預約整點公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
 
 - 影片不放進 git（太大）：每次執行用 Actions 快取保留，快取被清掉時由 `scripts/fetch_videos.py` 從線上網站補回。

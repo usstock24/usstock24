@@ -2,3 +2,4 @@
 anthropic>=0.125
 google-api-python-client
 google-auth-oauthlib
+exchange_calendars   # 判斷美股、台股、亞股、歐股的開盤日與交易時段

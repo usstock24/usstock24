@@ -191,9 +191,10 @@ def load_inputs(mock_dir: Path | None, slot: datetime) -> tuple[list[dict], dict
     return news, quotes
 
 
-def pick_candidates(news: list[dict], cutoff: datetime, used_urls: set[str]) -> list[dict]:
+def pick_candidates(news: list[dict], cutoff: datetime, used_urls: set[str],
+                    window_hours: int = NEWS_WINDOW_HOURS) -> list[dict]:
     end = int(cutoff.timestamp())
-    start = end - NEWS_WINDOW_HOURS * 3600
+    start = end - window_hours * 3600
     fresh = [
         item for item in news
         if start <= item.get("datetime", 0) <= end
@@ -262,6 +263,62 @@ def load_world(mock_dir: Path | None) -> dict:
     return world
 
 
+# ── 交易日曆：美股休市日（週末、美國假日）只在其他市場交易時段每小時更新，外加每天一則 ──
+US_CALENDAR = "XNYS"
+OTHER_CALENDARS = ["XTAI", "XTKS", "XKRX", "XHKG", "XSHG", "XLON", "XETR"]  # 台、日、韓、港、陸、英、德
+DAILY_HOUR = 9               # 美股休市日固定在台灣時間這個整點發一則
+DAILY_NEWS_WINDOW_HOURS = 24  # 休市日那一則的新聞範圍放寬，避免週末找不到新聞
+_calendars: dict = {}
+
+
+def calendar(code: str):
+    if code not in _calendars:
+        import exchange_calendars
+        _calendars[code] = exchange_calendars.get_calendar(code)
+    return _calendars[code]
+
+
+def us_trading_day(slot: datetime) -> bool:
+    """以紐約日期判斷：那一天美股有沒有開盤（台灣時間約當天下午到隔天中午）。"""
+    return calendar(US_CALENDAR).is_session(slot.astimezone(NEW_YORK).date().isoformat())
+
+
+def other_markets_open(slot: datetime) -> list[str]:
+    """整點前一小時內（含整點）有在交易的非美股市場；收盤後的第一個整點也算，方便做收盤整理。"""
+    import pandas as pd
+
+    moment = pd.Timestamp(slot.astimezone(timezone.utc))
+    open_codes = []
+    day = slot.astimezone(TAIPEI).date()
+    for code in OTHER_CALENDARS:
+        try:
+            cal = calendar(code)
+            sessions = cal.sessions_in_range(pd.Timestamp(day - timedelta(days=1)), pd.Timestamp(day + timedelta(days=1)))
+        except Exception as error:  # noqa: BLE001 - 某個市場的日曆還沒更新到今年，就只看其他市場
+            print(f"警告：{code} 交易日曆無法使用（{str(error)[:80]}），略過這個市場。", file=sys.stderr)
+            continue
+        for session in sessions:
+            if cal.session_open(session) <= moment and cal.session_close(session) > moment - pd.Timedelta(hours=1):
+                open_codes.append(code)
+                break
+    return open_codes
+
+
+def slot_plan(slot: datetime) -> str | None:
+    """這個整點要不要做快報。回傳 "hourly"、"daily" 或 None（略過）。
+
+    美股有開盤的日子照常每小時更新；美股休市日只在台股、亞股或歐股交易時段每小時更新，
+    另外每天台灣時間 DAILY_HOUR 點固定一則。日曆套件出問題時一律照常產生，不讓快報中斷。
+    """
+    try:
+        if us_trading_day(slot) or other_markets_open(slot):
+            return "hourly"
+    except Exception as error:  # noqa: BLE001 - 日曆失效時寧可多做，不要漏做
+        print(f"警告：交易日曆讀取失敗（{error}），照常產生快報。", file=sys.stderr)
+        return "hourly"
+    return "daily" if slot.astimezone(TAIPEI).hour == DAILY_HOUR else None
+
+
 def session_focus(slot: datetime) -> str:
     """依整點（換算成紐約時間，自動處理夏令時間）決定本時段要講哪些市場。"""
     ny = slot.astimezone(NEW_YORK)
@@ -271,6 +328,13 @@ def session_focus(slot: datetime) -> str:
     # 週末：美股週五收盤後到美股期貨週日晚間（約台灣週一 07 點）重新開盤前。
     if (tw.weekday() == 5 and tw_hour >= 7) or tw.weekday() == 6 or (tw.weekday() == 0 and tw_hour < 7):
         return "週末休市：全球股市與美股期貨休市，回顧上週美股收盤並說明本週焦點。"
+    try:
+        us_open = us_trading_day(slot)
+    except Exception:  # noqa: BLE001
+        us_open = True
+    if not us_open:
+        return ("美股今天休市（美國假日）：以有開盤的台股、亞股或歐股為主，"
+                "並回顧美股前一個交易日收盤；休市日不要描述美股盤中走勢。")
     if ny.weekday() < 5 and 9 * 60 + 30 <= minutes < 16 * 60:
         return "美股盤中：以美股四大指數為主，可簡短帶到期貨或歐股收盤。"
     if ny.weekday() < 5 and 4 * 60 <= minutes < 9 * 60 + 30:
@@ -582,12 +646,18 @@ def main() -> int:
         print(f"NOTHING_TO_DO：{slot_iso} 已有快報，略過。")
         return 0
 
+    plan = "hourly" if (args.force or args.mock) else slot_plan(slot)
+    if plan is None:
+        print(f"NOTHING_TO_DO：{slot_iso} 美股休市，台股、亞股、歐股也不在交易時段，這個整點不產生快報。")
+        return 0
+
     news, quotes = load_inputs(args.mock, slot)
     used_urls = {report["url"] for report in existing[:24]}
     cutoff = min(slot, now.astimezone(TAIPEI))
-    candidates = pick_candidates(news, cutoff, used_urls)
+    window = DAILY_NEWS_WINDOW_HOURS if plan == "daily" else NEWS_WINDOW_HOURS
+    candidates = pick_candidates(news, cutoff, used_urls, window)
     if not candidates:
-        print(f"NOTHING_TO_DO：{slot_iso} 前 {NEWS_WINDOW_HOURS} 小時沒有新的新聞，這個整點不產生快報。")
+        print(f"NOTHING_TO_DO：{slot_iso} 前 {window} 小時沒有新的新聞，這個整點不產生快報。")
         return 0
 
     quote_lines = [f"【本時段重點】{session_focus(slot)}", *describe_world(load_world(args.mock), now),
