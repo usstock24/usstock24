@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""把整點快報短影音上傳到 YouTube（Shorts）。
+
+第一次使用（只需一次，會開瀏覽器請你登入並按「允許」）：
+    python3 scripts/upload_youtube.py --auth
+
+之後：
+    python3 scripts/upload_youtube.py --slot 2026-12-08T07     # 上傳指定整點
+    python3 scripts/upload_youtube.py --print --slot 2026-12-08T07  # 只印出標題與說明（手動上傳用）
+    python3 scripts/upload_youtube.py --auto --slot ...         # 排程用：不在上傳時段、尚未授權或已上傳就略過
+
+說明：
+- 只上傳 UPLOAD_HOURS 這幾個整點，一律先設為「私人」，由你在 YouTube Studio 確認後再公開。
+- Google 規定：尚未通過 API 稽核的專案，用 API 上傳的影片會被鎖定為私人。通過稽核後可把
+  PUBLISH_AT_SLOT 改成 True，影片會在整點自動公開。
+- 憑證：OAuth 用戶端檔放在 .secrets/youtube-client.json，登入後的權杖存在 .secrets/youtube-token.json，
+  兩者都不可提交到 git。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import warnings
+from datetime import datetime, timezone
+from pathlib import Path
+
+warnings.filterwarnings("ignore")  # macOS 內建 Python 3.9 的版本提醒，不影響上傳
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORTS_FILE = ROOT / "data" / "reports.json"
+SECRETS = ROOT / ".secrets"
+CLIENT_FILE = SECRETS / "youtube-client.json"
+TOKEN_FILE = SECRETS / "youtube-token.json"
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+
+UPLOAD_HOURS = {7: "早安美股", 14: "台股收盤", 16: "歐股開盤", 22: "美股開盤前"}  # 台灣時間
+PRIVACY = "private"
+PUBLISH_AT_SLOT = False  # 通過 API 稽核後改成 True：影片在整點自動公開
+CATEGORY_NEWS = "25"     # YouTube 類別：新聞與政治
+SITE_URL = os.environ.get("SITE_URL", "")  # 網站網址（雲端排程由 GitHub 設定帶入），會加到說明欄
+TAGS = ["美股", "美股快報", "美股盤勢", "台股", "美股期貨", "財經新聞", "Shorts"]
+
+
+def load_report(slot: str) -> tuple[dict, dict]:
+    data = json.loads(REPORTS_FILE.read_text(encoding="utf-8"))
+    for report in data["reports"]:
+        if report["slot"].startswith(slot):
+            return data, report
+    sys.exit(f"錯誤：找不到整點 {slot} 的快報。")
+
+
+def metadata(report: dict) -> dict:
+    slot = datetime.fromisoformat(report["slot"])
+    series = UPLOAD_HOURS.get(slot.hour, "美股快報")
+    title = f"{report['title']}｜{series} {slot:%m/%d %H:%M} #Shorts"
+    lines = [
+        report["market"],
+        "",
+        f"{report['news']}（來源：{report['source']}）",
+        "",
+        f"觀察重點：{report['watch']}",
+        "",
+        f"⏰ 台灣時間 {slot:%Y/%m/%d %H:%M}",
+        "📊 每日 07:00 美股收盤｜14:00 台股收盤｜16:00 歐股開盤｜22:00 美股開盤前",
+    ]
+    if SITE_URL:
+        lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
+    lines += [
+        "",
+        "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。旁白為合成語音，行情資料可能延遲。",
+        "",
+        "#美股 #美股快報 #台股 #Shorts",
+    ]
+    status = {"privacyStatus": PRIVACY, "selfDeclaredMadeForKids": False}
+    if PUBLISH_AT_SLOT and slot > datetime.now(timezone.utc):
+        status["publishAt"] = slot.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {
+        "snippet": {
+            "title": title[:100],
+            "description": "\n".join(lines)[:4900],
+            "tags": TAGS,
+            "categoryId": CATEGORY_NEWS,
+            "defaultLanguage": "zh-TW",
+            "defaultAudioLanguage": "zh-TW",
+        },
+        "status": status,
+    }
+
+
+def credentials(interactive: bool):
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+
+    creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES) if TOKEN_FILE.exists() else None
+    if creds and creds.valid:
+        return creds
+    if creds and creds.expired and creds.refresh_token:
+        try:
+            creds.refresh(Request())
+            save_token(creds)
+            return creds
+        except Exception as error:  # noqa: BLE001 - 權杖失效就要重新登入
+            if not interactive:
+                sys.exit(f"錯誤：YouTube 授權已失效（{error}），請執行 python3 scripts/upload_youtube.py --auth")
+    if not interactive:
+        return None
+    if not CLIENT_FILE.exists():
+        sys.exit(f"錯誤：找不到 {CLIENT_FILE.relative_to(ROOT)}，請先從 Google Cloud 下載 OAuth 用戶端檔。")
+    from google_auth_oauthlib.flow import InstalledAppFlow
+
+    flow = InstalledAppFlow.from_client_secrets_file(str(CLIENT_FILE), SCOPES)
+    creds = flow.run_local_server(port=0, prompt="consent", open_browser=True)
+    save_token(creds)
+    return creds
+
+
+def save_token(creds) -> None:
+    SECRETS.mkdir(exist_ok=True)
+    TOKEN_FILE.write_text(creds.to_json(), encoding="utf-8")
+    os.chmod(TOKEN_FILE, 0o600)
+
+
+def upload(report: dict, creds) -> str:
+    from googleapiclient.discovery import build
+    from googleapiclient.http import MediaFileUpload
+
+    youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    media = MediaFileUpload(str(ROOT / report["video"]), mimetype="video/mp4", chunksize=-1, resumable=True)
+    request = youtube.videos().insert(part="snippet,status", body=metadata(report), media_body=media)
+    response = None
+    while response is None:
+        _, response = request.next_chunk()
+    return response["id"]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--auth", action="store_true", help="登入 Google 並授權上傳（第一次使用）")
+    parser.add_argument("--slot", help="整點，例如 2026-12-08T07（預設最新一則）")
+    parser.add_argument("--print", action="store_true", help="只印出標題與說明，不上傳")
+    parser.add_argument("--auto", action="store_true", help="排程用：不在上傳時段、尚未授權或已上傳就略過")
+    parser.add_argument("--force", action="store_true", help="已上傳過也再上傳一次")
+    args = parser.parse_args()
+
+    if args.auth:
+        credentials(interactive=True)
+        print("YouTube 授權完成。")
+        if not args.slot:
+            return 0
+
+    data = json.loads(REPORTS_FILE.read_text(encoding="utf-8"))
+    slot = args.slot or max(r["slot"] for r in data["reports"])[:13]
+    data, report = load_report(slot)
+    hour = datetime.fromisoformat(report["slot"]).hour
+
+    if args.print:
+        meta = metadata(report)
+        print(f"標題：\n{meta['snippet']['title']}\n\n說明：\n{meta['snippet']['description']}")
+        return 0
+    if args.auto and hour not in UPLOAD_HOURS:
+        print(f"YouTube：{hour:02d}:00 不是上傳時段，略過。")
+        return 0
+    if report.get("youtube") and not args.force:
+        print(f"YouTube：已上傳過（{report['youtube']['url']}），略過。")
+        return 0
+    if not report.get("video") or not (ROOT / report["video"]).exists():
+        print("YouTube：這則快報還沒有影片，略過。")
+        return 0 if args.auto else 1
+    creds = credentials(interactive=False)
+    if creds is None:
+        print("YouTube：尚未授權，略過（請執行 python3 scripts/upload_youtube.py --auth）。")
+        return 0 if args.auto else 1
+
+    video_id = upload(report, creds)
+    url = f"https://youtube.com/shorts/{video_id}"
+    # 重新讀取再寫入，避免蓋掉上傳期間的其他更新。
+    data = json.loads(REPORTS_FILE.read_text(encoding="utf-8"))
+    for item in data["reports"]:
+        if item["slot"] == report["slot"]:
+            item["youtube"] = {"id": video_id, "url": url, "privacy": PRIVACY,
+                               "uploadedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat()}
+    temp = REPORTS_FILE.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp.replace(REPORTS_FILE)
+    print(f"YouTube：已上傳（{PRIVACY}）{url}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

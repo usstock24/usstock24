@@ -1,0 +1,26 @@
+import React from 'react';
+import {Composition, Still} from 'remotion';
+import {Avatar, Banner} from './Brand';
+import {Report, ReportProps, sampleProps} from './Report';
+
+export const FPS = 30;
+
+export const RemotionRoot: React.FC = () => (
+  <>
+  <Still id="Avatar" component={Avatar} width={800} height={800} />
+  <Still id="Banner" component={Banner} width={2560} height={1440} />
+  <Composition
+    id="Report"
+    component={Report}
+    width={1080}
+    height={1920}
+    fps={FPS}
+    durationInFrames={45 * FPS}
+    defaultProps={sampleProps}
+    // 影片長度 = 四段旁白長度相加（由 scripts/make_video.py 依語音實際長度算好）。
+    calculateMetadata={({props}: {props: ReportProps}) => ({
+      durationInFrames: props.scenes.reduce((sum, scene) => sum + scene.frames, 0),
+    })}
+  />
+  </>
+);

@@ -1,0 +1,6 @@
+[
+  {"category":"general","datetime":1796376600,"headline":"TEST SAMPLE: US stock futures extend losses ahead of November payrolls","id":1,"related":"","source":"Test Wire","summary":"Nasdaq 100 futures fell 2.3% and S&P 500 futures slipped 1.1% as investors awaited the jobs report.","url":"https://example.com/test/futures-payrolls"},
+  {"category":"general","datetime":1796371920,"headline":"TEST SAMPLE: European shares slip on tech weakness","id":2,"related":"","source":"Test Wire","summary":"The STOXX 600 fell 0.25% with technology down 1.24%.","url":"https://example.com/test/europe-open"},
+  {"category":"general","datetime":1796369100,"headline":"TEST SAMPLE: AI spending worries weigh on chip stocks","id":3,"related":"","source":"Test News","summary":"Chipmakers fell in premarket trading.","url":"https://example.com/test/ai-worries"},
+  {"category":"general","datetime":1796338800,"headline":"TEST SAMPLE: too old, outside the 6-hour window","id":4,"related":"","source":"Test News","summary":"Should be ignored.","url":"https://example.com/test/too-old"}
+]

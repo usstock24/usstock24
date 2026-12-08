@@ -1,0 +1,4 @@
+# 雲端排程（GitHub Actions）需要的 Python 套件
+anthropic>=0.125
+google-api-python-client
+google-auth-oauthlib

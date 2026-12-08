@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="用台灣時間追蹤美股指數、焦點個股和整點市場快報。">
+<title>美股 24 小時觀測站</title>
+<link rel="stylesheet" href="css/styles.css?v=20261208h">
+</head>
+<body>
+<header class="top"><div class="shell mast"><a class="brand" href="#overview"><span class="logo">↗</span><span>美股觀測站<span class="brand24">24H</span></span></a><nav aria-label="主選單"><a href="#overview">市場總覽</a><a href="#stocks">市值排行</a><a href="#reports">整點快報</a></nav><div class="timezone">台北 <time id="clock"></time></div></div></header>
+<main class="shell" id="overview">
+<section class="hero"><div><div class="eyebrow">美國股市 <span></span> 市場總覽</div><h1>美股 24 小時觀測站</h1><p>用台灣時間追蹤四大指數、市值前 20 大個股與整點快報。</p></div><div class="demo"><b>●</b> <span id="data-mode">歷史收盤</span> <small id="snapshot-label"></small></div></section>
+<section id="indices" class="indices" aria-label="四大指數"></section>
+
+<section class="panel chart-panel" aria-labelledby="chart-title">
+<div class="panel-head chart-heading">
+<h2 id="chart-title">標普 500</h2>
+</div>
+<div id="tradingview-chart-panel">
+<div class="tradingview-controls">
+<div class="ranges" role="group" aria-label="TradingView K 線週期">
+<button type="button" data-tradingview-interval="15" class="active" aria-pressed="true">15 分鐘</button>
+<button type="button" data-tradingview-interval="60" aria-pressed="false">60 分鐘</button>
+<button type="button" data-tradingview-interval="D" aria-pressed="false">日 K</button>
+</div>
+<span class="muted" id="tradingview-proxy"></span>
+</div>
+<p id="tradingview-status" role="status">正在載入 TradingView 圖表…</p>
+<div id="tradingview-chart"></div>
+<div class="tradingview-links">
+<a id="tradingview-direct" href="https://www.tradingview.com/symbols/SPX/" target="_blank" rel="noopener">在 TradingView 開啟圖表</a>
+<button id="tradingview-retry" type="button" hidden>重新載入</button>
+</div>
+<p class="archive-note index-source">上方指數卡片為 <span id="cards-date"></span>，資料來源：<span id="cards-source"><a href="https://finabase.io/symbol/.gspc/history">Finabase</a>（標普、那指、道瓊）、<a href="https://www.stockquote.io/stocks/%5ESOX/history">StockQuote</a>（費城半導體）</span>。</p>
+</div>
+</section>
+<section class="panel stocks" id="stocks"><div class="panel-head"><div><div class="eyebrow">美股市值排行</div><h2>市值前 20 大個股</h2></div><div class="stock-tools"><div class="ranges" role="group" aria-label="個股資料來源"><button type="button" id="show-snapshot" class="active" aria-pressed="true">整點行情</button><button type="button" id="show-live" aria-pressed="false">即時報價</button></div><input type="search" id="stock-search" aria-label="搜尋代號或公司" placeholder="搜尋代號或公司"></div></div>
+<div id="stock-snapshot">
+<p class="archive-note stock-source" id="stock-source">2026/12/03 美東市場快照 · 同公司列一次，含 ADR 與 OTC · 市值與近 7 日 <a href="https://www.stocktitan.net/rankings/companies-market-cap">StockTitan</a> · 收盤價與當日漲跌 <a href="https://stockanalysis.com/list/biggest-companies/">Stock Analysis</a></p><div class="table-wrap"><table><thead><tr><th scope="col">排名</th><th scope="col" class="stock-name">代號 / 公司</th><th scope="col"><button data-sort="price">收盤價 USD ↕</button></th><th scope="col"><button data-sort="daily">當日漲跌 ↕</button></th><th scope="col"><button data-sort="change">近 7 日漲跌 ↕</button></th><th scope="col" aria-sort="descending"><button data-sort="cap">市值（億美元）↕</button></th></tr></thead><tbody id="stock-rows"></tbody></table></div></div>
+<div id="stock-live" hidden><p id="stock-live-status" class="archive-note" role="status"></p><div id="stock-live-widget" class="stock-live-widget"></div><p class="archive-note">報價由 TradingView 提供，可能延遲；SpaceX、Anthropic、SK 海力士等代號若 TradingView 未收錄會顯示為無資料。</p></div></section>
+<section class="panel reports" id="reports" aria-labelledby="report-title">
+<div class="panel-head"><div><h2 id="report-title">市場快報</h2></div><span class="muted"><span id="report-updated"></span>近 24 小時 · 新聞回顧</span></div>
+<div class="archive-controls">
+<label for="report-hour">查閱 24 小時快報 · 台灣時間</label>
+<select id="report-hour"></select>
+</div>
+<article class="report-feature">
+<div class="short-stage">
+<div class="short-player" id="short-player">
+<video id="inline-video" class="short-video" playsinline preload="metadata"></video>
+<button type="button" id="play-report" class="short-overlay"><span class="play-icon" aria-hidden="true">▶</span></button>
+<span id="report-time" class="short-badge" hidden></span>
+<span class="short-duration" id="report-duration">0:45</span>
+</div>
+<div class="short-nav">
+<button id="newer-report" type="button" aria-label="上一則（較新的整點）" title="上一則（較新）">▲</button>
+<span class="short-count" id="short-count"></span>
+<button id="older-report" type="button" aria-label="下一則（較舊的整點）" title="下一則（較舊）">▼</button>
+</div>
+</div>
+<div class="report-copy">
+<p class="short-channel"><span class="logo" aria-hidden="true">↗</span>美股觀測站 24H<span id="short-time" class="muted"></span></p>
+<h3 id="report-headline"></h3>
+<dl class="report-sections">
+<div><dt>盤勢追蹤</dt><dd id="report-market"></dd></div>
+<div><dt>市場新聞</dt><dd><span id="report-context"></span><a id="report-source" class="report-source"></a></dd></div>
+<div><dt>觀察重點</dt><dd><span id="report-tone" class="report-tone"></span><span id="report-watch"></span></dd></div>
+</dl>
+</div>
+</article>
+<section class="previous-reports" id="previous-reports" aria-labelledby="previous-title">
+<div class="shelf-head"><h3 id="previous-title"><span class="shorts-mark" aria-hidden="true">▶</span><span id="previous-label">前 23 個整點快報</span></h3>
+<div class="shelf-arrows"><button type="button" id="shelf-left" aria-label="往左捲動">‹</button><button type="button" id="shelf-right" aria-label="往右捲動">›</button></div></div>
+<div class="shorts-shelf" id="recent-reports"></div>
+</section>
+<p class="archive-note">每個整點一則，取該整點前已發布的報導（台灣時間）；標示「約」的時間是依來源的相對時間推算。「市場氣氛」與「觀察重點」僅描述市場狀況，不構成投資建議，也不提供買賣建議。</p>
+</section>
+<footer>美股 24 小時觀測站 <span><span id="footer-mode">指數行情為歷史收盤</span> · 快報採台灣時間 · 個股以美元計價</span></footer>
+</main>
+<dialog id="video-dialog"><div class="modal-head"><h2 id="video-title">美股快報</h2><button id="close-video" aria-label="關閉快報">×</button></div><video id="report-video" class="report-video" controls playsinline preload="none" hidden></video><div id="slide" class="slide"></div><progress id="progress" max="45" value="0" aria-label="影片進度"></progress><button id="toggle-video" class="submit">暫停</button></dialog>
+<script src="js/data.js?v=20261208h"></script>
+<script src="js/app.js?v=20261208h"></script>
+</body></html>

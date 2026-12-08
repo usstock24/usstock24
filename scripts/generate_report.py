@@ -1,0 +1,631 @@
+#!/usr/bin/env python3
+"""產生一則整點快報並寫入 data/reports.json。
+
+每小時執行一次：
+  1. 以台灣時間算出這次的整點（slot）。該整點已有快報就直接結束。
+  2. 從 Finnhub 取市場新聞（只取整點前 6 小時內、尚未用過的）與 ETF 報價，並從 Yahoo Finance 取亞股、台股、歐股、美股期貨與指數行情。
+  3. 請 Claude 依這些資料寫成一則繁體中文快報（固定 JSON 格式）。
+  4. 檢查：引用的新聞必須在候選清單中；文中每個數字都要出現在原始資料裡。
+  5. 通過才寫入；最近 48 則保留在檔案中，網頁顯示最近 24 則。
+
+環境變數：
+  FINNHUB_API_KEY    Finnhub 金鑰（https://finnhub.io）
+  ANTHROPIC_API_KEY  Claude API 金鑰（本機也可先執行 `ant auth login`）
+
+測試（不呼叫任何 API）：
+  python3 scripts/generate_report.py --mock tests/fixtures --now 2026-12-04T18:05:00+08:00 --dry-run
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORTS_FILE = ROOT / "data" / "reports.json"
+PENDING_FILE = ROOT / ".cache" / "pending.json"  # 兩段模式暫存，不提交到 git
+TAIPEI = ZoneInfo("Asia/Taipei")
+
+MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")  # 可用 CLAUDE_MODEL 改成 claude-sonnet-5-5 省一半費用
+NEWS_WINDOW_HOURS = 6     # 只採用執行前幾小時內的新聞
+PREPARE_FROM_MINUTE = 30  # 在這個分鐘數之後執行，就產生下一個整點的快報
+MAX_CANDIDATES = 25       # 最多給 Claude 幾則候選新聞
+SUMMARY_CHARS = 400       # 每則摘要最多給幾個字元
+KEEP_REPORTS = 48         # reports.json 保留的快報數
+TONES = ["偏多", "中性", "偏空"]   # 描述市場氣氛，不是買賣建議
+NARRATION_PARTS = ["intro", "market", "news", "watch"]  # 短影音四段旁白，對應影片四個畫面
+NARRATION_CHARS = (140, 260)       # 旁白總字數範圍（約 45 秒）
+# 觀察重點與旁白不得出現的買賣建議用語（避免構成投資建議）。
+BANNED_WORDS = ["買入", "買進", "賣出", "加碼", "減碼", "布局", "進場", "出場", "抄底", "停損", "停利", "目標價", "建議買", "建議賣"]
+
+# 一般新聞量少且常混入國際新聞，所以另外抓這些大型股的公司新聞（摘要較完整）。
+COMPANY_NEWS_SYMBOLS = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AVGO", "TSM", "MU"]
+
+# 用 ETF 報價代表四大指數（Finnhub 免費方案不提供指數本身）。
+QUOTES = [
+    ("SPY", "標普 500 ETF（SPY）"),
+    ("QQQ", "那斯達克 100 ETF（QQQ）"),
+    ("DIA", "道瓊 ETF（DIA）"),
+    ("SOXX", "半導體 ETF（SOXX）"),
+]
+
+# 全球行情（Yahoo Finance 公開圖表資料，免金鑰、約延遲 10–15 分鐘）。
+# 美股期貨幾乎 23 小時交易，用來追蹤美股休市時段（盤後、夜盤、亞洲與歐洲時段）的動向。
+WORLD = [
+    ("亞洲", "^TWII", "台股加權指數"),
+    ("亞洲", "^N225", "日經 225"),
+    ("亞洲", "^KS11", "韓國綜合指數"),
+    ("亞洲", "^HSI", "恒生指數"),
+    ("亞洲", "000001.SS", "上證指數"),
+    ("歐洲", "^STOXX50E", "歐洲斯托克 50"),
+    ("歐洲", "^GDAXI", "德國 DAX"),
+    ("歐洲", "^FTSE", "英國富時 100"),
+    ("美股期貨（近 23 小時交易）", "ES=F", "標普 500 期貨"),
+    ("美股期貨（近 23 小時交易）", "NQ=F", "那斯達克 100 期貨"),
+    ("美股期貨（近 23 小時交易）", "YM=F", "道瓊期貨"),
+    ("美股指數", "^GSPC", "標普 500 指數"),
+    ("美股指數", "^IXIC", "那斯達克綜合指數"),
+    ("美股指數", "^DJI", "道瓊工業指數"),
+    ("美股指數", "^SOX", "費城半導體指數"),
+    ("美股盤前盤後", "SPY", "標普 500 ETF（SPY）"),
+    ("美股盤前盤後", "QQQ", "那斯達克 100 ETF（QQQ）"),
+]
+NEW_YORK = ZoneInfo("America/New_York")
+
+SYSTEM_PROMPT = """你是台灣財經網站「美股 24 小時觀測站」的編輯，負責每小時寫一則美股快報。
+
+寫作規則：
+- 使用繁體中文與台灣慣用語（例如「標普 500」「那斯達克」「殖利率」「財測」）。
+- 只能使用使用者提供的新聞與報價資料。不得加入資料裡沒有的數字、公司、事件或推測的原因。
+- 從候選新聞中挑一則對美股投資人最重要、最新的作為本則主題，並在 news_id 填入它的編號。與美股、總經、利率、匯率、原物料或大型企業無關的新聞（例如社會新聞、與市場無關的國際新聞）一律不選；個股評價、選股推薦類文章也盡量不選。
+- title：18 字以內，點出重點。
+- market（盤勢追蹤）：一到兩句，依資料開頭的【本時段重點】決定要講哪些市場，不要每次都只講美股前一交易日收盤：
+  - 亞洲時段：以台股、日韓、港陸股市為主，再用美股期貨說明美股目前動向。
+  - 歐洲開盤時段：以歐股開盤與亞股收盤為主，加上美股期貨。
+  - 美股盤前：以美股期貨、盤前 ETF 與歐股盤中為主。
+  - 美股盤中：以美股四大指數為主。
+  - 美股盤後與夜盤：以美股收盤、盤後與期貨為主。
+  每個市場都要說清楚是交易中、已收盤、盤前或盤後（依資料中的狀態），數字照抄資料。美股期貨幾乎 23 小時交易，美股休市時用期貨描述美股動向。
+- news：一到兩句摘要所選新聞，標明消息來源，數字照抄資料。
+- tone：描述目前市場氣氛，只能是「偏多」「中性」「偏空」之一。沒有明確依據時用「中性」。這是對盤勢的描述，不是買賣建議。
+- watch（觀察重點）：一句話，說明接下來市場會關注什麼、什麼情況代表什麼意義（例如「若就業數據優於預期，升息預期可能升溫」）。只描述市場，不告訴讀者該怎麼操作：不得出現買入、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼，不保證報酬。
+- narration（短影音旁白，約 45 秒，四段合計 140 到 260 字）：寫給語音朗讀的口語稿，四段分別對應影片畫面：
+  - intro：開場一句「台灣時間 X 點，美股快報。」（影片會自動在後面念出標題，不必重複標題內容）
+  - market：盤勢追蹤，口語化，數字照抄資料。
+  - news：新聞重點，說出消息來源。
+  - watch：觀察重點，最後加上「以上內容僅供參考，不構成投資建議。」
+  旁白同樣只能使用資料中的數字，不用括號、網址或英文縮寫的解釋。
+  旁白不要重複：標題會在開場念出來，後面每一段都要講新的資訊，不重述前面（含標題）已說過的事件或結論。
+  同一個數字（例如 4.85%、39018.97）在標題與旁白中只能出現一次；標題已說過的數字，盤勢段改說其他市場或改用不含該數字的描述。
+  news 不要再講 market 已說過的盤勢；watch 直接講接下來要看什麼，不複述前面的新聞或數字。
+- 所有百分比保留資料中的小數位數；不要自行換算或四捨五入出新的數字。
+- 用「漲」「跌」表示方向時，數字前不要再加正負號（寫「漲 0.89%」，不寫「漲 +0.89%」）。
+- 中文與英文、數字之間加一個半形空格（例如「OpenAI 報告」「標普 500」）。"""
+
+OUTPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "news_id": {"type": "integer"},
+        "title": {"type": "string"},
+        "market": {"type": "string"},
+        "news": {"type": "string"},
+        "tone": {"type": "string", "enum": TONES},
+        "watch": {"type": "string"},
+        "narration": {
+            "type": "object",
+            "properties": {part: {"type": "string"} for part in NARRATION_PARTS},
+            "required": NARRATION_PARTS,
+            "additionalProperties": False,
+        },
+    },
+    "required": ["news_id", "title", "market", "news", "tone", "watch", "narration"],
+    "additionalProperties": False,
+}
+
+
+class ReportError(Exception):
+    """無法產生合格快報時拋出；排程會以非零狀態結束，不寫入檔案。"""
+
+
+# ---------- 時間 ----------
+
+def current_slot(now: datetime) -> datetime:
+    """取台灣時間的整點（無條件捨去）。"""
+    local = now.astimezone(TAIPEI)
+    return local.replace(minute=0, second=0, microsecond=0)
+
+
+def target_slot(now: datetime) -> datetime:
+    """這次要產生哪個整點的快報。
+
+    排程在每小時 40 分左右執行，提前寫好「下一個整點」的快報，網頁到整點才顯示。
+    若在前半小時執行（例如 App 關閉後補跑），就補產生「目前這個整點」的快報。
+    """
+    slot = current_slot(now)
+    return slot + timedelta(hours=1) if now.astimezone(TAIPEI).minute >= PREPARE_FROM_MINUTE else slot
+
+
+def iso_utc(timestamp: int) -> str:
+    return datetime.fromtimestamp(timestamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def taipei_label(timestamp: int) -> str:
+    return datetime.fromtimestamp(timestamp, TAIPEI).strftime("%m/%d %H:%M")
+
+
+# ---------- 資料來源 ----------
+
+def finnhub_get(path: str, params: dict) -> object:
+    key = os.environ.get("FINNHUB_API_KEY")
+    if not key:
+        raise ReportError("缺少環境變數 FINNHUB_API_KEY")
+    query = urllib.parse.urlencode({**params, "token": key})
+    request = urllib.request.Request(
+        f"https://finnhub.io/api/v1/{path}?{query}",
+        headers={"User-Agent": "us-market-watch/1.0"},
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return json.load(response)
+
+
+def load_inputs(mock_dir: Path | None, slot: datetime) -> tuple[list[dict], dict]:
+    if mock_dir:
+        news = json.loads((mock_dir / "news.json").read_text(encoding="utf-8"))
+        quotes = json.loads((mock_dir / "quotes.json").read_text(encoding="utf-8"))
+        return news, quotes
+    news = list(finnhub_get("news", {"category": "general"}))
+    day_to = slot.astimezone(timezone.utc).date()
+    day_from = day_to - timedelta(days=1)
+    for symbol in COMPANY_NEWS_SYMBOLS:
+        news += finnhub_get("company-news", {"symbol": symbol, "from": day_from.isoformat(), "to": day_to.isoformat()})
+    quotes = {symbol: finnhub_get("quote", {"symbol": symbol}) for symbol, _ in QUOTES}
+    return news, quotes
+
+
+def pick_candidates(news: list[dict], cutoff: datetime, used_urls: set[str]) -> list[dict]:
+    end = int(cutoff.timestamp())
+    start = end - NEWS_WINDOW_HOURS * 3600
+    fresh = [
+        item for item in news
+        if start <= item.get("datetime", 0) <= end
+        and item.get("url") and item["url"] not in used_urls
+        and item.get("headline")
+    ]
+    fresh.sort(key=lambda item: item["datetime"], reverse=True)
+    unique, seen = [], set()
+    for item in fresh:  # 同一篇報導常同時出現在多檔個股的新聞裡
+        key = (item["url"], item["headline"].strip().lower())
+        if key[0] in seen or key[1] in seen:
+            continue
+        seen.update(key)
+        unique.append(item)
+    return unique[:MAX_CANDIDATES]
+
+
+def describe_quotes(quotes: dict, now: datetime) -> list[str]:
+    lines = []
+    for symbol, label in QUOTES:
+        quote = quotes.get(symbol) or {}
+        if not quote.get("c"):
+            continue
+        when = quote.get("t")
+        stamp = taipei_label(when) if when else "時間不明"
+        age_hours = (now.timestamp() - when) / 3600 if when else None
+        status = "盤中" if age_hours is not None and age_hours < 1 else "最近一次報價（非盤中）"
+        lines.append(
+            f"{label}：{quote['c']:.2f} 美元，漲跌 {quote['d']:+.2f}（{quote['dp']:+.2f}%），"
+            f"前收 {quote['pc']:.2f}；報價時間 {stamp}（台灣時間，{status}）"
+        )
+    return lines
+
+
+def yahoo_chart(symbol: str) -> dict:
+    query = urllib.parse.urlencode({"range": "1d", "interval": "5m", "includePrePost": "true"})
+    request = urllib.request.Request(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{query}",
+        headers={"User-Agent": "Mozilla/5.0 (us-market-watch)"},
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        result = json.load(response)["chart"]["result"][0]
+    meta = result["meta"]
+    closes = (result.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
+    last = [(t, c) for t, c in zip(result.get("timestamp") or [], closes) if c]
+    return {
+        "price": meta.get("regularMarketPrice"),
+        "prev": meta.get("previousClose") or meta.get("chartPreviousClose"),
+        "time": meta.get("regularMarketTime"),
+        "period": meta.get("currentTradingPeriod") or {},
+        "last": last[-1] if last else None,  # 含盤前盤後的最後一筆
+    }
+
+
+def load_world(mock_dir: Path | None) -> dict:
+    """抓全球行情；個別代號失敗就略過，不影響快報。"""
+    if mock_dir:
+        path = mock_dir / "world.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    world = {}
+    for _, symbol, _ in WORLD:
+        try:
+            world[symbol] = yahoo_chart(symbol)
+        except Exception as error:  # noqa: BLE001 - 單一行情失敗不應中斷
+            print(f"警告：{symbol} 行情讀取失敗（{error}）", file=sys.stderr)
+    return world
+
+
+def session_focus(slot: datetime) -> str:
+    """依整點（換算成紐約時間，自動處理夏令時間）決定本時段要講哪些市場。"""
+    ny = slot.astimezone(NEW_YORK)
+    minutes = ny.hour * 60 + ny.minute
+    tw = slot.astimezone(TAIPEI)
+    tw_hour = tw.hour
+    # 週末：美股週五收盤後到美股期貨週日晚間（約台灣週一 07 點）重新開盤前。
+    if (tw.weekday() == 5 and tw_hour >= 7) or tw.weekday() == 6 or (tw.weekday() == 0 and tw_hour < 7):
+        return "週末休市：全球股市與美股期貨休市，回顧上週美股收盤並說明本週焦點。"
+    if ny.weekday() < 5 and 9 * 60 + 30 <= minutes < 16 * 60:
+        return "美股盤中：以美股四大指數為主，可簡短帶到期貨或歐股收盤。"
+    if ny.weekday() < 5 and 4 * 60 <= minutes < 9 * 60 + 30:
+        return "美股盤前：以美股期貨、盤前 ETF 為主，並帶到歐股盤中表現。"
+    if 7 <= tw_hour < 15:
+        return "亞洲時段：以台股、日韓、港陸股市為主，加上美股期貨（近 23 小時交易）與前一晚美股收盤。"
+    if 15 <= tw_hour:
+        return "歐洲開盤時段：以歐股開盤與亞股收盤為主，加上美股期貨。"
+    return "美股盤後與夜盤：以美股收盤、盤後價格與期貨為主。"
+
+
+def describe_world(world: dict, now: datetime) -> list[str]:
+    lines, group_now = [], None
+    now_ts = now.timestamp()
+    for group, symbol, label in WORLD:
+        quote = world.get(symbol) or {}
+        regular = (quote.get("period") or {}).get("regular") or {}
+        if group == "美股盤前盤後":
+            # 只在盤前、盤後時段列出 ETF 延長交易價格（夜盤沒有公開報價）。
+            period = quote.get("period") or {}
+            last = quote.get("last")
+            session = None
+            for key, name in (("pre", "盤前"), ("post", "盤後")):
+                span = period.get(key) or {}
+                if span.get("start", 0) <= now_ts < span.get("end", 0):
+                    session = name
+            if not (session and last and quote.get("price")):
+                continue
+            base = quote["price"] if session == "盤後" else quote.get("prev")
+            if not base:
+                continue
+            price, change = last[1], last[1] - base
+            text = (f"{label}：{session} {price:.2f} 美元，較{'收盤' if session == '盤後' else '前收'} {base:.2f} "
+                    f"{'上漲' if change >= 0 else '下跌'} {abs(change):.2f}（{abs(change) / base * 100:.2f}%）；"
+                    f"報價時間 {taipei_label(int(last[0]))}（台灣時間）")
+        else:
+            price, prev = quote.get("price"), quote.get("prev")
+            if not price or not prev:
+                continue
+            if regular.get("start", 0) <= now_ts < regular.get("end", 0):
+                status = "交易中"
+            elif now_ts >= regular.get("end", 0):
+                status = "今日已收盤"
+            else:
+                status = "尚未開盤（數字為上一個交易日收盤）"
+            change = price - prev
+            text = (f"{label}：{price:.2f}，{'上漲' if change >= 0 else '下跌'} {abs(change):.2f}"
+                    f"（{abs(change) / prev * 100:.2f}%），前收 {prev:.2f}；{status}；"
+                    f"報價時間 {taipei_label(quote['time']) if quote.get('time') else '不明'}（台灣時間）")
+        if group != group_now:
+            lines.append(f"### {group}")
+            group_now = group
+        lines.append(text)
+    return lines
+
+
+# ---------- Claude ----------
+
+def clip(text: str | None) -> str:
+    text = (text or "").strip()
+    return text if len(text) <= SUMMARY_CHARS else text[:SUMMARY_CHARS] + "⋯"
+
+
+def build_prompt(slot: datetime, now: datetime, candidates: list[dict], quote_lines: list[str]) -> str:
+    news_lines = []
+    for index, item in enumerate(candidates):
+        news_lines.append(
+            f"[{index}] {item.get('source', '未知來源')}｜{taipei_label(item['datetime'])}（台灣時間）\n"
+            f"標題：{item['headline']}\n摘要：{clip(item.get('summary')) or '（無摘要）'}"
+        )
+    return (
+        f"本則快報的整點：{slot.strftime('%Y/%m/%d %H:%M')}（台灣時間）\n"
+        f"資料截至：{now.astimezone(TAIPEI).strftime('%Y/%m/%d %H:%M')}（台灣時間），快報會在整點發布\n\n"
+        "## 行情\n" + ("\n".join(quote_lines) or "（無報價資料）") +
+        "\n\n## 候選新聞（編號在方括號內）\n" + "\n\n".join(news_lines)
+    )
+
+
+def ask_claude(prompt: str, feedback: str | None) -> dict:
+    import anthropic  # 只在真正呼叫時載入，模擬測試不需要安裝
+
+    content = prompt if not feedback else f"{prompt}\n\n## 上一版未通過檢查，請修正\n{feedback}"
+    client = anthropic.Anthropic()
+    response = client.beta.messages.create(
+        model=MODEL,
+        max_tokens=4000,
+        system=SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": content}],
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
+        # 模型婉拒時由伺服器自動改用合適的模型重試。
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+    )
+    if response.stop_reason == "refusal":
+        raise ReportError("Claude 婉拒產生這則快報")
+    if response.stop_reason == "max_tokens":
+        raise ReportError("Claude 輸出被截斷")
+    text = "".join(block.text for block in response.content if block.type == "text")
+    return json.loads(text)
+
+
+def load_mock_answer(mock_dir: Path) -> dict:
+    return json.loads((mock_dir / "claude_answer.json").read_text(encoding="utf-8"))
+
+
+# ---------- 檢查 ----------
+
+# 指數或產品名稱裡的固定數字（如「標普 500」「那斯達克 100」「24 小時」），不算引用數據。
+ALWAYS_ALLOWED = {"500", "100", "30", "24"}
+NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def numbers_in(text: str) -> set[str]:
+    found = set()
+    for match in NUMBER.findall(text):
+        value = match.replace(",", "")
+        found.add(value)
+        if "." in value:
+            found.add(value.rstrip("0").rstrip("."))
+    return found
+
+
+def validate(answer: dict, candidates: list[dict], source_text: str) -> list[str]:
+    problems = []
+    news_id = answer.get("news_id")
+    if not isinstance(news_id, int) or not 0 <= news_id < len(candidates):
+        problems.append(f"news_id {news_id!r} 不在候選新聞編號範圍內")
+    if answer.get("tone") not in TONES:
+        problems.append(f"tone 必須是 {TONES} 之一")
+    narration = answer.get("narration") if isinstance(answer.get("narration"), dict) else {}
+    texts = {field: answer.get(field, "") for field in ("title", "market", "news", "watch")}
+    texts.update({f"narration.{part}": narration.get(part, "") for part in NARRATION_PARTS})
+    allowed = numbers_in(source_text) | ALWAYS_ALLOWED
+    for field, text in texts.items():
+        if not isinstance(text, str) or not text.strip():
+            problems.append(f"{field} 是空的")
+            continue
+        for number in numbers_in(text):
+            if number not in allowed:
+                problems.append(f"{field} 中的數字「{number}」在原始資料裡找不到")
+        if field == "watch" or field.startswith("narration."):
+            for word in BANNED_WORDS:
+                if word in text:
+                    problems.append(f"{field} 出現買賣建議用語「{word}」，請改成只描述市場")
+    # 旁白不重複：標題會在開場念出來，同一個數值（含小數點或 % 的數字）在標題與旁白中只能出現一次。
+    spoken = [("title", answer.get("title", ""))] + [(f"narration.{part}", narration.get(part, "")) for part in NARRATION_PARTS]
+    first_seen = {}
+    for field, text in spoken:
+        if not isinstance(text, str):
+            continue
+        for number in re.findall(r"\d[\d,]*\.\d+%?|\d+%", text):
+            if number in first_seen and first_seen[number] != field:
+                problems.append(f"{field} 重複了 {first_seen[number]} 已念過的「{number}」，旁白請講新的資訊")
+            first_seen.setdefault(number, field)
+    total = sum(len(narration.get(part, "")) for part in NARRATION_PARTS)
+    if not NARRATION_CHARS[0] <= total <= NARRATION_CHARS[1]:
+        problems.append(f"旁白共 {total} 字，需介於 {NARRATION_CHARS[0]} 到 {NARRATION_CHARS[1]} 字（約 45 秒）")
+    return problems
+
+
+# ---------- 主程式 ----------
+
+def read_reports() -> dict:
+    if REPORTS_FILE.exists():
+        return json.loads(REPORTS_FILE.read_text(encoding="utf-8"))
+    return {"updatedAt": None, "reports": []}
+
+
+def write_reports(data: dict) -> None:
+    temp = REPORTS_FILE.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp.replace(REPORTS_FILE)
+
+
+def load_env_file() -> None:
+    """讀取專案根目錄的 .env（KEY=VALUE），不覆蓋已設定的環境變數。.env 不可提交到 git。"""
+    env_file = ROOT / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+def build_report(slot: datetime, candidates: list[dict], quote_lines: list[str], answer: dict) -> tuple[dict | None, list[str]]:
+    """檢查 Claude 的回答；通過就回傳快報，否則回傳問題清單。"""
+    news_id = answer.get("news_id")
+    chosen = candidates[news_id] if isinstance(news_id, int) and 0 <= news_id < len(candidates) else None
+    source_text = "\n".join(quote_lines) + "\n" + (
+        f"{chosen['headline']}\n{clip(chosen.get('summary'))}\n{taipei_label(chosen['datetime'])}" if chosen else ""
+    ) + "\n" + slot.strftime("%m/%d %H:%M %Y") + f" {slot.month}/{slot.day} {slot.hour}"
+    problems = validate(answer, candidates, source_text)
+    if problems:
+        return None, problems
+    return {
+        "slot": slot.isoformat(),
+        "published": iso_utc(chosen["datetime"]),
+        "approx": False,
+        "source": chosen.get("source") or "Finnhub",
+        "url": chosen["url"],
+        "title": answer["title"].strip(),
+        "market": answer["market"].strip(),
+        "news": answer["news"].strip(),
+        "tone": answer["tone"],
+        "watch": answer["watch"].strip(),
+        "narration": {part: answer["narration"][part].strip() for part in NARRATION_PARTS},
+    }, []
+
+
+def save_report(report: dict, now: datetime, dry_run: bool, make_video: bool = True) -> None:
+    data = read_reports()
+    others = [item for item in data["reports"] if item["slot"] != report["slot"]]
+    reports = sorted([report, *others], key=lambda item: item["slot"], reverse=True)[:KEEP_REPORTS]
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    if dry_run:
+        print("（--dry-run：未寫入檔案）")
+        return
+    write_reports({"updatedAt": now.astimezone(TAIPEI).replace(microsecond=0).isoformat(), "reports": reports})
+    print(f"已寫入 {REPORTS_FILE.relative_to(ROOT)}，共 {len(reports)} 則。")
+    if make_video:
+        render_video(report["slot"])
+
+
+def update_market() -> None:
+    """執行 scripts/update_market.py；失敗只印警告，不影響快報。"""
+    try:
+        result = subprocess.run([sys.executable, str(ROOT / "scripts" / "update_market.py")],
+                                capture_output=True, text=True, timeout=180)
+        lines = (result.stdout if result.returncode == 0 else result.stderr).strip().splitlines()
+        print(lines[-1] if lines else "行情更新：沒有輸出", file=sys.stderr)
+    except subprocess.TimeoutExpired:
+        print("行情更新：超過 3 分鐘未完成，略過。", file=sys.stderr)
+
+
+def upload_youtube(slot: str) -> None:
+    """上傳時段（07、14、16、22 點）的影片以私人狀態上傳 YouTube；尚未授權或失敗都不影響快報。"""
+    try:
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "upload_youtube.py"), "--auto", "--slot", slot[:13]],
+            capture_output=True, text=True, timeout=600,
+        )
+    except subprocess.TimeoutExpired:
+        print("YouTube：上傳超過 10 分鐘未完成，略過。")
+        return
+    lines = (result.stdout if result.returncode == 0 else result.stderr or result.stdout).strip().splitlines()
+    print(lines[-1] if lines else "YouTube：沒有輸出")
+
+
+def render_video(slot: str) -> None:
+    """快報寫入後接著做短影音。影片失敗不影響快報（網頁會改用文字播放）。"""
+    try:
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "make_video.py"), "--slot", slot[:13], "--force"],
+            capture_output=True, text=True, timeout=600,
+        )
+    except subprocess.TimeoutExpired:
+        print("短影音：超過 10 分鐘未完成，略過（快報已寫入）。")
+        return
+    if result.returncode == 0:
+        print("短影音：" + result.stdout.strip().splitlines()[-1])
+        upload_youtube(slot)
+    else:
+        tail = (result.stderr or result.stdout).strip().splitlines()[-3:]
+        print("短影音：產生失敗，快報已寫入。" + " / ".join(tail))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="產生一則整點快報")
+    parser.add_argument("--now", help="指定現在時間（ISO 8601，測試用）")
+    parser.add_argument("--mock", type=Path, help="從資料夾讀取 news.json、quotes.json（與 claude_answer.json），不呼叫 API")
+    parser.add_argument("--dry-run", action="store_true", help="只顯示結果，不寫入檔案")
+    parser.add_argument("--force", action="store_true", help="該整點已有快報時仍重新產生")
+    parser.add_argument("--show-prompt", action="store_true", help="只抓資料並印出要給 Claude 的內容，不呼叫 Claude、不寫入")
+    parser.add_argument("--prepare", action="store_true",
+                        help="兩段模式第 1 步：抓資料、存到 .cache/pending.json，印出寫作規則與資料（給 Claude 訂閱排程用）")
+    parser.add_argument("--answer", type=Path,
+                        help="兩段模式第 2 步：讀取 Claude 寫好的 JSON 檔，檢查後寫入 data/reports.json")
+    parser.add_argument("--no-video", action="store_true", help="寫入快報後不產生短影音")
+    args = parser.parse_args()
+    load_env_file()
+    now = datetime.fromisoformat(args.now) if args.now else datetime.now(timezone.utc)
+
+    if args.answer:
+        if not PENDING_FILE.exists():
+            raise ReportError("找不到 .cache/pending.json，請先執行 --prepare")
+        pending = json.loads(PENDING_FILE.read_text(encoding="utf-8"))
+        answer = json.loads(args.answer.read_text(encoding="utf-8"))
+        slot = datetime.fromisoformat(pending["slot"])
+        report, problems = build_report(slot, pending["candidates"], pending["quote_lines"], answer)
+        if problems:
+            print("未通過檢查，請修正後再執行一次：", *problems, sep="\n  - ", file=sys.stderr)
+            return 1
+        save_report(report, now, args.dry_run, make_video=not args.no_video)
+        if not args.dry_run:
+            PENDING_FILE.unlink()
+        return 0
+
+    # 每小時順便更新網頁的指數卡片與個股表（即使這個整點不必寫快報）。
+    if not (args.mock or args.dry_run or args.show_prompt or args.now):
+        update_market()
+
+    slot = target_slot(now)
+    slot_iso = slot.isoformat()
+    data = read_reports()
+    existing = [report for report in data["reports"] if report["slot"] != slot_iso]
+    if len(existing) != len(data["reports"]) and not args.force:
+        print(f"NOTHING_TO_DO：{slot_iso} 已有快報，略過。")
+        return 0
+
+    news, quotes = load_inputs(args.mock, slot)
+    used_urls = {report["url"] for report in existing[:24]}
+    cutoff = min(slot, now.astimezone(TAIPEI))
+    candidates = pick_candidates(news, cutoff, used_urls)
+    if not candidates:
+        print(f"NOTHING_TO_DO：{slot_iso} 前 {NEWS_WINDOW_HOURS} 小時沒有新的新聞，這個整點不產生快報。")
+        return 0
+
+    quote_lines = [f"【本時段重點】{session_focus(slot)}", *describe_world(load_world(args.mock), now),
+                   "### 美股 ETF（Finnhub）", *describe_quotes(quotes, now)]
+    prompt = build_prompt(slot, now, candidates, quote_lines)
+    if args.show_prompt:
+        print(prompt)
+        return 0
+
+    if args.prepare:
+        PENDING_FILE.parent.mkdir(exist_ok=True)
+        PENDING_FILE.write_text(json.dumps(
+            {"slot": slot_iso, "candidates": candidates, "quote_lines": quote_lines},
+            ensure_ascii=False, indent=2), encoding="utf-8")
+        schema = json.dumps(OUTPUT_SCHEMA, ensure_ascii=False)
+        print(f"# 寫作規則\n{SYSTEM_PROMPT}\n\n# 輸出格式（只輸出符合這個 JSON Schema 的 JSON）\n{schema}\n\n# 資料\n{prompt}")
+        return 0
+
+    # 一段模式：直接呼叫 Claude API。
+    problems = []
+    for attempt in range(2):
+        feedback = "\n".join(problems) if problems else None
+        answer = load_mock_answer(args.mock) if args.mock else ask_claude(prompt, feedback)
+        report, problems = build_report(slot, candidates, quote_lines, answer)
+        if not problems:
+            break
+        print(f"第 {attempt + 1} 次產生未通過檢查：", *problems, sep="\n  - ", file=sys.stderr)
+        if args.mock:
+            break
+    if problems:
+        raise ReportError("快報未通過檢查，這個整點不寫入。")
+    save_report(report, now, args.dry_run, make_video=not args.no_video)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except ReportError as error:
+        print(f"錯誤：{error}", file=sys.stderr)
+        sys.exit(1)

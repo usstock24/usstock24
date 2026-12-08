@@ -1,0 +1,13 @@
+# 金鑰與暫存檔不提交
+.env
+.secrets/
+.cache/
+*.json.tmp
+__pycache__/
+.DS_Store
+video/node_modules/
+# 影片太大，不放進 git：雲端排程用快取保留，並隨網站一起部署
+videos/
+# 舊的建置檔與其他工具的設定
+dist/
+.openai/
