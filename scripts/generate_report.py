@@ -430,7 +430,7 @@ def length_note(slot: datetime) -> str:
     note = (f"【旁白長度】{'加長版，約 60 到 90 秒' if long_form else '一般版，約 45 秒'}。"
             f"各段目標：{parts}，四段合計約 {total[0]}～{total[1]} 字。"
             "字數以字元計算：中文字、標點、空格、數字與英文字母每個都算一字（例如 38556.98 算 8 字）。"
-            "寫完後逐段數一次字數，超過目標就刪掉次要的句子，不要硬塞。")
+            "寧可短一點也不要超過，內容寫不下就刪掉次要的細節。")
     if long_form:
         note += ("market（盤勢）維持一般長度。多出來的篇幅放在 news 與 watch："
                  "news 把選定的那則新聞講完整：發生什麼事、背景與來龍去脈、對相關公司或產業的影響（只用資料中有的內容）；"
@@ -462,7 +462,7 @@ def ask_claude(prompt: str, feedback: str | None) -> dict:
     client = anthropic.Anthropic()
     response = client.beta.messages.create(
         model=MODEL,
-        max_tokens=4000,
+        max_tokens=12000,  # 含思考過程；只依實際用量計費，上限高一點避免輸出被截斷
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": content}],
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
