@@ -148,6 +148,8 @@ cd us-market-watch && python3 -m http.server 8765
 
 ## 雲端自動執行（GitHub Actions ＋ GitHub Pages）
 
+**短影音長度**：一般整點約 45 秒（旁白 140～260 字）；07、14、16、22 點與美股休市日 09:00 那則做加長版，約 60～90 秒（旁白 330～480 字），由 `scripts/generate_report.py` 的 `NARRATION_CHARS_LONG`、`LONG_HOURS` 設定。
+
 **休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷各交易所的開盤日與時段）：
 - 美股有開盤的日子（以紐約日期計，約台灣時間當天 13:00 到隔天 13:00）照常每小時產生快報。
 - 美股休市日（週末、美國假日）只在台股、日韓、港陸、英德股市交易時段（含收盤後第一個整點）每小時產生。

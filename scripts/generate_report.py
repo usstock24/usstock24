@@ -44,6 +44,8 @@ KEEP_REPORTS = 48         # reports.json 保留的快報數
 TONES = ["偏多", "中性", "偏空"]   # 描述市場氣氛，不是買賣建議
 NARRATION_PARTS = ["intro", "market", "news", "watch"]  # 短影音四段旁白，對應影片四個畫面
 NARRATION_CHARS = (140, 260)       # 旁白總字數範圍（約 45 秒）
+NARRATION_CHARS_LONG = (330, 480)  # 加長版（約 60～90 秒）：重點整點與美股休市日 09:00 那則
+LONG_HOURS = {7, 14, 16, 22}       # 加長版的台灣時間整點（與 YouTube 一天四支的時段相同）
 # 觀察重點與旁白不得出現的買賣建議用語（避免構成投資建議）。
 BANNED_WORDS = ["買入", "買進", "賣出", "加碼", "減碼", "布局", "進場", "出場", "抄底", "停損", "停利", "目標價", "建議買", "建議賣"]
 
@@ -98,7 +100,7 @@ SYSTEM_PROMPT = """你是台灣財經網站「美股 24 小時觀測站」的編
 - news：一到兩句摘要所選新聞，標明消息來源，數字照抄資料。
 - tone：描述目前市場氣氛，只能是「偏多」「中性」「偏空」之一。沒有明確依據時用「中性」。這是對盤勢的描述，不是買賣建議。
 - watch（觀察重點）：一句話，說明接下來市場會關注什麼、什麼情況代表什麼意義（例如「若就業數據優於預期，升息預期可能升溫」）。只描述市場，不告訴讀者該怎麼操作：不得出現買入、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼，不保證報酬。
-- narration（短影音旁白，約 45 秒，四段合計 140 到 260 字）：寫給語音朗讀的口語稿，四段分別對應影片畫面：
+- narration（短影音旁白，長度依資料開頭的【旁白長度】，四段合計字數必須在指定範圍內）：寫給語音朗讀的口語稿，四段分別對應影片畫面：
   - intro：開場一句「台灣時間 X 點，美股快報。」（影片會自動在後面念出標題，不必重複標題內容）
   - market：盤勢追蹤，口語化，數字照抄資料。
   - news：新聞重點，說出消息來源。
@@ -398,6 +400,30 @@ def clip(text: str | None) -> str:
     return text if len(text) <= SUMMARY_CHARS else text[:SUMMARY_CHARS] + "⋯"
 
 
+def is_long_form(slot: datetime) -> bool:
+    """重點整點與美股休市日每天那一則做加長版。"""
+    if slot.astimezone(TAIPEI).hour in LONG_HOURS:
+        return True
+    try:
+        return slot_plan(slot) == "daily"
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def narration_range(slot: datetime) -> tuple[int, int]:
+    return NARRATION_CHARS_LONG if is_long_form(slot) else NARRATION_CHARS
+
+
+def length_note(slot: datetime) -> str:
+    low, high = narration_range(slot)
+    if not is_long_form(slot):
+        return f"【旁白長度】一般版，約 45 秒：四段合計 {low} 到 {high} 字。"
+    return (f"【旁白長度】加長版，約 60 到 90 秒：四段合計 {low} 到 {high} 字。"
+            "多出來的篇幅放在 market 與 watch：market 把本時段重點市場逐一交代（例如各主要指數、期貨、"
+            "亞股或歐股、資料中有的重要個股），watch 說明接下來幾個值得注意的事件與各自的意義。"
+            "news 仍只講選定的那一則新聞，可多交代背景。加長不代表重複，每一句都要是新的資訊。")
+
+
 def build_prompt(slot: datetime, now: datetime, candidates: list[dict], quote_lines: list[str]) -> str:
     news_lines = []
     for index, item in enumerate(candidates):
@@ -407,7 +433,8 @@ def build_prompt(slot: datetime, now: datetime, candidates: list[dict], quote_li
         )
     return (
         f"本則快報的整點：{slot.strftime('%Y/%m/%d %H:%M')}（台灣時間）\n"
-        f"資料截至：{now.astimezone(TAIPEI).strftime('%Y/%m/%d %H:%M')}（台灣時間），快報會在整點發布\n\n"
+        f"資料截至：{now.astimezone(TAIPEI).strftime('%Y/%m/%d %H:%M')}（台灣時間），快報會在整點發布\n"
+        f"{length_note(slot)}\n\n"
         "## 行情\n" + ("\n".join(quote_lines) or "（無報價資料）") +
         "\n\n## 候選新聞（編號在方括號內）\n" + "\n\n".join(news_lines)
     )
@@ -457,7 +484,8 @@ def numbers_in(text: str) -> set[str]:
     return found
 
 
-def validate(answer: dict, candidates: list[dict], source_text: str) -> list[str]:
+def validate(answer: dict, candidates: list[dict], source_text: str,
+             chars: tuple[int, int] = NARRATION_CHARS) -> list[str]:
     problems = []
     news_id = answer.get("news_id")
     if not isinstance(news_id, int) or not 0 <= news_id < len(candidates):
@@ -490,8 +518,8 @@ def validate(answer: dict, candidates: list[dict], source_text: str) -> list[str
                 problems.append(f"{field} 重複了 {first_seen[number]} 已念過的「{number}」，旁白請講新的資訊")
             first_seen.setdefault(number, field)
     total = sum(len(narration.get(part, "")) for part in NARRATION_PARTS)
-    if not NARRATION_CHARS[0] <= total <= NARRATION_CHARS[1]:
-        problems.append(f"旁白共 {total} 字，需介於 {NARRATION_CHARS[0]} 到 {NARRATION_CHARS[1]} 字（約 45 秒）")
+    if not chars[0] <= total <= chars[1]:
+        problems.append(f"旁白共 {total} 字，需介於 {chars[0]} 到 {chars[1]} 字")
     return problems
 
 
@@ -528,7 +556,7 @@ def build_report(slot: datetime, candidates: list[dict], quote_lines: list[str],
     source_text = "\n".join(quote_lines) + "\n" + (
         f"{chosen['headline']}\n{clip(chosen.get('summary'))}\n{taipei_label(chosen['datetime'])}" if chosen else ""
     ) + "\n" + slot.strftime("%m/%d %H:%M %Y") + f" {slot.month}/{slot.day} {slot.hour}"
-    problems = validate(answer, candidates, source_text)
+    problems = validate(answer, candidates, source_text, narration_range(slot))
     if problems:
         return None, problems
     return {
