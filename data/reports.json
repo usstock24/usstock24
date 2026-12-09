@@ -1,6 +1,26 @@
 {
-  "updatedAt": "2026-12-09T16:36:25+08:00",
+  "updatedAt": "2026-12-09T17:36:19+08:00",
   "reports": [
+    {
+      "slot": "2026-12-09T18:00:00+08:00",
+      "published": "2026-12-09T07:16:25Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNZndrLXIzbmtIUEwzMjNsdzZmbUtfeFAxYjZZNDE5WUcyRHF0TU82QU9fVHpnZWctM0dORjhGemVWSW1jOFh0UkdHbHlxUWxuSVRjTWgtay04WWxFUFowVnZsa0NaN1pWUzcxbzhIZlY2ekw4X0xfZGdweFBZTmNsQ1dLbTFYVXdsQjZvNmFVYlNsNmpuVHdMRWlNZFoyWjA?oc=5",
+      "title": "美股期貨走低 油價持平",
+      "market": "美股盤前，標普 500 期貨跌 0.61%、那斯達克 100 期貨跌 1.08%、道瓊期貨跌 0.46%，皆在交易中；盤前標普 500 ETF（SPY）跌 0.17%、那斯達克 100 ETF（QQQ）跌 0.19%。歐股盤中走高，德國 DAX 漲 0.73%、英國富時 100 漲 0.54%、歐洲斯托克 50 漲 0.39%。",
+      "news": "根據路透報導，美國原油庫存增加，同時航運風險仍在，國際油價變動不大。",
+      "tone": "偏空",
+      "watch": "美股開盤後若那斯達克 100 期貨的跌勢延續，代表科技股賣壓仍重；航運風險是否推動油價波動也是市場關注焦點。",
+      "narration": {
+        "intro": "台灣時間 18 點，美股快報。",
+        "market": "標普 500 期貨跌 0.61%，那斯達克 100 期貨跌 1.08%，道瓊期貨跌 0.46%。歐股盤中走高，德國 DAX 漲 0.73%，英國富時 100 漲 0.54%。",
+        "news": "根據路透報導，美國原油庫存增加，同時航運風險仍在，兩股力量交錯下，國際油價變動有限。",
+        "watch": "接下來留意美股開盤後科技股賣壓是否延續，以及航運風險是否推動油價波動。以上內容僅供參考，不構成投資建議。"
+      },
+      "video": "videos/2026-12-09-1800.mp4",
+      "videoSeconds": 42.0
+    },
     {
       "slot": "2026-12-09T17:00:00+08:00",
       "published": "2026-12-09T06:39:19Z",
@@ -1014,26 +1034,6 @@
       },
       "video": "videos/2026-12-07-1800.mp4",
       "videoSeconds": 50.4
-    },
-    {
-      "slot": "2026-12-07T17:00:00+08:00",
-      "published": "2026-12-07T07:05:15Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=4f130c112a7acd8475cfe4458603e49587b6f971991c04a95551c8db5651d775",
-      "title": "輝達 GPU 漏洞捲入南韓駭侵案",
-      "market": "前一交易日收盤，科技股重挫，半導體 ETF（SOXX）跌 6.59%、那斯達克 100 ETF（QQQ）跌 2.64%，標普 500 ETF（SPY）跌 1.50% 至 728.08 美元，道瓊 ETF（DIA）跌 0.81%。",
-      "news": "據 Yahoo 報導，南韓國家雲端業者 NHN Cloud 表示，遭入侵是透過「特定輝達 GPU 驅動程式的漏洞」，輝達股價走弱，執行長黃仁勳也將再度面對國會聽證。",
-      "tone": "偏空",
-      "watch": "市場將關注輝達後續對漏洞與國會聽證的說明，若相關疑慮擴大，半導體類股的壓力可能延續。",
-      "narration": {
-        "intro": "台灣時間 17 點，美股快報，今天聚焦輝達 GPU 漏洞事件。",
-        "market": "先看盤面，前一交易日收盤，科技股明顯走弱。半導體 ETF 跌 6.59%，那斯達克 100 ETF 跌 2.64%，標普 500 ETF 跌 1.50%，收在 728.08 美元，道瓊 ETF 跌 0.81%。",
-        "news": "據 Yahoo 報導，南韓雲端業者 NHN Cloud 表示，遭入侵是透過特定輝達 GPU 驅動程式漏洞，執行長黃仁勳將再度出席國會聽證。",
-        "watch": "市場關注輝達的後續回應，若疑慮擴大，半導體壓力可能延續。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-07-1700.mp4",
-      "videoSeconds": 49.3
     }
   ]
 }
