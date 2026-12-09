@@ -678,7 +678,7 @@ def main() -> int:
 
     # 一段模式：直接呼叫 Claude API。
     problems = []
-    for attempt in range(2):
+    for attempt in range(3):  # 旁白字數偶爾超出範圍，多給一次修正機會
         feedback = "\n".join(problems) if problems else None
         answer = load_mock_answer(args.mock) if args.mock else ask_claude(prompt, feedback)
         report, problems = build_report(slot, candidates, quote_lines, answer)

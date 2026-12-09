@@ -32,7 +32,11 @@ jobs:
     env:
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
+      # 取 main 最新版本，而不是排程觸發當下的版本：排隊等前一次跑完時，前一次寫入的快報才拿得到，
+      # 否則會重做同一個整點、重複上傳 YouTube，最後存檔衝突。
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
@@ -118,4 +122,11 @@ jobs:
           path: _site
       - id: deploy
         if: ${{ !cancelled() }}
+        continue-on-error: true   # GitHub 偶爾找不到剛上傳的網站檔案，等一下再試一次
+        uses: actions/deploy-pages@v4
+      - name: 部署失敗時等 30 秒重試
+        if: ${{ !cancelled() && steps.deploy.outcome == 'failure' }}
+        run: sleep 30
+      - id: deploy-retry
+        if: ${{ !cancelled() && steps.deploy.outcome == 'failure' }}
         uses: actions/deploy-pages@v4
