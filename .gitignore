@@ -11,3 +11,4 @@ videos/
 # 舊的建置檔與其他工具的設定
 dist/
 .openai/
+preview-test/
