@@ -12,6 +12,8 @@
 說明：
 - 每個整點都上傳。整點還沒到時先設為「私人」並預約在整點自動公開；在那之前可到 YouTube Studio
   攔下有問題的影片。整點已過才上傳（例如手動補跑）就直接公開。
+- 自動上傳的整點由 YOUTUBE_UPLOAD_HOURS 決定（預設 07、14、16、22；all＝每個整點），
+  美股休市日每天固定的那一則一律上傳。
 - 只有 MAIN_HOURS 這幾個整點會通知訂閱者，其他時段照常公開但不推播，避免一天 24 次通知。
 - 憑證：OAuth 用戶端檔放在 .secrets/youtube-client.json，登入後的權杖存在 .secrets/youtube-token.json，
   兩者都不可提交到 git。
@@ -43,6 +45,20 @@ SERIES = {
     18: "歐股盤中", 19: "美股盤前", 20: "美股盤前", 21: "美股期貨", 22: "美股開盤前", 23: "美股開盤",
 }
 MAIN_HOURS = {7, 14, 16, 22}  # 這些整點會通知訂閱者
+
+
+def parse_upload_hours(value: str) -> set[int]:
+    """YOUTUBE_UPLOAD_HOURS：all＝每個整點；或用逗號列出台灣時間整點，例如 7,14,16,22。"""
+    value = value.strip().lower()
+    if value in ("", "main"):
+        return set(MAIN_HOURS)
+    if value == "all":
+        return set(range(24))
+    return {int(part) for part in value.split(",") if part.strip()}
+
+
+# 自動上傳哪些整點（排程用）。可在 GitHub 的 Variables 設定 YOUTUBE_UPLOAD_HOURS 切換，不用改程式。
+UPLOAD_HOURS = parse_upload_hours(os.environ.get("YOUTUBE_UPLOAD_HOURS", "main"))
 PUBLISH_AT_SLOT = True   # 整點還沒到：先設私人，預約整點自動公開；False 則一律私人、手動公開
 CATEGORY_NEWS = "25"     # YouTube 類別：新聞與政治
 SITE_URL = os.environ.get("SITE_URL", "")  # 網站網址（雲端排程由 GitHub 設定帶入），會加到說明欄
@@ -171,6 +187,11 @@ def main() -> int:
     if args.print:
         meta = metadata(report)
         print(f"標題：\n{meta['snippet']['title']}\n\n說明：\n{meta['snippet']['description']}")
+        return 0
+    hour = datetime.fromisoformat(report["slot"]).hour
+    daily = os.environ.get("REPORT_PLAN") == "daily"  # 美股休市日每天固定的那一則，一律上傳
+    if args.auto and hour not in UPLOAD_HOURS and not daily:
+        print(f"YouTube：{hour:02d}:00 不在上傳時段（YOUTUBE_UPLOAD_HOURS），略過。")
         return 0
     if report.get("youtube") and not args.force:
         print(f"YouTube：已上傳過（{report['youtube']['url']}），略過。")

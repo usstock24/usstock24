@@ -123,7 +123,7 @@ python3 scripts/update_market.py
 
 ## 上傳 YouTube Shorts（`scripts/upload_youtube.py`）
 
-每個整點的快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。只有 07、14、16、22 點會通知訂閱者。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
+自動上傳的整點由 GitHub Variables 的 `YOUTUBE_UPLOAD_HOURS` 決定（沒設定＝07、14、16、22；`all`＝每個整點；也可寫 `7,9,14`），美股休市日 09:00 那則一律上傳。快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。只有 07、14、16、22 點會通知訂閱者。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
 
 - 第一次：在 Google Cloud 建立 OAuth 用戶端（桌面應用程式），下載成 `.secrets/youtube-client.json`，再執行 `python3 scripts/upload_youtube.py --auth` 登入授權。`.secrets/` 已列在 `.gitignore`。
 - 尚未授權時排程會略過上傳，不影響快報與影片。

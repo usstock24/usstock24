@@ -654,6 +654,7 @@ def main() -> int:
     news, quotes = load_inputs(args.mock, slot)
     used_urls = {report["url"] for report in existing[:24]}
     cutoff = min(slot, now.astimezone(TAIPEI))
+    os.environ["REPORT_PLAN"] = plan  # 傳給上傳程式：休市日每天固定的那一則一律上傳 YouTube
     window = DAILY_NEWS_WINDOW_HOURS if plan == "daily" else NEWS_WINDOW_HOURS
     candidates = pick_candidates(news, cutoff, used_urls, window)
     if not candidates:
