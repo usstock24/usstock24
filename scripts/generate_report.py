@@ -44,7 +44,9 @@ KEEP_REPORTS = 48         # reports.json 保留的快報數
 TONES = ["偏多", "中性", "偏空"]   # 描述市場氣氛，不是買賣建議
 NARRATION_PARTS = ["intro", "market", "news", "watch"]  # 短影音四段旁白，對應影片四個畫面
 NARRATION_CHARS = (140, 260)       # 旁白總字數範圍（約 45 秒）
-NARRATION_CHARS_LONG = (330, 480)  # 加長版（約 60～90 秒）：重點整點與美股休市日 09:00 那則
+NARRATION_CHARS_LONG = (320, 460)  # 加長版（約 60～90 秒）：重點整點與美股休市日 09:00 那則
+LONG_MARKET_MAX = 130              # 加長版的盤勢段維持一般長度，加長的是新聞與觀察重點
+LONG_PART_MIN = {"news": 100, "watch": 90}
 LONG_HOURS = {7, 14, 16, 22}       # 加長版的台灣時間整點（與 YouTube 一天四支的時段相同）
 # 觀察重點與旁白不得出現的買賣建議用語（避免構成投資建議）。
 BANNED_WORDS = ["買入", "買進", "賣出", "加碼", "減碼", "布局", "進場", "出場", "抄底", "停損", "停利", "目標價", "建議買", "建議賣"]
@@ -419,9 +421,11 @@ def length_note(slot: datetime) -> str:
     if not is_long_form(slot):
         return f"【旁白長度】一般版，約 45 秒：四段合計 {low} 到 {high} 字。"
     return (f"【旁白長度】加長版，約 60 到 90 秒：四段合計 {low} 到 {high} 字。"
-            "多出來的篇幅放在 market 與 watch：market 把本時段重點市場逐一交代（例如各主要指數、期貨、"
-            "亞股或歐股、資料中有的重要個股），watch 說明接下來幾個值得注意的事件與各自的意義。"
-            "news 仍只講選定的那一則新聞，可多交代背景。加長不代表重複，每一句都要是新的資訊。")
+            f"market（盤勢）維持一般長度，不超過 {LONG_MARKET_MAX} 字。多出來的篇幅放在 news 與 watch："
+            f"news 至少 {LONG_PART_MIN['news']} 字，把選定的那則新聞講完整：發生什麼事、背景與來龍去脈、"
+            "對相關公司或產業的影響（只用資料中有的內容）；"
+            f"watch 至少 {LONG_PART_MIN['watch']} 字，說明接下來兩到三個值得注意的事件或數據、各自的時間點，"
+            "以及不同結果分別代表什麼意義。加長不代表重複，每一句都要是新的資訊。")
 
 
 def build_prompt(slot: datetime, now: datetime, candidates: list[dict], quote_lines: list[str]) -> str:
@@ -485,7 +489,7 @@ def numbers_in(text: str) -> set[str]:
 
 
 def validate(answer: dict, candidates: list[dict], source_text: str,
-             chars: tuple[int, int] = NARRATION_CHARS) -> list[str]:
+             chars: tuple[int, int] = NARRATION_CHARS, long_form: bool = False) -> list[str]:
     problems = []
     news_id = answer.get("news_id")
     if not isinstance(news_id, int) or not 0 <= news_id < len(candidates):
@@ -520,6 +524,12 @@ def validate(answer: dict, candidates: list[dict], source_text: str,
     total = sum(len(narration.get(part, "")) for part in NARRATION_PARTS)
     if not chars[0] <= total <= chars[1]:
         problems.append(f"旁白共 {total} 字，需介於 {chars[0]} 到 {chars[1]} 字")
+    if long_form:
+        if len(narration.get("market", "")) > LONG_MARKET_MAX:
+            problems.append(f"加長版的 narration.market 不可超過 {LONG_MARKET_MAX} 字，盤勢維持一般長度，篇幅移到 news 與 watch")
+        for part, minimum in LONG_PART_MIN.items():
+            if len(narration.get(part, "")) < minimum:
+                problems.append(f"加長版的 narration.{part} 至少要 {minimum} 字")
     return problems
 
 
@@ -556,7 +566,7 @@ def build_report(slot: datetime, candidates: list[dict], quote_lines: list[str],
     source_text = "\n".join(quote_lines) + "\n" + (
         f"{chosen['headline']}\n{clip(chosen.get('summary'))}\n{taipei_label(chosen['datetime'])}" if chosen else ""
     ) + "\n" + slot.strftime("%m/%d %H:%M %Y") + f" {slot.month}/{slot.day} {slot.hour}"
-    problems = validate(answer, candidates, source_text, narration_range(slot))
+    problems = validate(answer, candidates, source_text, narration_range(slot), is_long_form(slot))
     if problems:
         return None, problems
     return {

@@ -1,0 +1,71 @@
+# 試做一則快報與短影音：只產生、不存回存放庫、不上傳 YouTube、不部署網站。
+# 做好的影片和快報內容在這次執行頁面最下方的 Artifacts 下載。
+name: 試做快報（不上傳）
+
+on:
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "模擬的執行時間（台灣時間，例如 2026-12-09T13:40:00+08:00 會做 14:00 那則）"
+        required: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - run: npm ci
+        working-directory: video
+      - name: 安裝 ffmpeg 與中文字型
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+
+      # 不提供 YouTube 授權，上傳步驟會自動略過。
+      - name: 產生快報與短影音
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          ELEVENLABS_MODEL: eleven_v4
+          ELEVENLABS_HOURS: all
+          ELEVENLABS_TEMPO: "1.1"
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+          NOW: ${{ inputs.now }}
+        run: |
+          python scripts/generate_report.py --force --now "$NOW"
+          mkdir -p preview
+          python - <<'EOF'
+          import json, os, shutil
+          from datetime import datetime, timedelta
+          now = datetime.fromisoformat(os.environ["NOW"])
+          slot = now.replace(minute=0, second=0, microsecond=0)
+          if now.minute >= 30:
+              slot += timedelta(hours=1)
+          data = json.load(open("data/reports.json", encoding="utf-8"))
+          report = next(r for r in data["reports"] if r["slot"] == slot.isoformat())
+          json.dump(report, open("preview/report.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          narration = report.get("narration", {})
+          print("各段字數：", {k: len(v) for k, v in narration.items()}, "影片秒數：", report.get("videoSeconds"))
+          if report.get("video") and os.path.exists(report["video"]):
+              shutil.copy(report["video"], "preview/")
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: preview/
