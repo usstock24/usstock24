@@ -1,6 +1,26 @@
 {
-  "updatedAt": "2026-12-10T00:36:28+08:00",
+  "updatedAt": "2026-12-10T01:36:29+08:00",
   "reports": [
+    {
+      "slot": "2026-12-10T02:00:00+08:00",
+      "published": "2026-12-09T16:59:44Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNa0RHcS00ZkNJeWRWMlpTN1kzUnpYT1U1WHJtLWtmdDVKcEpyVXl0dk1xUllKajVtMjNhbmI1ZGlWX1RIVEpYQmppWGpVaThGaXQ1aEtKVTdnWG1ONDR0UGJfYmhick56NmZXdHd0OTBCbDFLZnU0aS1ZUDZ4OG1PMnFKUjZqMTFzR3oxdU1saU5mOFJZS1cwWnhFd2liVUhtQXBZT3EzQQ?oc=5",
+      "title": "聯準會將宣布升息 美股盤中小跌",
+      "market": "美股盤中三大指數小跌，標普 500 指數 7240.55，跌 0.23%，那斯達克綜合指數 23974.19，跌 0.22%，道瓊工業指數 50652.26，跌 0.17%，費城半導體指數則漲 1.51%；標普 500 期貨交易中跌 0.09%。歐股已收盤走高，德國 DAX 漲 0.84%，歐洲斯托克 50 漲 0.59%。",
+      "news": "據 Reuters 報導，聯準會準備宣布升息，並將公布更新後的決策官員預測。",
+      "tone": "中性",
+      "watch": "市場將關注聯準會聲明與官員預測所透露的利率路徑，若釋出後續仍偏緊的訊號，股市波動可能加大。",
+      "narration": {
+        "intro": "台灣時間 2 點，美股快報。",
+        "market": "美股盤中，標普 500 指數 7240.55，跌 0.23%；那斯達克 23974.19，跌 0.22%；道瓊 50652.26，跌 0.17%。費城半導體指數逆勢漲 1.51%，晶片股相對強勢。",
+        "news": "路透報導，聯準會這次除了利率決策，也將公布更新後的決策官員預測，這也是市場關注焦點。",
+        "watch": "接下來留意聲明內容與官員預測的利率路徑，若釋出後續仍偏緊的訊號，股市波動可能加大。以上內容僅供參考，不構成投資建議。"
+      },
+      "video": "videos/2026-12-10-0200.mp4",
+      "videoSeconds": 47.6
+    },
     {
       "slot": "2026-12-10T01:00:00+08:00",
       "published": "2026-12-09T15:40:05Z",
@@ -1021,26 +1041,6 @@
       },
       "video": "videos/2026-12-08-0200.mp4",
       "videoSeconds": 52.1
-    },
-    {
-      "slot": "2026-12-08T01:00:00+08:00",
-      "published": "2026-12-07T15:31:52Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=bfe065f639c721136684618bab177ed17065efa3cc73214217b160c436ddbcfe",
-      "title": "特斯拉併購告吹 晶片股重挫",
-      "market": "截至台灣時間 00:40 盤中，標普 500 ETF（SPY）跌 1.14%、那斯達克 100 ETF（QQQ）跌 1.80%、道瓊 ETF（DIA）跌 0.62%，半導體 ETF（SOXX）重挫 4.72%，科技與晶片股賣壓明顯。",
-      "news": "據 Yahoo 報導，馬斯克旗下特斯拉與 SpaceX 終止合併談判，道瓊走低、那斯達克下跌，晶片類股同步走弱，輝達跌幅明顯。",
-      "tone": "偏空",
-      "watch": "市場接下來將關注特斯拉與 SpaceX 合併告吹的後續效應，以及晶片股賣壓是否擴散到其他科技類股。",
-      "narration": {
-        "intro": "台灣時間 1 點，美股快報。",
-        "market": "美股盤中走弱，標普 500 ETF 跌 1.14%，那斯達克 100 ETF 跌 1.80%，道瓊 ETF 跌 0.62%，半導體 ETF 更重挫 4.72%，科技與晶片股賣壓沉重。",
-        "news": "根據 Yahoo 報導，特斯拉與 SpaceX 終止合併談判，道瓊走低、那斯達克下跌，晶片類股也同步下滑，輝達跌勢明顯。",
-        "watch": "接下來市場將關注合併告吹的後續效應，以及晶片股賣壓是否持續擴散到其他科技股。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-08-0100.mp4",
-      "videoSeconds": 43.9
     }
   ]
 }
