@@ -431,8 +431,13 @@ def length_note(slot: datetime) -> str:
             f"各段目標：{parts}，四段合計約 {total[0]}～{total[1]} 字。"
             "字數以字元計算：中文字、標點、空格、數字與英文字母每個都算一字（例如 38556.98 算 8 字）。"
             "寧可短一點也不要超過，內容寫不下就刪掉次要的細節。")
+    if not long_form:
+        note += ("一般版的旁白只講現在正在交易的市場：行情資料中標示「交易中」的指數與期貨。"
+                 "標示「今日已收盤」「尚未開盤」或「非盤中」的收盤行情不要念，收盤行情留給加長版講。"
+                 "如果目前沒有任何市場在交易，market 用一兩句帶過即可（例如美股休市、期貨暫停交易），"
+                 "篇幅留給新聞與觀察重點。這條只限旁白；網頁文字欄位 market 照常寫。")
     if long_form:
-        note += ("market（盤勢）維持一般長度。多出來的篇幅放在 news 與 watch："
+        note += ("market（盤勢）維持一般長度，收盤行情在這裡講。多出來的篇幅放在 news 與 watch："
                  "news 把選定的那則新聞講完整：發生什麼事、背景與來龍去脈、對相關公司或產業的影響（只用資料中有的內容）；"
                  "watch 說明接下來兩到三個值得注意的事件或數據、各自的時間點，以及不同結果分別代表什麼意義。"
                  "加長不代表重複，每一句都要是新的資訊。")
@@ -503,8 +508,17 @@ def numbers_in(text: str) -> set[str]:
     return found
 
 
+def closed_numbers(quote_lines: list[str], other_text: str) -> set[str]:
+    """只出現在已收盤、未開盤或非盤中行情裡的數字（含小數）；一般版旁白不念這些。"""
+    open_lines = [line for line in quote_lines if "交易中" in line]
+    closed_lines = [line for line in quote_lines if line not in open_lines and not line.startswith(("【", "#"))]
+    closed = {n for n in numbers_in("\n".join(closed_lines)) if "." in n}
+    return closed - numbers_in("\n".join(open_lines)) - numbers_in(other_text)
+
+
 def validate(answer: dict, candidates: list[dict], source_text: str,
-             chars: tuple[int, int] = NARRATION_CHARS, long_form: bool = False) -> list[str]:
+             chars: tuple[int, int] = NARRATION_CHARS, long_form: bool = False,
+             closed: set[str] | None = None) -> list[str]:
     problems = []
     news_id = answer.get("news_id")
     if not isinstance(news_id, int) or not 0 <= news_id < len(candidates):
@@ -543,6 +557,12 @@ def validate(answer: dict, candidates: list[dict], source_text: str,
                         "優先刪次要的細節，其他內容維持不變")
     elif total < chars[0]:
         problems.append(f"旁白共 {total} 字，少於下限 {chars[0]} 字，請補充至少 {chars[0] - total + 20} 字的新資訊")
+    if closed and not long_form:
+        for part in NARRATION_PARTS:
+            spoken_closed = sorted(numbers_in(narration.get(part, "")) & closed)
+            if spoken_closed:
+                problems.append(f"一般版的 narration.{part} 念了已收盤或未開盤市場的行情（{'、'.join(spoken_closed)}），"
+                                "收盤行情留給加長版，旁白只講交易中的市場")
     if long_form:
         if len(narration.get("market", "")) > LONG_MARKET_MAX:
             problems.append(f"加長版的 narration.market 不可超過 {LONG_MARKET_MAX} 字，盤勢維持一般長度，篇幅移到 news 與 watch")
@@ -585,7 +605,9 @@ def build_report(slot: datetime, candidates: list[dict], quote_lines: list[str],
     source_text = "\n".join(quote_lines) + "\n" + (
         f"{chosen['headline']}\n{clip(chosen.get('summary'))}\n{taipei_label(chosen['datetime'])}" if chosen else ""
     ) + "\n" + slot.strftime("%m/%d %H:%M %Y") + f" {slot.month}/{slot.day} {slot.hour}"
-    problems = validate(answer, candidates, source_text, narration_range(slot), is_long_form(slot))
+    news_text = f"{chosen['headline']}\n{clip(chosen.get('summary'))}" if chosen else ""
+    problems = validate(answer, candidates, source_text, narration_range(slot), is_long_form(slot),
+                        closed_numbers(quote_lines, news_text))
     if problems:
         return None, problems
     return {
