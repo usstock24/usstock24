@@ -86,7 +86,7 @@ jobs:
           ELEVENLABS_HOURS: all
           ELEVENLABS_TEMPO: "1.1"
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
-          YOUTUBE_UPLOAD_HOURS: ${{ vars.YOUTUBE_UPLOAD_HOURS || 'main' }}   # main＝07、14、16、22；all＝每個整點
+          YOUTUBE_UPLOAD_HOURS: ${{ vars.YOUTUBE_UPLOAD_HOURS || 'main' }}   # main＝四個重點時段（scripts/slots.py）；all＝每個整點
         run: python scripts/generate_report.py
 
       - name: 刪除授權檔

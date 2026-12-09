@@ -30,6 +30,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from slots import key_series  # 每日四個重點時段（同一資料夾）
+
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS_FILE = ROOT / "data" / "reports.json"
 PENDING_FILE = ROOT / ".cache" / "pending.json"  # 兩段模式暫存，不提交到 git
@@ -53,7 +55,6 @@ PART_TARGETS = {                   # 提示裡各段的目標字數
 }
 LONG_MARKET_MAX = 140              # 加長版的盤勢段維持一般長度，加長的是新聞與觀察重點
 LONG_PART_MIN = {"news": 90, "watch": 80}
-LONG_HOURS = {7, 14, 16, 22}       # 加長版的台灣時間整點（與 YouTube 一天四支的時段相同）
 # 觀察重點與旁白不得出現的買賣建議用語（避免構成投資建議）。
 BANNED_WORDS = ["買入", "買進", "賣出", "加碼", "減碼", "布局", "進場", "出場", "抄底", "停損", "停利", "目標價", "建議買", "建議賣"]
 
@@ -409,8 +410,8 @@ def clip(text: str | None) -> str:
 
 
 def is_long_form(slot: datetime) -> bool:
-    """重點整點與美股休市日每天那一則做加長版。"""
-    if slot.astimezone(TAIPEI).hour in LONG_HOURS:
+    """重點時段（見 scripts/slots.py，依夏令／冬令調整）與美股休市日每天那一則做加長版。"""
+    if key_series(slot):
         return True
     try:
         return slot_plan(slot) == "daily"
@@ -427,7 +428,9 @@ def length_note(slot: datetime) -> str:
     targets = PART_TARGETS["long" if long_form else "normal"]
     total = (sum(low for low, _ in targets.values()), sum(high for _, high in targets.values()))
     parts = "、".join(f"{part} {low}～{high} 字" for part, (low, high) in targets.items())
-    note = (f"【旁白長度】{'加長版，約 60 到 90 秒' if long_form else '一般版，約 45 秒'}。"
+    series = key_series(slot)
+    theme = f"本則是每日重點時段「{series}」。" if series else ""
+    note = (f"{theme}【旁白長度】{'加長版，約 60 到 90 秒' if long_form else '一般版，約 45 秒'}。"
             f"各段目標：{parts}，四段合計約 {total[0]}～{total[1]} 字。"
             "字數以字元計算：中文字、標點、空格、數字與英文字母每個都算一字（例如 38556.98 算 8 字）。"
             "寧可短一點也不要超過，內容寫不下就刪掉次要的細節。")

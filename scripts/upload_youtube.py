@@ -12,9 +12,9 @@
 說明：
 - 每個整點都上傳。整點還沒到時先設為「私人」並預約在整點自動公開；在那之前可到 YouTube Studio
   攔下有問題的影片。整點已過才上傳（例如手動補跑）就直接公開。
-- 自動上傳的整點由 YOUTUBE_UPLOAD_HOURS 決定（預設 07、14、16、22；all＝每個整點），
+- 自動上傳的整點由 YOUTUBE_UPLOAD_HOURS 決定（預設四個重點時段，依夏令／冬令調整；all＝每個整點），
   美股休市日每天固定的那一則一律上傳。
-- 只有 MAIN_HOURS 這幾個整點會通知訂閱者，其他時段照常公開但不推播，避免一天 24 次通知。
+- 只有四個重點時段（scripts/slots.py）會通知訂閱者，其他時段照常公開但不推播，避免一天 24 次通知。
 - 憑證：OAuth 用戶端檔放在 .secrets/youtube-client.json，登入後的權杖存在 .secrets/youtube-token.json，
   兩者都不可提交到 git。
 """
@@ -31,30 +31,37 @@ from pathlib import Path
 warnings.filterwarnings("ignore")  # macOS 內建 Python 3.9 的版本提醒，不影響上傳
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from slots import TAIPEI, key_series  # noqa: E402 - 每日四個重點時段
 REPORTS_FILE = ROOT / "data" / "reports.json"
 SECRETS = ROOT / ".secrets"
 CLIENT_FILE = SECRETS / "youtube-client.json"
 TOKEN_FILE = SECRETS / "youtube-token.json"
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 
-# 每個整點的系列名稱（台灣時間；美股時段以冬令時間為準）。
+# 一般整點的系列名稱（台灣時間；美股時段以冬令時間為準）。四個重點時段改用 slots.key_series 的名稱。
 SERIES = {
     0: "美股盤中", 1: "美股盤中", 2: "美股盤中", 3: "美股盤中", 4: "美股尾盤", 5: "美股收盤",
     6: "美股盤後", 7: "早安美股", 8: "台股開盤前", 9: "台股開盤", 10: "台股盤中", 11: "台股盤中",
     12: "台股盤中", 13: "台股尾盤", 14: "台股收盤", 15: "亞股收盤", 16: "歐股開盤", 17: "歐股盤中",
-    18: "歐股盤中", 19: "美股盤前", 20: "美股盤前", 21: "美股期貨", 22: "美股開盤前", 23: "美股開盤",
+    18: "歐股盤中", 19: "美股盤前", 20: "美股盤前", 21: "美股盤前", 22: "美股盤前", 23: "美股開盤",
 }
-MAIN_HOURS = {7, 14, 16, 22}  # 這些整點會通知訂閱者
 
 
-def parse_upload_hours(value: str) -> set[int]:
-    """YOUTUBE_UPLOAD_HOURS：all＝每個整點；或用逗號列出台灣時間整點，例如 7,14,16,22。"""
+def parse_upload_hours(value: str) -> set[int] | None:
+    """YOUTUBE_UPLOAD_HOURS：main（預設）＝四個重點時段；all＝每個整點；或用逗號列出台灣時間整點，例如 7,9,14。"""
     value = value.strip().lower()
     if value in ("", "main"):
-        return set(MAIN_HOURS)
+        return None  # 依 slots.key_series 判斷，會隨夏令／冬令調整
     if value == "all":
         return set(range(24))
     return {int(part) for part in value.split(",") if part.strip()}
+
+
+def should_upload(slot: datetime) -> bool:
+    if UPLOAD_HOURS is None:
+        return key_series(slot) is not None
+    return slot.astimezone(TAIPEI).hour in UPLOAD_HOURS
 
 
 # 自動上傳哪些整點（排程用）。可在 GitHub 的 Variables 設定 YOUTUBE_UPLOAD_HOURS 切換，不用改程式。
@@ -82,7 +89,7 @@ def privacy(slot: datetime) -> str:
 
 def metadata(report: dict) -> dict:
     slot = datetime.fromisoformat(report["slot"])
-    series = SERIES.get(slot.hour, "美股快報")
+    series = key_series(slot) or SERIES.get(slot.astimezone(TAIPEI).hour, "美股快報")
     title = f"{report['title']}｜{series} {slot:%m/%d %H:%M} #Shorts"
     lines = [
         report["market"],
@@ -157,9 +164,8 @@ def upload(report: dict, creds) -> str:
 
     youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
     media = MediaFileUpload(str(ROOT / report["video"]), mimetype="video/mp4", chunksize=-1, resumable=True)
-    hour = datetime.fromisoformat(report["slot"]).hour
     request = youtube.videos().insert(part="snippet,status", body=metadata(report), media_body=media,
-                                      notifySubscribers=hour in MAIN_HOURS)
+                                      notifySubscribers=key_series(datetime.fromisoformat(report["slot"])) is not None)
     response = None
     while response is None:
         _, response = request.next_chunk()
@@ -190,7 +196,7 @@ def main() -> int:
         return 0
     hour = datetime.fromisoformat(report["slot"]).hour
     daily = os.environ.get("REPORT_PLAN") == "daily"  # 美股休市日每天固定的那一則，一律上傳
-    if args.auto and hour not in UPLOAD_HOURS and not daily:
+    if args.auto and not should_upload(datetime.fromisoformat(report["slot"])) and not daily:
         print(f"YouTube：{hour:02d}:00 不在上傳時段（YOUTUBE_UPLOAD_HOURS），略過。")
         return 0
     if report.get("youtube") and not args.force:
