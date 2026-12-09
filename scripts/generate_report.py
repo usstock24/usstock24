@@ -43,10 +43,16 @@ SUMMARY_CHARS = 400       # 每則摘要最多給幾個字元
 KEEP_REPORTS = 48         # reports.json 保留的快報數
 TONES = ["偏多", "中性", "偏空"]   # 描述市場氣氛，不是買賣建議
 NARRATION_PARTS = ["intro", "market", "news", "watch"]  # 短影音四段旁白，對應影片四個畫面
-NARRATION_CHARS = (140, 260)       # 旁白總字數範圍（約 45 秒）
-NARRATION_CHARS_LONG = (320, 460)  # 加長版（約 60～90 秒）：重點整點與美股休市日 09:00 那則
-LONG_MARKET_MAX = 130              # 加長版的盤勢段維持一般長度，加長的是新聞與觀察重點
-LONG_PART_MIN = {"news": 100, "watch": 90}
+# 旁白字數：提示裡給 Claude 的「目標」比檢查用的「容許範圍」窄，模型算字數常差個幾十字，
+# 留緩衝才不會為了超出幾個字就整則重寫（每次重寫都要再付一次 API 費用）。
+NARRATION_CHARS = (140, 290)       # 一般版容許範圍（約 45～55 秒）
+NARRATION_CHARS_LONG = (300, 480)  # 加長版容許範圍（約 60～90 秒）：重點整點與美股休市日 09:00 那則
+PART_TARGETS = {                   # 提示裡各段的目標字數
+    "normal": {"intro": (12, 18), "market": (70, 100), "news": (40, 60), "watch": (40, 60)},
+    "long": {"intro": (12, 18), "market": (80, 120), "news": (120, 160), "watch": (100, 140)},
+}
+LONG_MARKET_MAX = 140              # 加長版的盤勢段維持一般長度，加長的是新聞與觀察重點
+LONG_PART_MIN = {"news": 90, "watch": 80}
 LONG_HOURS = {7, 14, 16, 22}       # 加長版的台灣時間整點（與 YouTube 一天四支的時段相同）
 # 觀察重點與旁白不得出現的買賣建議用語（避免構成投資建議）。
 BANNED_WORDS = ["買入", "買進", "賣出", "加碼", "減碼", "布局", "進場", "出場", "抄底", "停損", "停利", "目標價", "建議買", "建議賣"]
@@ -417,15 +423,20 @@ def narration_range(slot: datetime) -> tuple[int, int]:
 
 
 def length_note(slot: datetime) -> str:
-    low, high = narration_range(slot)
-    if not is_long_form(slot):
-        return f"【旁白長度】一般版，約 45 秒：四段合計 {low} 到 {high} 字。"
-    return (f"【旁白長度】加長版，約 60 到 90 秒：四段合計 {low} 到 {high} 字。"
-            f"market（盤勢）維持一般長度，不超過 {LONG_MARKET_MAX} 字。多出來的篇幅放在 news 與 watch："
-            f"news 至少 {LONG_PART_MIN['news']} 字，把選定的那則新聞講完整：發生什麼事、背景與來龍去脈、"
-            "對相關公司或產業的影響（只用資料中有的內容）；"
-            f"watch 至少 {LONG_PART_MIN['watch']} 字，說明接下來兩到三個值得注意的事件或數據、各自的時間點，"
-            "以及不同結果分別代表什麼意義。加長不代表重複，每一句都要是新的資訊。")
+    long_form = is_long_form(slot)
+    targets = PART_TARGETS["long" if long_form else "normal"]
+    total = (sum(low for low, _ in targets.values()), sum(high for _, high in targets.values()))
+    parts = "、".join(f"{part} {low}～{high} 字" for part, (low, high) in targets.items())
+    note = (f"【旁白長度】{'加長版，約 60 到 90 秒' if long_form else '一般版，約 45 秒'}。"
+            f"各段目標：{parts}，四段合計約 {total[0]}～{total[1]} 字。"
+            "字數以字元計算：中文字、標點、空格、數字與英文字母每個都算一字（例如 38556.98 算 8 字）。"
+            "寫完後逐段數一次字數，超過目標就刪掉次要的句子，不要硬塞。")
+    if long_form:
+        note += ("market（盤勢）維持一般長度。多出來的篇幅放在 news 與 watch："
+                 "news 把選定的那則新聞講完整：發生什麼事、背景與來龍去脈、對相關公司或產業的影響（只用資料中有的內容）；"
+                 "watch 說明接下來兩到三個值得注意的事件或數據、各自的時間點，以及不同結果分別代表什麼意義。"
+                 "加長不代表重複，每一句都要是新的資訊。")
+    return note
 
 
 def build_prompt(slot: datetime, now: datetime, candidates: list[dict], quote_lines: list[str]) -> str:
@@ -478,8 +489,12 @@ ALWAYS_ALLOWED = {"500", "100", "30", "24"}
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
+FORM_NAMES = re.compile(r"(?<![A-Za-z0-9])(?:10-[QK]|8-K|20-F|6-K|S-1|13F)(?![A-Za-z0-9])", re.IGNORECASE)
+
+
 def numbers_in(text: str) -> set[str]:
     found = set()
+    text = FORM_NAMES.sub(" ", text)  # 申報文件名稱（例如 10-Q）裡的數字不是行情數字
     for match in NUMBER.findall(text):
         value = match.replace(",", "")
         found.add(value)
@@ -522,8 +537,12 @@ def validate(answer: dict, candidates: list[dict], source_text: str,
                 problems.append(f"{field} 重複了 {first_seen[number]} 已念過的「{number}」，旁白請講新的資訊")
             first_seen.setdefault(number, field)
     total = sum(len(narration.get(part, "")) for part in NARRATION_PARTS)
-    if not chars[0] <= total <= chars[1]:
-        problems.append(f"旁白共 {total} 字，需介於 {chars[0]} 到 {chars[1]} 字")
+    if total > chars[1]:
+        counts = "、".join(f"{part} {len(narration.get(part, ''))} 字" for part in NARRATION_PARTS)
+        problems.append(f"旁白共 {total} 字（{counts}），超過上限 {chars[1]} 字，請刪減至少 {total - chars[1] + 20} 字，"
+                        "優先刪次要的細節，其他內容維持不變")
+    elif total < chars[0]:
+        problems.append(f"旁白共 {total} 字，少於下限 {chars[0]} 字，請補充至少 {chars[0] - total + 20} 字的新資訊")
     if long_form:
         if len(narration.get("market", "")) > LONG_MARKET_MAX:
             problems.append(f"加長版的 narration.market 不可超過 {LONG_MARKET_MAX} 字，盤勢維持一般長度，篇幅移到 news 與 watch")
