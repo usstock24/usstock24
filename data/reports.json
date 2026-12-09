@@ -1,6 +1,26 @@
 {
-  "updatedAt": "2026-12-10T04:59:57+08:00",
+  "updatedAt": "2026-12-10T05:36:28+08:00",
   "reports": [
+    {
+      "slot": "2026-12-10T06:00:00+08:00",
+      "published": "2026-12-09T20:24:27Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNWGhoMGtNOUp3SEFzV2w2V0lsQUlKUUNxQzhxR1h6SVBILWZzOHROdVJmZXdScVJ6bnlEd2hxYmNiTjZwMTNyVlZ6MnZXelV6TUJGM0NQSDFXdFA1U1JUb1E2cWl1ZnZiME5xZ1FMS2hFdnRScEZ0NE1BRWpCWXlqUkVLM1l5MFZWMEozNzlJVUJTNkk0a1ltNGJLdTh0d2ZSZzFmMjFNU0Y4ZXhqY0NEMlBRcV9tTms2NjFTZFIxVjFmYV9i?oc=5",
+      "title": "美眾院投票避免政府關門",
+      "market": "美股已收盤，標普 500 指數收 7258.07，漲 0.01%；那斯達克綜合指數收 24063.38，漲 0.16%；道瓊工業指數收 50735.17，跌 0.01%；費城半導體指數漲 3.29%。盤後 SPY 報 724.94 美元，漲 0.03%；美股期貨交易中，那斯達克 100 期貨漲 0.54%，標普 500 期貨漲 0.01%，道瓊期貨跌 0.06%。",
+      "news": "據路透報導，美國眾議院投票通過避免政府關門，但參議院在策略上仍難以取得一致。",
+      "tone": "中性",
+      "watch": "市場將關注參議院能否整合立場，若遲遲無法達成共識，政府關門疑慮可能升溫。",
+      "narration": {
+        "intro": "台灣時間 6 點，美股快報。",
+        "market": "美股期貨交易中，標普 500 期貨報 7262.25，漲 0.01%；那斯達克 100 期貨報 26858.00，漲 0.54%；道瓊期貨報 50747.00，跌 0.06%。",
+        "news": "根據路透報導，眾議院已經表態，但參議院在應對策略上仍難以達成共識，政府能否避免關門還要看參院。",
+        "watch": "接下來關注參議院能否整合立場，若遲遲無法通過，政府關門疑慮可能升溫。以上內容僅供參考，不構成投資建議。"
+      },
+      "video": "videos/2026-12-10-0600.mp4",
+      "videoSeconds": 44.0
+    },
     {
       "slot": "2026-12-10T05:00:00+08:00",
       "published": "2026-12-09T19:48:34Z",
@@ -1021,26 +1041,6 @@
       },
       "video": "videos/2026-12-08-0600.mp4",
       "videoSeconds": 38.7
-    },
-    {
-      "slot": "2026-12-08T05:00:00+08:00",
-      "published": "2026-12-07T19:20:21Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=b49d4d13a0b8a8be280e574eb2fc81238411469d90b0bd501976f35881651cf0",
-      "title": "輝達拖累科技股，半導體重挫",
-      "market": "盤中標普 500 ETF（SPY）跌 1.04% 至 720.52 美元，那斯達克 100 ETF（QQQ）跌 1.67%，道瓊 ETF（DIA）跌 0.63%，半導體 ETF（SOXX）重挫 4.30% 至 131.69 美元。",
-      "news": "根據 Yahoo 報導，美股主要指數下跌，輝達使科技股陷入負面情緒，特斯拉也大跌。",
-      "tone": "偏空",
-      "watch": "市場將關注輝達相關消息後續發展，若科技股賣壓延續，半導體類股可能持續承壓。",
-      "narration": {
-        "intro": "台灣時間 5 點，美股快報。",
-        "market": "美股盤中走弱，標普 500 ETF 跌 1.04%，那斯達克 100 ETF 跌 1.67%，道瓊 ETF 跌 0.63%，半導體 ETF 更重挫 4.30%，是今天表現最弱的一環。",
-        "news": "根據 Yahoo 報導，美股主要指數下跌，輝達讓整個科技類股籠罩在負面情緒中，特斯拉股價也大幅下跌。",
-        "watch": "接下來市場會關注輝達相關消息的後續發展，如果科技股賣壓延續，半導體類股可能持續承壓。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-08-0500.mp4",
-      "videoSeconds": 43.2
     }
   ]
 }
