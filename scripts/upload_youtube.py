@@ -125,11 +125,13 @@ def metadata(report: dict) -> dict:
     }
 
 
-def credentials(interactive: bool):
+def credentials(interactive: bool, force_login: bool = False):
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
 
-    creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES) if TOKEN_FILE.exists() else None
+    creds = None
+    if TOKEN_FILE.exists() and not force_login:  # --auth 一律重新登入，取得新的授權
+        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
     if creds and creds.valid:
         return creds
     if creds and creds.expired and creds.refresh_token:
@@ -182,8 +184,8 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.auth:
-        credentials(interactive=True)
-        print("YouTube 授權完成。")
+        credentials(interactive=True, force_login=True)
+        print("YouTube 授權完成（已重新登入並取得新的授權）。")
         if not args.slot:
             return 0
 
