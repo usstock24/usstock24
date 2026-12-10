@@ -1,0 +1,232 @@
+import React from 'react';
+import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
+
+// 橫式長影片（1920×1080）：每日美股收盤總整理。配色與網站、Shorts 相同。
+const C = {
+  bg: '#0a101b',
+  panel: '#101927',
+  line: '#233147',
+  ink: '#eff5ff',
+  muted: '#a3b3ca',
+  blue: '#79aaff',
+  up: '#50dfb5',
+  down: '#fb8295',
+};
+const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif';
+
+type Caption = {text: string; from: number; to: number};
+type Scene = {key: string; frames: number; captions: Caption[]};
+type Section = {heading: string; source: string; points: string[]};
+type IndexSeries = {name: string; close: number; change: number; history: number[]; dates: string[]};
+type Mover = {code: string; name: string; price: number; change: number};
+export type LongformProps = {
+  dateLabel: string;
+  title: string;
+  marketLabel: string;
+  indices: IndexSeries[];
+  movers: Mover[];
+  news: Section[];
+  taiwan: Section;
+  scenes: Scene[];
+};
+
+const pct = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
+const tint = (v: number) => (v >= 0 ? C.up : C.down);
+
+const useEnter = (delay = 0) => {
+  const frame = useCurrentFrame();
+  const p = interpolate(frame - delay, [0, 16], [0, 1], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic),
+  });
+  return {opacity: p, transform: `translateY(${(1 - p) * 30}px)`};
+};
+
+const Heading: React.FC<{label: string; sub?: string}> = ({label, sub}) => {
+  const style = useEnter(0);
+  return (
+    <div style={{...style, display: 'flex', alignItems: 'baseline', gap: 24, marginBottom: 44}}>
+      <span style={{width: 10, height: 52, borderRadius: 5, background: C.blue, alignSelf: 'center'}} />
+      <span style={{fontSize: 58, fontWeight: 800}}>{label}</span>
+      {sub && <span style={{fontSize: 30, color: C.muted}}>{sub}</span>}
+    </div>
+  );
+};
+
+// 指數走勢小圖：近 2 個月收盤，畫出的長度隨時間展開。
+const Spark: React.FC<{series: IndexSeries; delay: number}> = ({series, delay}) => {
+  const frame = useCurrentFrame();
+  const w = 360, h = 130;
+  const lo = Math.min(...series.history), hi = Math.max(...series.history);
+  const pts = series.history.map((v, i) => [i / (series.history.length - 1) * w, h - (v - lo) / (hi - lo || 1) * h]);
+  const shown = interpolate(frame - delay, [0, 40], [2, pts.length], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const path = pts.slice(0, Math.max(2, Math.floor(shown))).map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  return (
+    <svg width={w} height={h + 8} style={{overflow: 'visible'}}>
+      <path d={path} fill="none" stroke={tint(series.change)} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+};
+
+const IndicesScene: React.FC<{props: LongformProps}> = ({props}) => (
+  <>
+    <Heading label="美股四大指數" sub={props.marketLabel} />
+    <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32}}>
+      {props.indices.map((s, i) => {
+        const style = useEnter(8 + i * 6);
+        return (
+          <div key={s.name} style={{...style, background: C.panel, border: `2px solid ${C.line}`, borderRadius: 24,
+            padding: '30px 38px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+            <div>
+              <div style={{fontSize: 40, fontWeight: 800}}>{s.name}</div>
+              <div style={{fontSize: 34, color: C.muted, marginTop: 8}}>{s.close.toLocaleString('en-US')}</div>
+              <div style={{fontSize: 56, fontWeight: 800, color: tint(s.change), marginTop: 6}}>{pct(s.change)}</div>
+            </div>
+            <div style={{textAlign: 'right'}}>
+              <Spark series={s} delay={14 + i * 6} />
+              <div style={{fontSize: 22, color: C.muted, marginTop: 6}}>近 2 個月收盤走勢</div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </>
+);
+
+const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
+  const max = Math.max(...props.movers.map((m) => Math.abs(m.change)), 1);
+  return (
+    <>
+      <Heading label="大型股漲跌" sub="當日漲跌幅最大" />
+      {props.movers.map((m, i) => {
+        const style = useEnter(8 + i * 4);
+        return (
+          <div key={m.code} style={{...style, display: 'grid', gridTemplateColumns: '300px 1fr 200px', alignItems: 'center',
+            gap: 28, marginBottom: 20}}>
+            <div style={{fontSize: 38, fontWeight: 800}}>{m.name}</div>
+            <div style={{height: 40, display: 'flex', justifyContent: m.change >= 0 ? 'flex-start' : 'flex-end',
+              background: '#0e1726', borderRadius: 10}}>
+              <div style={{width: `${Math.abs(m.change) / max * 100}%`, background: tint(m.change), borderRadius: 10, opacity: 0.85}} />
+            </div>
+            <div style={{fontSize: 40, fontWeight: 800, color: tint(m.change), textAlign: 'right'}}>{pct(m.change)}</div>
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+const PointsScene: React.FC<{section: Section; label: string}> = ({section, label}) => {
+  const sub = useEnter(6);
+  return (
+    <>
+      <Heading label={label} />
+      <div style={{...sub, fontSize: 76, fontWeight: 800, lineHeight: 1.25, marginBottom: 48}}>{section.heading}</div>
+      {section.points.map((point, i) => {
+        const style = useEnter(14 + i * 8);
+        return (
+          <div key={i} style={{...style, display: 'flex', gap: 26, fontSize: 48, fontWeight: 700, lineHeight: 1.45, marginBottom: 26}}>
+            <span style={{color: C.blue}}>●</span><span>{point}</span>
+          </div>
+        );
+      })}
+      <div style={{...useEnter(30), fontSize: 30, color: C.muted, marginTop: 20}}>來源：{section.source}</div>
+    </>
+  );
+};
+
+const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props, closing}) => {
+  const a = useEnter(0), b = useEnter(8), c = useEnter(16);
+  return (
+    <div style={{display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%'}}>
+      <div style={{...a, fontSize: 40, color: C.blue, fontWeight: 800, letterSpacing: 6}}>
+        {closing ? '感謝收看' : '美股收盤總整理'}
+      </div>
+      <div style={{...b, fontSize: closing ? 96 : 104, fontWeight: 900, lineHeight: 1.2, margin: '28px 0', maxWidth: 1600}}>
+        {closing ? '免費提供即時資訊，按讚加訂閱支持一下！' : props.title}
+      </div>
+      <div style={{...c, fontSize: 40, color: C.muted}}>
+        {closing ? '每個整點都有最新快報 · 美股觀測站 24H' : `${props.dateLabel} · 台灣時間早上 7 點`}
+      </div>
+    </div>
+  );
+};
+
+const SceneBody: React.FC<{scene: Scene; props: LongformProps}> = ({scene, props}) => {
+  if (scene.key === 'intro') return <TitleScene props={props} />;
+  if (scene.key === 'closing') return <TitleScene props={props} closing />;
+  if (scene.key === 'indices') return <IndicesScene props={props} />;
+  if (scene.key === 'stocks') return <StocksScene props={props} />;
+  if (scene.key === 'taiwan') return <PointsScene section={props.taiwan} label="台股觀察" />;
+  const index = Number(scene.key.replace('news', ''));
+  return <PointsScene section={props.news[index]} label={`重點新聞 ${index + 1}／${props.news.length}`} />;
+};
+
+const Captions: React.FC<{captions: Caption[]}> = ({captions}) => {
+  const frame = useCurrentFrame();
+  const current = captions.find((c) => frame >= c.from && frame < c.to);
+  if (!current) return null;
+  return (
+    <div style={{position: 'absolute', left: 0, right: 0, bottom: 56, display: 'flex', justifyContent: 'center'}}>
+      <div style={{background: 'rgba(5,9,16,.82)', padding: '14px 36px', borderRadius: 14, fontSize: 44, fontWeight: 700}}>
+        {current.text}
+      </div>
+    </div>
+  );
+};
+
+export const Longform: React.FC<LongformProps> = (props) => {
+  const frame = useCurrentFrame();
+  let start = 0;
+  const total = props.scenes.reduce((sum, s) => sum + s.frames, 0);
+  return (
+    <AbsoluteFill style={{background: `radial-gradient(ellipse at 80% 0, #14223c 0, transparent 55%), ${C.bg}`,
+      color: C.ink, fontFamily: FONT}}>
+      <div style={{position: 'absolute', top: 44, left: 100, right: 100, display: 'flex', justifyContent: 'space-between',
+        alignItems: 'center', fontSize: 30}}>
+        <span style={{fontWeight: 800}}><span style={{color: C.blue}}>↗</span> 美股觀測站 <span style={{color: C.blue}}>24H</span></span>
+        <span style={{color: C.muted}}>{props.dateLabel}</span>
+      </div>
+      <div style={{position: 'absolute', top: 100, left: 100, right: 100, height: 6, background: C.line, borderRadius: 3}}>
+        <div style={{width: `${frame / total * 100}%`, height: '100%', background: C.blue, borderRadius: 3}} />
+      </div>
+      {props.scenes.map((scene) => {
+        const from = start;
+        start += scene.frames;
+        return (
+          <Sequence key={scene.key} from={from} durationInFrames={scene.frames} layout="none">
+            <div style={{position: 'absolute', top: 160, left: 100, right: 100, bottom: 170}}>
+              <SceneBody scene={scene} props={props} />
+            </div>
+            <Captions captions={scene.captions} />
+          </Sequence>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+const demoHistory = Array.from({length: 44}, (_, i) => 100 + Math.sin(i / 5) * 4 + i * 0.2);
+export const longformSample: LongformProps = {
+  dateLabel: '2026 年 12 月 11 日 星期五',
+  title: '聯準會升息 科技股重挫 美光逆勢大漲',
+  marketLabel: '2026/12/10 美東收盤',
+  indices: ['標普 500', '那斯達克', '道瓊', '費城半導體'].map((name, i) => ({
+    name, close: 7500 + i * 1000, change: [-0.5, -1.2, 0.3, 2.1][i], history: demoHistory, dates: [],
+  })),
+  movers: [
+    {code: 'MU', name: '美光', price: 739.08, change: 11.11},
+    {code: 'TSLA', name: '特斯拉', price: 349.02, change: -4.3},
+    {code: 'AMD', name: '超微', price: 437.85, change: 4.51},
+    {code: 'MSFT', name: '微軟', price: 457.89, change: -3.98},
+  ],
+  news: [{heading: '聯準會升息一碼', source: 'CNBC', points: ['華許暗示還會再升息', 'AI 生產力有助壓低通膨']}],
+  taiwan: {heading: '今天台股看什麼', source: '綜合整理', points: ['台積電 ADR 上漲 1.12%', '美光大漲帶動記憶體族群']},
+  scenes: [
+    {key: 'intro', frames: 150, captions: [{text: '早安，這裡是美股觀測站。', from: 0, to: 150}]},
+    {key: 'indices', frames: 240, captions: []},
+    {key: 'stocks', frames: 240, captions: []},
+    {key: 'news0', frames: 240, captions: []},
+    {key: 'taiwan', frames: 240, captions: []},
+    {key: 'closing', frames: 150, captions: []},
+  ],
+};

@@ -2,6 +2,7 @@ import React from 'react';
 import {Composition, Still} from 'remotion';
 import {Avatar, Banner} from './Brand';
 import {Report, ReportProps, sampleProps} from './Report';
+import {Longform, LongformProps, longformSample} from './Longform';
 
 export const FPS = 30;
 
@@ -19,6 +20,19 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={sampleProps}
     // 影片長度 = 四段旁白長度相加（由 scripts/make_video.py 依語音實際長度算好）。
     calculateMetadata={({props}: {props: ReportProps}) => ({
+      durationInFrames: props.scenes.reduce((sum, scene) => sum + scene.frames, 0),
+    })}
+  />
+  <Composition
+    id="Longform"
+    component={Longform}
+    width={1920}
+    height={1080}
+    fps={FPS}
+    durationInFrames={60 * FPS}
+    defaultProps={longformSample}
+    // 每日橫式長影片：長度由 scripts/make_longform.py 依語音算好。
+    calculateMetadata={({props}: {props: LongformProps}) => ({
       durationInFrames: props.scenes.reduce((sum, scene) => sum + scene.frames, 0),
     })}
   />
