@@ -330,6 +330,7 @@ def main() -> None:
     parser.add_argument("--daily", action="store_true", help="排程用：該做才做，做好上傳 YouTube 並更新網站資料")
     parser.add_argument("--force", action="store_true", help="與 --daily 一起用：不看時間與是否做過")
     args = parser.parse_args()
+    args.out = args.out.resolve()  # Remotion 在 video/ 底下執行，路徑要用絕對路徑
     g.load_env_file()
     now = datetime.fromisoformat(args.now) if args.now else datetime.now(TAIPEI)
     if args.daily:
