@@ -1,6 +1,33 @@
 {
-  "updatedAt": "2026-12-10T18:36:12+08:00",
+  "updatedAt": "2026-12-10T19:36:46+08:00",
   "reports": [
+    {
+      "slot": "2026-12-10T20:00:00+08:00",
+      "published": "2026-12-10T09:02:25Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxORldfMC1ycDBqODdPN3NQRTZYLVJnenY5YmxJcm1sUTN2aU50blFYUWxpSWRQUldWT0ZEWEJpMEI2eDBRSGxuc3k5NEx4TTFVTVZyNjhURHlaNmxZUjZxdnBUc3ppQ2tGTkpWWVVqNjFia2I4S0dmLWFBS3ZTM0V6QWtpcG92V29QV2lLTFhFZUtYWlJObWRJdXlNN3JCQTBuRmNR?oc=5",
+      "title": "聯準會偏鷹，美股期貨盤前走低",
+      "market": "美股盤前，美股期貨交易中走低，標普 500 期貨跌 0.43%、那斯達克 100 期貨跌 0.63%、道瓊期貨跌 0.66%，SPY 盤前跌 0.46%、QQQ 盤前跌 0.11%。歐股盤中同步偏弱，德國 DAX 跌 0.42%、歐洲斯托克 50 跌 0.35%、英國富時 100 跌 0.20%。",
+      "news": "根據路透報導，聯準會展望偏鷹，削弱黃金的吸引力，金價從三週高點回落。",
+      "tone": "偏空",
+      "watch": "接下來關注美股開盤後期貨跌勢是否延續，若聯準會的偏鷹展望持續發酵，黃金與利率敏感類股可能持續承壓。",
+      "narration": {
+        "intro": "台灣時間晚上 8 點，市場快報。",
+        "market": "美股期貨目前同步走低，標普 500 期貨跌 0.43%，那斯達克 100 期貨跌 0.63%，道瓊期貨跌 0.66%。歐股盤中也偏弱，德國 DAX 跌 0.42%，英國富時 100 跌 0.20%。",
+        "news": "根據路透報導，聯準會展望偏鷹，削弱了黃金的投資吸引力，國際金價因此從三週高點回落。",
+        "watch": "接下來關注美股開盤後跌勢是否延續，若利率前景持續偏鷹，黃金與科技股可能續受壓。以上內容僅供參考，不構成投資建議。"
+      },
+      "video": "videos/2026-12-10-2000.mp4",
+      "videoSeconds": 50.6,
+      "youtube": {
+        "id": "N9ovw-bs_Dk",
+        "url": "https://youtube.com/shorts/N9ovw-bs_Dk",
+        "privacy": "private",
+        "publishAt": "2026-12-10T12:00:00Z",
+        "uploadedAt": "2026-12-10T11:38:31+00:00"
+      }
+    },
     {
       "slot": "2026-12-10T19:00:00+08:00",
       "published": "2026-12-10T08:49:44Z",
@@ -1037,33 +1064,6 @@
         "privacy": "private",
         "publishAt": "2026-12-08T12:00:00Z",
         "uploadedAt": "2026-12-08T11:36:50+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-08T19:00:00+08:00",
-      "published": "2026-12-08T09:32:18Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=b404e80b99131464c93386847765a9cd41fbe1b009ab877cc0a6bbe8a786877f",
-      "title": "聯準會決策前 美股期貨小漲",
-      "market": "美股盤前，標普 500 期貨漲 0.34%、那斯達克 100 期貨漲 0.53%、道瓊期貨漲 0.17%，均在交易中，但盤前 SPY 報 723.21 美元、跌 0.67%，QQQ 報 647.26 美元、跌 1.09%。歐股盤中，歐洲斯托克 50 漲 0.52%、德國 DAX 漲 0.18%、英國富時 100 漲 0.06%。",
-      "news": "Investing.com 報導，美股期貨週二小幅走高，但在週三備受關注的聯準會政策決議前漲幅有限，市場同時關注輝達申報文件的不確定性與油價動向。",
-      "tone": "中性",
-      "watch": "週三聯準會政策決議公布後，若釋出偏鷹訊號，科技股壓力可能延續；若訊號偏鴿，市場風險情緒可能回穩。",
-      "narration": {
-        "intro": "台灣時間 19 點，美股快報。",
-        "market": "美股期貨交易中，標普 500 期貨漲 0.34%，那斯達克 100 期貨漲 0.53%。不過盤前 ETF 偏弱，那斯達克 100 ETF 跌 1.09%。歐股盤中，歐洲斯托克 50 漲 0.52%。",
-        "news": "Investing.com 指出，除了央行決策，市場也在留意輝達申報文件的不確定性，以及油價走勢。",
-        "watch": "週三聯準會決議若釋出偏鷹訊號，科技股壓力可能延續；若偏鴿，風險情緒有機會回穩。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-08-1900.mp4",
-      "videoSeconds": 43.5,
-      "youtube": {
-        "id": "uSvS1Hh9Olk",
-        "url": "https://youtube.com/shorts/uSvS1Hh9Olk",
-        "privacy": "private",
-        "publishAt": "2026-12-08T11:00:00Z",
-        "uploadedAt": "2026-12-08T10:41:46+00:00"
       }
     }
   ]
