@@ -24,6 +24,8 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from slots import key_series  # noqa: E402 - 每日重點時段
 REPORTS_FILE = ROOT / "data" / "reports.json"
 VIDEO_DIR = ROOT / "video"
 OUT_DIR = ROOT / "videos"
@@ -33,6 +35,7 @@ SPEECH_RATE = 200          # say 的語速（每分鐘字數，macOS 預設約 1
 CAPTION_MAX = 22           # 每行字幕最多字數
 PARTS = ["intro", "market", "news", "watch"]
 DISCLAIMER = "以上內容僅供參考，不構成投資建議。"
+OUTRO = "USStock24 免費提供即時資訊，幫忙按個愛心、訂閱支持一下！"  # 每支影片結尾都念
 WEEKDAYS = "一二三四五六日"
 
 
@@ -64,16 +67,20 @@ def spoken_title(title: str) -> str:
 
 def narration_for(report: dict, slot: datetime) -> dict:
     """有旁白稿就用旁白稿；舊快報沒有旁白時，改用快報文字組成。
-    開場一律是「台灣時間 X 點，美股快報。」加上標題，確保每支影片都會念出標題。"""
-    intro = f"台灣時間 {slot.hour} 點，美股快報。{spoken_title(report['title'])}"
+    開場固定：重點時段念時段名稱（例如「台灣時間 7 點，美股收盤與台股開盤前重點。」），
+    其他整點念「台灣時間 X 點，市場快報。」，接著念標題；結尾一律加上 OUTRO。"""
+    intro = f"台灣時間 {slot.hour} 點，{key_series(slot) or '市場快報'}。{spoken_title(report['title'])}"
     if isinstance(report.get("narration"), dict):
-        return {"intro": intro, **{part: report["narration"][part] for part in PARTS if part != "intro"}}
-    return {
-        "intro": intro,
-        "market": report["market"],
-        "news": report["news"],
-        "watch": f"觀察重點，{report['watch']}{DISCLAIMER}",
-    }
+        parts = {"intro": intro, **{part: report["narration"][part] for part in PARTS if part != "intro"}}
+    else:
+        parts = {
+            "intro": intro,
+            "market": report["market"],
+            "news": report["news"],
+            "watch": f"觀察重點，{report['watch']}{DISCLAIMER}",
+        }
+    parts["watch"] = parts["watch"].rstrip() + OUTRO
+    return parts
 
 
 def load_env_file() -> None:
@@ -186,6 +193,7 @@ def zh_number(text: str) -> str:
 
 def spoken_text(text: str) -> str:
     """讓語音念得順：去掉括號裡的英文代號、百分比與數字改成中文讀法。只用在語音，畫面字幕不變。"""
+    text = text.replace("USStock24", "US Stock 24")  # 頻道名稱拆開念
     text = re.sub(r"（[A-Za-z0-9 .,&+\-]+）|\([A-Za-z0-9 .,&+\-]+\)", "", text)
     text = re.sub(r"[+\-−]?(\d[\d,]*(?:\.\d+)?)\s*%", lambda m: "百分之" + zh_number(m.group(1)), text)
     text = re.sub(r"\d[\d,]*(?:\.\d+)?", lambda m: zh_number(m.group(0)), text)
@@ -381,6 +389,7 @@ def main() -> None:
             "source": f"{report['source']} · {'約 ' if report.get('approx') else ''}{published:%m/%d %H:%M}",
             "tone": report.get("tone", "中性"),
             "watch": report["watch"],
+            "screenPoints": report.get("screenPoints") or [],
             "scenes": scenes,
         }
         props_file = tmp / "props.json"

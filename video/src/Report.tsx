@@ -26,6 +26,7 @@ export type ReportProps = {
   source: string;
   tone: string;
   watch: string;
+  screenPoints?: string[]; // 加長版：新聞畫面改列出旁白講到的每則新聞重點
   scenes: Scene[];
 };
 
@@ -104,7 +105,19 @@ const SceneBody: React.FC<{scene: SceneKey; props: ReportProps}> = ({scene, prop
       {scene === 'market' && (
         <div style={{...body, fontSize: fit(props.market, 66), fontWeight: 700, lineHeight: 1.55}}><Highlight text={props.market} /></div>
       )}
-      {scene === 'news' && (
+      {scene === 'news' && (props.screenPoints?.length ?? 0) > 0 && (
+        <>
+          {props.screenPoints!.map((point, i) => (
+            <div key={i} style={{...(i === 0 ? body : extra), display: 'flex', gap: 24, marginTop: i === 0 ? 0 : 40,
+              fontSize: 54, fontWeight: 700, lineHeight: 1.45}}>
+              <div style={{color: C.blue, flex: '0 0 auto'}}>{i + 1}.</div>
+              <div><Highlight text={point} /></div>
+            </div>
+          ))}
+          <div style={{...extra, fontSize: 38, color: C.muted, marginTop: 56}}>綜合各家報導</div>
+        </>
+      )}
+      {scene === 'news' && !(props.screenPoints?.length) && (
         <>
           <div style={{...body, fontSize: fit(props.news, 60), fontWeight: 700, lineHeight: 1.55}}><Highlight text={props.news} /></div>
           <div style={{...extra, fontSize: 38, color: C.muted, marginTop: 48}}>來源：{props.source}</div>

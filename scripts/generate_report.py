@@ -57,6 +57,7 @@ LONG_MARKET_MAX = 100              # 加長版的盤勢段只講重點漲跌幅�
 LONG_PART_MIN = {"news": 170, "watch": 110}
 LONG_NEWS_WINDOW_HOURS = 12        # 加長版的候選新聞範圍
 RECAP_MAX_REPORTS = 10             # 加長版最多彙整前面幾則快報
+SCREEN_POINT_MAX = 32              # 影片新聞畫面每條重點的字數上限（提示寫 28，留一點緩衝）
 # 觀察重點與旁白不得出現的買賣建議用語（避免構成投資建議）。
 BANNED_WORDS = ["買入", "買進", "賣出", "加碼", "減碼", "布局", "進場", "出場", "抄底", "停損", "停利", "目標價", "建議買", "建議賣"]
 
@@ -112,7 +113,7 @@ SYSTEM_PROMPT = """你是台灣財經網站「美股 24 小時觀測站」的編
 - tone：描述目前市場氣氛，只能是「偏多」「中性」「偏空」之一。沒有明確依據時用「中性」。這是對盤勢的描述，不是買賣建議。
 - watch（觀察重點）：一句話，說明接下來市場會關注什麼、什麼情況代表什麼意義（例如「若就業數據優於預期，升息預期可能升溫」）。只描述市場，不告訴讀者該怎麼操作：不得出現買入、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼，不保證報酬。
 - narration（短影音旁白，長度依資料開頭的【旁白長度】，四段合計字數必須在指定範圍內）：寫給語音朗讀的口語稿，四段分別對應影片畫面：
-  - intro：開場一句「台灣時間 X 點，美股快報。」（影片會自動在後面念出標題，不必重複標題內容）
+  - intro：開場一句「台灣時間 X 點，市場快報。」（影片會自動換成固定開場並念出標題，不必重複標題內容）
   - market：盤勢追蹤，口語化，數字照抄資料。
   - news：新聞重點，說出消息來源。
   - watch：觀察重點，最後加上「以上內容僅供參考，不構成投資建議。」
@@ -120,6 +121,8 @@ SYSTEM_PROMPT = """你是台灣財經網站「美股 24 小時觀測站」的編
   旁白不要重複：標題會在開場念出來，後面每一段都要講新的資訊，不重述前面（含標題）已說過的事件或結論。
   同一個數字（例如 4.85%、39018.97）在標題與旁白中只能出現一次；標題已說過的數字，盤勢段改說其他市場或改用不含該數字的描述。
   news 不要再講 market 已說過的盤勢；watch 直接講接下來要看什麼，不複述前面的新聞或數字。
+- screen_points（影片新聞畫面上的條列文字）：加長版必填 2 到 4 條，依 narration.news 講到的順序，每條是一則新聞的重點，
+  不超過 28 字，開頭標出消息來源（例如「CNBC：聯準會升息一碼，暗示還會再升」），數字照抄資料。一般版給空陣列 []。
 - 所有百分比保留資料中的小數位數；不要自行換算或四捨五入出新的數字。
 - 用「漲」「跌」表示方向時，數字前不要再加正負號（寫「漲 0.89%」，不寫「漲 +0.89%」）。
 - 中文與英文、數字之間加一個半形空格（例如「OpenAI 報告」「標普 500」）。"""
@@ -139,8 +142,9 @@ OUTPUT_SCHEMA = {
             "required": NARRATION_PARTS,
             "additionalProperties": False,
         },
+        "screen_points": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["news_id", "title", "market", "news", "tone", "watch", "narration"],
+    "required": ["news_id", "title", "market", "news", "tone", "watch", "narration", "screen_points"],
     "additionalProperties": False,
 }
 
@@ -588,7 +592,19 @@ def validate(answer: dict, candidates: list[dict], source_text: str,
             if spoken_closed:
                 problems.append(f"一般版的 narration.{part} 念了已收盤或未開盤市場的行情（{'、'.join(spoken_closed)}），"
                                 "收盤行情留給加長版，旁白只講交易中的市場")
+    points = answer.get("screen_points") if isinstance(answer.get("screen_points"), list) else []
     if long_form:
+        if not 2 <= len(points) <= 4:
+            problems.append(f"加長版的 screen_points 要有 2 到 4 條（目前 {len(points)} 條），對應旁白 news 講到的每則新聞")
+        for index, point in enumerate(points):
+            if not isinstance(point, str) or not point.strip():
+                problems.append(f"screen_points 第 {index + 1} 條是空的")
+            elif len(point) > SCREEN_POINT_MAX:
+                problems.append(f"screen_points 第 {index + 1} 條有 {len(point)} 字，不可超過 {SCREEN_POINT_MAX} 字")
+            else:
+                for number in numbers_in(point):
+                    if number not in allowed:
+                        problems.append(f"screen_points 第 {index + 1} 條的數字「{number}」在原始資料裡找不到")
         if len(narration.get("market", "")) > LONG_MARKET_MAX:
             problems.append(f"加長版的 narration.market 不可超過 {LONG_MARKET_MAX} 字，只念重點漲跌幅，篇幅移到 news 與 watch")
         levels = re.findall(r"\d[\d,]*\.\d+(?!\d|%)", narration.get("market", ""))
@@ -650,6 +666,8 @@ def build_report(slot: datetime, candidates: list[dict], quote_lines: list[str],
         "tone": answer["tone"],
         "watch": answer["watch"].strip(),
         "narration": {part: answer["narration"][part].strip() for part in NARRATION_PARTS},
+        **({"screenPoints": [p.strip() for p in answer.get("screen_points") or []]}
+           if is_long_form(slot) and answer.get("screen_points") else {}),
     }, []
 
 
