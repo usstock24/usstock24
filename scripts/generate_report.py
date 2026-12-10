@@ -57,7 +57,7 @@ LONG_MARKET_MAX = 100              # 加長版的盤勢段只講重點漲跌幅�
 LONG_PART_MIN = {"news": 170, "watch": 110}
 LONG_NEWS_WINDOW_HOURS = 12        # 加長版的候選新聞範圍
 RECAP_MAX_REPORTS = 10             # 加長版最多彙整前面幾則快報
-SCREEN_POINT_MAX = 32              # 影片新聞畫面每條重點的字數上限（提示寫 28，留一點緩衝）
+SCREEN_POINT_MAX = 36              # 影片新聞畫面每條重點的字數上限（提示寫 28，留一點緩衝）
 # 觀察重點與旁白不得出現的買賣建議用語（避免構成投資建議）。
 BANNED_WORDS = ["買入", "買進", "賣出", "加碼", "減碼", "布局", "進場", "出場", "抄底", "停損", "停利", "目標價", "建議買", "建議賣"]
 
@@ -523,12 +523,15 @@ ALWAYS_ALLOWED = {"500", "100", "30", "24"}
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
+# 「2 個」「3 項」「第 2 則」這類計數不是行情數字，檢查時略過（只限 1～12 的整數）。
+COUNTS = re.compile(r"(?<![\d.,])(?:[1-9]|1[0-2])\s?(?=個|項|則|件|檔|家|大|種|點(?![\d])|週|天|日|月|年)")
 FORM_NAMES = re.compile(r"(?<![A-Za-z0-9])(?:10-[QK]|8-K|20-F|6-K|S-1|13F)(?![A-Za-z0-9])", re.IGNORECASE)
 
 
 def numbers_in(text: str) -> set[str]:
     found = set()
     text = FORM_NAMES.sub(" ", text)  # 申報文件名稱（例如 10-Q）裡的數字不是行情數字
+    text = COUNTS.sub(" ", text)
     for match in NUMBER.findall(text):
         value = match.replace(",", "")
         found.add(value)
