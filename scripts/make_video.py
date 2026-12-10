@@ -35,7 +35,7 @@ SPEECH_RATE = 200          # say 的語速（每分鐘字數，macOS 預設約 1
 CAPTION_MAX = 22           # 每行字幕最多字數
 PARTS = ["intro", "market", "news", "watch"]
 DISCLAIMER = "以上內容僅供參考，不構成投資建議。"
-OUTRO = "USStock24 免費提供即時資訊，幫忙按個愛心、訂閱支持一下！"  # 每支影片結尾都念
+OUTRO = "免費提供即時資訊，幫忙按個愛心加訂閱，支持一下！"  # 每支影片結尾都念
 WEEKDAYS = "一二三四五六日"
 
 
