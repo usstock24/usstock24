@@ -59,7 +59,7 @@
 
 ### 用 Claude 訂閱排程（目前使用，不需 Claude API 金鑰）
 
-Claude 桌面 App 的排程任務「美股觀測站：每小時整點快報」每小時約 35–50 分執行，**提前寫好下一個整點**的快報，由 Claude 寫稿、程式負責抓資料與檢查。網頁只顯示整點已到的快報，整點一到（以及每 5 分鐘）自動重新讀取，不必手動重新整理。若在前半小時執行（例如 App 關閉後補跑），會補產生目前這個整點的快報。流程：
+Claude 桌面 App 的排程任務「美股觀測站：每小時整點快報」每小時約 45–53 分執行，**提前寫好下一個整點**的快報，由 Claude 寫稿、程式負責抓資料與檢查。網頁只顯示整點已到的快報，整點一到（以及每 5 分鐘）自動重新讀取，不必手動重新整理。若在前半小時執行（例如 App 關閉後補跑），會補產生目前這個整點的快報。流程：
 
 1. `python3 scripts/generate_report.py --prepare`：抓資料、存到 `.cache/pending.json`，印出寫作規則與資料。輸出以 `NOTHING_TO_DO` 開頭表示這個整點不必產生。
 2. Claude 依規則把 JSON 寫到 `.cache/answer.json`。
@@ -150,7 +150,7 @@ cd us-market-watch && python3 -m http.server 8765
 
 **短影音長度**：一般整點約 45 秒（旁白 140～260 字）；每天三個重點時段與美股休市日 09:00 那則做加長版，約 90～130 秒，彙整上一個重點時段之後每小時的快報（休市日那則彙整前 24 小時），盤勢只念重點漲跌幅，篇幅留給新聞與觀察重點。重點時段在 `scripts/slots.py`：07:00 美股收盤與台股開盤前重點、14:00 台股收盤與美股期貨、21:00（夏令）／22:00（冬令）美股開盤前重點。只有重點時段會通知 YouTube 訂閱者。
 
-**準時觸發（Cloudflare Worker）**：GitHub 的定時排程在忙碌時可能延遲或整段沒觸發，所以另外用 Cloudflare Workers 的 Cron Triggers，每小時 35、50 分呼叫 GitHub API 啟動「整點快報」。程式在 `cloudflare/trigger-worker.js`，Worker 需要 `GITHUB_TOKEN`（Secret，只開放本存放庫 Actions 讀寫的細粒度金鑰）。GitHub 自己的排程照常保留當備援；同一整點已做好會自動略過。金鑰到期前要重新產生並更新到 Cloudflare。
+**準時觸發（Cloudflare Worker）**：GitHub 的定時排程在忙碌時可能延遲或整段沒觸發，所以另外用 Cloudflare Workers 的 Cron Triggers，每小時 45、53 分呼叫 GitHub API 啟動「整點快報」。程式在 `cloudflare/trigger-worker.js`，Worker 需要 `GITHUB_TOKEN`（Secret，只開放本存放庫 Actions 讀寫的細粒度金鑰）。GitHub 自己的排程照常保留當備援；同一整點已做好會自動略過。金鑰到期前要重新產生並更新到 Cloudflare。
 
 **休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷各交易所的開盤日與時段）：
 - 美股有開盤的日子（以紐約日期計，約台灣時間當天 13:00 到隔天 13:00）照常每小時產生快報。
@@ -158,7 +158,7 @@ cd us-market-watch && python3 -m http.server 8765
 - 其他時段不產生，但每天台灣時間 09:00 固定一則（新聞範圍放寬到 24 小時）。
 - 日曆套件出問題時一律照常產生，不讓快報中斷。
 
-`.github/workflows/hourly-report.yml` 每小時 35 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每個整點，預約整點公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
+`.github/workflows/hourly-report.yml` 每小時 45 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每個整點，預約整點公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
 
 - 影片不放進 git（太大）：每次執行用 Actions 快取保留，快取被清掉時由 `scripts/fetch_videos.py` 從線上網站補回。
 - 需要在存放庫 Settings 設定：

@@ -7,7 +7,7 @@
 // 需要的設定（Cloudflare 的 Worker → Settings）：
 //   Variables and Secrets：GITHUB_TOKEN（類型選 Secret）＝ GitHub 細粒度金鑰，
 //                          只開放 usstock24/usstock24 這個存放庫的 Actions 讀寫權限。
-//   Trigger events → Cron Triggers：35 * * * * 與 50 * * * *（分鐘數 UTC 與台灣時間相同）。
+//   Trigger events → Cron Triggers：45 * * * * 與 53 * * * *（分鐘數 UTC 與台灣時間相同）。
 //
 // 開啟 Worker 網址只會顯示狀態文字，不會觸發流程，避免被別人拿來亂觸發。
 
@@ -20,7 +20,7 @@ export default {
   },
 
   async fetch() {
-    return new Response("美股觀測站排程觸發器運作中（每小時 35、50 分啟動整點快報）。", {
+    return new Response("美股觀測站排程觸發器運作中（每小時 45、53 分啟動整點快報）。", {
       headers: { "content-type": "text/plain; charset=utf-8" },
     });
   },
