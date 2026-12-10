@@ -272,7 +272,7 @@ def main() -> None:
     if args.script_only:
         return
     seconds = render(script, data, now, args.out)
-    print(f"長影片完成：{args.out.relative_to(ROOT)}（{seconds / 60:.1f} 分鐘）")
+    print(f"長影片完成：{args.out}（{seconds / 60:.1f} 分鐘）")
 
 
 if __name__ == "__main__":
