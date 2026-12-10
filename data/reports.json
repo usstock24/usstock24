@@ -1,6 +1,33 @@
 {
-  "updatedAt": "2026-12-11T04:47:14+08:00",
+  "updatedAt": "2026-12-11T05:46:59+08:00",
   "reports": [
+    {
+      "slot": "2026-12-11T06:00:00+08:00",
+      "published": "2026-12-10T20:30:45Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQM1NuTVZLaTlIcTVKTHl1NFB2TFBiU0k0M3psUmxhbi05OWIyR1Bmb0hVclZIMVB6NUFVdkdSa2FaTVItUFh4eUtFdWhjSlhwZjhBNl9HRFNjNGIwZ0thTThuZk1kSm5vazMyZDNiaFlNSmdrYmwzWEdUQ0J5cURKXzlOMWU4VTlYUS16eG5VZGRFU0pJSTlQU2ZVNmhPa0tuR0F6OS1ReFl1VzhyellfTldLSG1jejg?oc=5",
+      "title": "美國通膨仍高 油價走低帶來喘息",
+      "market": "美股已收盤，道瓊工業指數跌 3.13% 至 49148.59，標普 500 指數跌 2.91%，那斯達克綜合指數跌 3.03%，費城半導體指數跌 4.69%；盤後 SPY 再跌 0.19%、QQQ 跌 0.33%。交易中的標普 500 期貨跌 3.08%、那斯達克 100 期貨跌 3.52%，賣壓延續。",
+      "news": "根據路透報導，美國通膨仍然偏高，不過汽油價格下滑，為物價壓力帶來些許緩解。",
+      "tone": "偏空",
+      "watch": "市場接下來關注通膨能否隨汽油價格回落而降溫，若物價壓力延續，利率前景可能持續牽動美股走勢。",
+      "narration": {
+        "intro": "台灣時間 6 點，市場快報。",
+        "market": "美股期貨目前交易中，賣壓沉重。標普 500 期貨跌 3.08%，報 7040.50；那斯達克 100 期貨跌 3.52%，報 25937.25；道瓊期貨跌 3.27%，報 49132.00。",
+        "news": "根據路透最新報導，美國通膨仍然偏高，不過汽油價格下滑，為整體物價壓力帶來些許緩解。",
+        "watch": "接下來關注通膨能否隨油價回落降溫，若物價壓力延續，利率前景恐更受考驗。以上內容僅供參考，不構成投資建議。"
+      },
+      "video": "videos/2026-12-11-0600.mp4",
+      "videoSeconds": 48.4,
+      "youtube": {
+        "id": "E-o3cHn_dnM",
+        "url": "https://youtube.com/shorts/E-o3cHn_dnM",
+        "privacy": "private",
+        "publishAt": "2026-12-10T22:00:00Z",
+        "uploadedAt": "2026-12-10T21:49:10+00:00"
+      }
+    },
     {
       "slot": "2026-12-11T05:00:00+08:00",
       "published": "2026-12-10T19:06:48Z",
@@ -1079,26 +1106,6 @@
       },
       "video": "videos/2026-12-09-0600.mp4",
       "videoSeconds": 50.9
-    },
-    {
-      "slot": "2026-12-09T05:00:00+08:00",
-      "published": "2026-12-08T19:19:01Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=6e3e76876d6e74de6aab84d287cc124ab42f56ed71413ed300e6d3440f58c34a",
-      "title": "聯準會會議登場 科技股帶動美股走高",
-      "market": "美股仍在交易中，標普 500 指數漲 0.50% 報 7258.63 點，那斯達克綜合指數漲 0.85%，道瓊工業指數漲 0.59%，費城半導體指數則跌 0.44%；那斯達克 100 期貨交易中漲 0.93%。",
-      "news": "根據 Yahoo 報導，科技股帶動美股指數走高，聯準會展開政策會議，同時輝達的季報申報期限將至。",
-      "tone": "偏多",
-      "watch": "市場接下來關注聯準會會後釋出的利率訊號，若與市場預期出現落差，指數波動可能放大；輝達能否如期申報季報，也將牽動半導體族群表現。",
-      "narration": {
-        "intro": "台灣時間 5 點，美股快報。",
-        "market": "美股目前仍在交易中，標普 500 漲 0.50%，來到 7258.63 點；那斯達克漲 0.85%，道瓊漲 0.59%。不過半導體相對弱勢，費城半導體指數跌 0.44%；那斯達克 100 期貨則漲 0.93%。",
-        "news": "根據 Yahoo 報導，除了政策會議之外，輝達的季報申報期限也即將到來，成為盤面同步關注的事件。",
-        "watch": "接下來要看聯準會會後的利率訊號，若和市場預期有落差，指數波動可能放大；輝達能否如期申報季報，也會牽動半導體族群表現。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-09-0500.mp4",
-      "videoSeconds": 50.3
     }
   ]
 }
