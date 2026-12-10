@@ -123,7 +123,7 @@ python3 scripts/update_market.py
 
 ## 上傳 YouTube Shorts（`scripts/upload_youtube.py`）
 
-自動上傳的整點由 GitHub Variables 的 `YOUTUBE_UPLOAD_HOURS` 決定（沒設定＝四個重點時段；`all`＝每個整點；也可寫 `7,9,14`），美股休市日 09:00 那則一律上傳。快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。只有四個重點時段會通知訂閱者。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
+自動上傳的整點由 GitHub Variables 的 `YOUTUBE_UPLOAD_HOURS` 決定（沒設定＝重點時段；`all`＝每個整點；也可寫 `7,9,14`），美股休市日 09:00 那則一律上傳。快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。只有重點時段會通知訂閱者。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
 
 - 第一次：在 Google Cloud 建立 OAuth 用戶端（桌面應用程式），下載成 `.secrets/youtube-client.json`，再執行 `python3 scripts/upload_youtube.py --auth` 登入授權。`.secrets/` 已列在 `.gitignore`。
 - 尚未授權時排程會略過上傳，不影響快報與影片。
@@ -148,7 +148,7 @@ cd us-market-watch && python3 -m http.server 8765
 
 ## 雲端自動執行（GitHub Actions ＋ GitHub Pages）
 
-**短影音長度**：一般整點約 45 秒（旁白 140～260 字）；每天四個重點時段與美股休市日 09:00 那則做加長版，約 60～90 秒。重點時段在 `scripts/slots.py`，依夏令／冬令自動調整：07:00 美股收盤懶人包、14:00 台股收盤與美股期貨、16:00（夏令）／17:00（冬令）歐股開盤、21:00（夏令）／22:00（冬令）美股開盤前重點。YouTube 預設也只上傳並通知這四個時段。
+**短影音長度**：一般整點約 45 秒（旁白 140～260 字）；每天三個重點時段與美股休市日 09:00 那則做加長版，約 90～130 秒，彙整上一個重點時段之後每小時的快報（休市日那則彙整前 24 小時），盤勢只念重點漲跌幅，篇幅留給新聞與觀察重點。重點時段在 `scripts/slots.py`：07:00 美股收盤與台股開盤前重點、14:00 台股收盤與美股期貨、21:00（夏令）／22:00（冬令）美股開盤前重點。只有重點時段會通知 YouTube 訂閱者。
 
 **準時觸發（Cloudflare Worker）**：GitHub 的定時排程在忙碌時可能延遲或整段沒觸發，所以另外用 Cloudflare Workers 的 Cron Triggers，每小時 35、50 分呼叫 GitHub API 啟動「整點快報」。程式在 `cloudflare/trigger-worker.js`，Worker 需要 `GITHUB_TOKEN`（Secret，只開放本存放庫 Actions 讀寫的細粒度金鑰）。GitHub 自己的排程照常保留當備援；同一整點已做好會自動略過。金鑰到期前要重新產生並更新到 Cloudflare。
 

@@ -12,9 +12,9 @@
 說明：
 - 每個整點都上傳。整點還沒到時先設為「私人」並預約在整點自動公開；在那之前可到 YouTube Studio
   攔下有問題的影片。整點已過才上傳（例如手動補跑）就直接公開。
-- 自動上傳的整點由 YOUTUBE_UPLOAD_HOURS 決定（預設四個重點時段，依夏令／冬令調整；all＝每個整點），
+- 自動上傳的整點由 YOUTUBE_UPLOAD_HOURS 決定（預設重點時段，依夏令／冬令調整；all＝每個整點），
   美股休市日每天固定的那一則一律上傳。
-- 只有四個重點時段（scripts/slots.py）會通知訂閱者，其他時段照常公開但不推播，避免一天 24 次通知。
+- 只有重點時段（scripts/slots.py）會通知訂閱者，其他時段照常公開但不推播，避免一天 24 次通知。
 - 憑證：OAuth 用戶端檔放在 .secrets/youtube-client.json，登入後的權杖存在 .secrets/youtube-token.json，
   兩者都不可提交到 git。
 """
@@ -32,14 +32,14 @@ warnings.filterwarnings("ignore")  # macOS 內建 Python 3.9 的版本提醒，�
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from slots import TAIPEI, key_series  # noqa: E402 - 每日四個重點時段
+from slots import TAIPEI, key_series  # noqa: E402 - 每日重點時段
 REPORTS_FILE = ROOT / "data" / "reports.json"
 SECRETS = ROOT / ".secrets"
 CLIENT_FILE = SECRETS / "youtube-client.json"
 TOKEN_FILE = SECRETS / "youtube-token.json"
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 
-# 一般整點的系列名稱（台灣時間；美股時段以冬令時間為準）。四個重點時段改用 slots.key_series 的名稱。
+# 一般整點的系列名稱（台灣時間；美股時段以冬令時間為準）。重點時段改用 slots.key_series 的名稱。
 SERIES = {
     0: "美股盤中", 1: "美股盤中", 2: "美股盤中", 3: "美股盤中", 4: "美股尾盤", 5: "美股收盤",
     6: "美股盤後", 7: "早安美股", 8: "台股開盤前", 9: "台股開盤", 10: "台股盤中", 11: "台股盤中",
@@ -49,7 +49,7 @@ SERIES = {
 
 
 def parse_upload_hours(value: str) -> set[int] | None:
-    """YOUTUBE_UPLOAD_HOURS：main（預設）＝四個重點時段；all＝每個整點；或用逗號列出台灣時間整點，例如 7,9,14。"""
+    """YOUTUBE_UPLOAD_HOURS：main（預設）＝重點時段；all＝每個整點；或用逗號列出台灣時間整點，例如 7,9,14。"""
     value = value.strip().lower()
     if value in ("", "main"):
         return None  # 依 slots.key_series 判斷，會隨夏令／冬令調整

@@ -30,7 +30,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from slots import key_series  # 每日四個重點時段（同一資料夾）
+from slots import key_series, previous_key_slot  # 每日重點時段（同一資料夾）
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS_FILE = ROOT / "data" / "reports.json"
@@ -48,13 +48,15 @@ NARRATION_PARTS = ["intro", "market", "news", "watch"]  # 短影音四段旁白�
 # 旁白字數：提示裡給 Claude 的「目標」比檢查用的「容許範圍」窄，模型算字數常差個幾十字，
 # 留緩衝才不會為了超出幾個字就整則重寫（每次重寫都要再付一次 API 費用）。
 NARRATION_CHARS = (140, 290)       # 一般版容許範圍（約 45～55 秒）
-NARRATION_CHARS_LONG = (300, 480)  # 加長版容許範圍（約 60～90 秒）：重點整點與美股休市日 09:00 那則
+NARRATION_CHARS_LONG = (400, 720)  # 加長版容許範圍（約 80～140 秒）：重點時段與美股休市日 09:00 那則
 PART_TARGETS = {                   # 提示裡各段的目標字數
     "normal": {"intro": (12, 18), "market": (70, 100), "news": (40, 60), "watch": (40, 60)},
-    "long": {"intro": (12, 18), "market": (80, 120), "news": (120, 160), "watch": (100, 140)},
+    "long": {"intro": (12, 18), "market": (50, 80), "news": (220, 320), "watch": (140, 220)},
 }
-LONG_MARKET_MAX = 140              # 加長版的盤勢段維持一般長度，加長的是新聞與觀察重點
-LONG_PART_MIN = {"news": 90, "watch": 80}
+LONG_MARKET_MAX = 100              # 加長版的盤勢段只講重點漲跌幅，篇幅留給彙整的新聞與觀察重點
+LONG_PART_MIN = {"news": 170, "watch": 110}
+LONG_NEWS_WINDOW_HOURS = 12        # 加長版的候選新聞範圍
+RECAP_MAX_REPORTS = 10             # 加長版最多彙整前面幾則快報
 # 觀察重點與旁白不得出現的買賣建議用語（避免構成投資建議）。
 BANNED_WORDS = ["買入", "買進", "賣出", "加碼", "減碼", "布局", "進場", "出場", "抄底", "停損", "停利", "目標價", "建議買", "建議賣"]
 
@@ -430,7 +432,7 @@ def length_note(slot: datetime) -> str:
     parts = "、".join(f"{part} {low}～{high} 字" for part, (low, high) in targets.items())
     series = key_series(slot)
     theme = f"本則是每日重點時段「{series}」。" if series else ""
-    note = (f"{theme}【旁白長度】{'加長版，約 60 到 90 秒' if long_form else '一般版，約 45 秒'}。"
+    note = (f"{theme}【旁白長度】{'加長版，約 90 到 130 秒' if long_form else '一般版，約 45 秒'}。"
             f"各段目標：{parts}，四段合計約 {total[0]}～{total[1]} 字。"
             "字數以字元計算：中文字、標點、空格、數字與英文字母每個都算一字（例如 38556.98 算 8 字）。"
             "寧可短一點也不要超過，內容寫不下就刪掉次要的細節。")
@@ -440,11 +442,31 @@ def length_note(slot: datetime) -> str:
                  "如果目前沒有任何市場在交易，market 用一兩句帶過即可（例如美股休市、期貨暫停交易），"
                  "篇幅留給新聞與觀察重點。這條只限旁白；網頁文字欄位 market 照常寫。")
     if long_form:
-        note += ("market（盤勢）維持一般長度，收盤行情在這裡講。多出來的篇幅放在 news 與 watch："
-                 "news 把選定的那則新聞講完整：發生什麼事、背景與來龍去脈、對相關公司或產業的影響（只用資料中有的內容）；"
+        note += ("加長版是彙整：資料最後的「前幾小時的快報重點」是上一個重點時段之後每小時發過的快報，"
+                 "請把這段期間最重要的事整理成一則完整的回顧，再加上本時段的最新新聞。"
+                 "market（盤勢）只念重點市場的漲跌幅（例如「台股跌 1.2%、那斯達克期貨漲 0.4%」），"
+                 "不要念指數點位或價格，也不要逐一列出所有市場，挑三到五個最重要的即可。"
+                 "news 是重點：依重要性串起這段期間的兩到四則新聞（可用前幾小時快報與候選新聞的內容，說出各自的消息來源），"
+                 "交代來龍去脈與對市場的影響；"
                  "watch 說明接下來兩到三個值得注意的事件或數據、各自的時間點，以及不同結果分別代表什麼意義。"
-                 "加長不代表重複，每一句都要是新的資訊。")
+                 "加長不代表重複，每一句都要是新的資訊；網頁文字欄位（title、market、news、watch）照常只寫選定的那一則新聞。")
     return note
+
+
+def recap_lines(slot: datetime, reports: list[dict]) -> list[str]:
+    """加長版要彙整的前幾小時快報：上一個重點時段（含）之後到這個整點之前；休市日那則看前 24 小時。"""
+    start = previous_key_slot(slot) if key_series(slot) else None
+    start = start or slot - timedelta(hours=24)
+    picked = [r for r in reports if start.isoformat() <= r["slot"] < slot.isoformat()]
+    picked = sorted(picked, key=lambda r: r["slot"])[-RECAP_MAX_REPORTS:]
+    if not picked:
+        return []
+    lines = [f"### 前幾小時的快報重點（{start.astimezone(TAIPEI):%m/%d %H:%M} 起，加長版請彙整）"]
+    for report in picked:
+        at = datetime.fromisoformat(report["slot"]).astimezone(TAIPEI)
+        lines.append(f"{at:%m/%d %H:%M}｜{report.get('title', '')}｜新聞（{report.get('source', '')}）：{report.get('news', '')}"
+                     f"｜觀察：{report.get('watch', '')}")
+    return lines
 
 
 def build_prompt(slot: datetime, now: datetime, candidates: list[dict], quote_lines: list[str]) -> str:
@@ -568,7 +590,10 @@ def validate(answer: dict, candidates: list[dict], source_text: str,
                                 "收盤行情留給加長版，旁白只講交易中的市場")
     if long_form:
         if len(narration.get("market", "")) > LONG_MARKET_MAX:
-            problems.append(f"加長版的 narration.market 不可超過 {LONG_MARKET_MAX} 字，盤勢維持一般長度，篇幅移到 news 與 watch")
+            problems.append(f"加長版的 narration.market 不可超過 {LONG_MARKET_MAX} 字，只念重點漲跌幅，篇幅移到 news 與 watch")
+        levels = re.findall(r"\d[\d,]*\.\d+(?!\d|%)", narration.get("market", ""))
+        if levels:
+            problems.append(f"加長版的 narration.market 只念漲跌幅（%），不要念點位或價格：{'、'.join(levels)}")
         for part, minimum in LONG_PART_MIN.items():
             if len(narration.get(part, "")) < minimum:
                 problems.append(f"加長版的 narration.{part} 至少要 {minimum} 字")
@@ -737,14 +762,16 @@ def main() -> int:
     used_urls = {report["url"] for report in existing[:24]}
     cutoff = min(slot, now.astimezone(TAIPEI))
     os.environ["REPORT_PLAN"] = plan  # 傳給上傳程式：休市日每天固定的那一則一律上傳 YouTube
-    window = DAILY_NEWS_WINDOW_HOURS if plan == "daily" else NEWS_WINDOW_HOURS
+    long_form = is_long_form(slot)
+    window = DAILY_NEWS_WINDOW_HOURS if plan == "daily" else (LONG_NEWS_WINDOW_HOURS if long_form else NEWS_WINDOW_HOURS)
     candidates = pick_candidates(news, cutoff, used_urls, window)
     if not candidates:
         print(f"NOTHING_TO_DO：{slot_iso} 前 {window} 小時沒有新的新聞，這個整點不產生快報。")
         return 0
 
+    recap = recap_lines(slot, existing) if long_form else []
     quote_lines = [f"【本時段重點】{session_focus(slot)}", *describe_world(load_world(args.mock), now),
-                   "### 美股 ETF（Finnhub）", *describe_quotes(quotes, now)]
+                   "### 美股 ETF（Finnhub）", *describe_quotes(quotes, now), *recap]
     prompt = build_prompt(slot, now, candidates, quote_lines)
     if args.show_prompt:
         print(prompt)
