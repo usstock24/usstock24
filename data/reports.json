@@ -1,6 +1,33 @@
 {
-  "updatedAt": "2026-12-10T15:36:46+08:00",
+  "updatedAt": "2026-12-10T16:36:33+08:00",
   "reports": [
+    {
+      "slot": "2026-12-10T17:00:00+08:00",
+      "published": "2026-12-10T06:17:45Z",
+      "approx": false,
+      "source": "Yahoo",
+      "url": "https://finnhub.io/api/news?id=1b6fa545ba44c1dc88dc6646c6079626560f54c4177c140e80bcb396f5b5400f",
+      "title": "聯準會升息一碼，美股期貨走低",
+      "market": "美股盤前，美股期貨交易中走弱，標普 500 期貨跌 0.76%、那斯達克 100 期貨跌 1.19%、道瓊期貨跌 0.83%，前一交易日費城半導體指數收漲 3.29%。歐股盤中同步偏弱，歐洲斯托克 50 跌 0.48%、德國 DAX 跌 0.31%、英國富時 100 跌 0.19%；亞股已收盤，台股跌 0.25%，韓股漲 1.71%。",
+      "news": "Yahoo 報導，美股期貨早盤走低，華爾街正在消化聯準會一致決議升息一碼，以及對 2027 年偏鷹的預測，同時等待 CPI 通膨報告與輝達執行長黃仁勳在美國眾議院的行程。",
+      "tone": "偏空",
+      "watch": "市場接下來關注 CPI 通膨報告與黃仁勳在眾議院的發言，若通膨數據高於預期，進一步升息的預期可能升溫。",
+      "narration": {
+        "intro": "台灣時間 17 點，市場快報。",
+        "market": "美股期貨交易中全面走弱，標普 500 期貨跌 0.76%，那斯達克 100 期貨跌 1.19%，道瓊期貨跌 0.83%。歐股盤中偏弱，歐洲斯托克 50 跌 0.48%，德國 DAX 跌 0.31%。",
+        "news": "Yahoo 報導，華爾街正在消化聯準會一致通過的決議，以及對 2027 年偏鷹的預測。",
+        "watch": "接下來關注 CPI 通膨報告與黃仁勳在眾議院的動向，若通膨高於預期，升息壓力可能升溫。以上內容僅供參考，不構成投資建議。"
+      },
+      "video": "videos/2026-12-10-1700.mp4",
+      "videoSeconds": 48.9,
+      "youtube": {
+        "id": "QGkU93DxdLA",
+        "url": "https://youtube.com/shorts/QGkU93DxdLA",
+        "privacy": "private",
+        "publishAt": "2026-12-10T09:00:00Z",
+        "uploadedAt": "2026-12-10T08:38:37+00:00"
+      }
+    },
     {
       "slot": "2026-12-10T16:00:00+08:00",
       "published": "2026-12-10T04:29:05Z",
@@ -1024,32 +1051,6 @@
       },
       "video": "videos/2026-12-08-1700.mp4",
       "videoSeconds": 44.5
-    },
-    {
-      "slot": "2026-12-08T16:00:00+08:00",
-      "published": "2026-12-08T05:19:05Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPcjNFU0hLaVd4VWFkRjhKMWlkUExQRlQ4XzFMV0ViZVdvMEhZRFJkejRheFp4N3JBbW9NSUJyNzZtQlVCdld0clFnVXdKWm5MeE9vN1N5c0ZvWUxyRUFmaHpPS0pVSWw0eXFyY08xS2RrU3FEUlRwajduWmF0R2NuWG1IT2VqQkZ2dEtTcGI0S1U0aFBRdEhyWUdKSi1oUGhSWE1OVDNKSXBoYjZablE?oc=5",
-      "title": "中國貿易順差創新高 台股重挫",
-      "market": "亞股已收盤，台股加權指數跌 4.85% 收 38976.81，日經 225 漲 0.65%、韓國綜合指數漲 2.00%，恒生指數交易中漲 1.36%；歐股尚未開盤，美股期貨交易中，標普 500 期貨漲 0.38%、那斯達克 100 期貨漲 0.80%。",
-      "news": "據 Reuters 報導，AI 需求帶動出口，中國貿易順差創下 1.16 兆美元的紀錄。",
-      "tone": "中性",
-      "watch": "接下來關注歐股開盤表現，以及美股期貨的漲勢能否延續到美股開盤，若科技股持續回穩，AI 相關疑慮可能暫時降溫。",
-      "narration": {
-        "intro": "台灣時間 16 點，美股快報。",
-        "market": "台股加權指數收在 38976.81 點，跌幅 4.85%，和其他亞股走勢相反：日經 225 漲 0.65%，韓國綜合指數漲 2.00%，恒生指數盤中漲 1.36%。歐股還沒開盤，美股期貨走高，標普 500 期貨漲 0.38%，那斯達克 100 期貨漲 0.80%。",
-        "news": "路透社指出，這次順差規模達到 1.16 兆美元，主要來自 AI 需求帶動的出口。",
-        "watch": "接下來看歐股開盤的反應，以及科技股能否回穩；若回穩，AI 相關疑慮可能暫時降溫。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-08-1600.mp4",
-      "videoSeconds": 51.8,
-      "youtube": {
-        "id": "UeJW9u9xf5Q",
-        "url": "https://youtube.com/shorts/UeJW9u9xf5Q",
-        "privacy": "private",
-        "uploadedAt": "2026-12-08T07:40:53+00:00"
-      }
     }
   ]
 }
