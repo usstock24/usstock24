@@ -632,7 +632,7 @@ def build_report(slot: datetime, candidates: list[dict], quote_lines: list[str],
     chosen = candidates[news_id] if isinstance(news_id, int) and 0 <= news_id < len(candidates) else None
     source_text = "\n".join(quote_lines) + "\n" + (
         f"{chosen['headline']}\n{clip(chosen.get('summary'))}\n{taipei_label(chosen['datetime'])}" if chosen else ""
-    ) + "\n" + slot.strftime("%m/%d %H:%M %Y") + f" {slot.month}/{slot.day} {slot.hour}"
+    ) + "\n" + slot.strftime("%m/%d %H:%M %Y") + f" {slot.month}/{slot.day} {slot.hour} {slot.hour % 12 or 12}"
     news_text = f"{chosen['headline']}\n{clip(chosen.get('summary'))}" if chosen else ""
     problems = validate(answer, candidates, source_text, narration_range(slot), is_long_form(slot),
                         closed_numbers(quote_lines, news_text))
