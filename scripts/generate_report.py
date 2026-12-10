@@ -453,8 +453,27 @@ def length_note(slot: datetime) -> str:
                  "news 是重點：依重要性串起這段期間的兩到四則新聞（可用前幾小時快報與候選新聞的內容，說出各自的消息來源），"
                  "交代來龍去脈與對市場的影響；"
                  "watch 說明接下來兩到三個值得注意的事件或數據、各自的時間點，以及不同結果分別代表什麼意義。"
-                 "加長不代表重複，每一句都要是新的資訊；網頁文字欄位（title、market、news、watch）照常只寫選定的那一則新聞。")
+                 "加長不代表重複，每一句都要是新的資訊；網頁文字欄位（title、market、news、watch）照常只寫選定的那一則新聞。"
+                 "另外三個加強重點（長度不變，用來取代次要的細節，不要因此加長）："
+                 "一、title 要一眼抓住人：以這段期間最大的數字或最重要的事件開頭（例如「費半大漲 3.29% 美光飆 11%」）；"
+                 "二、news 裡加一則「個股焦點」：從資料的「大型股當日漲跌」挑漲跌最大、且新聞或快報有提到原因的一檔，"
+                 "用一兩句說明漲跌幅與原因，沒有原因就不要硬講；"
+                 "三、watch 第一句講「接下來的行事曆」：資料中有提到時間的事件（經濟數據公布、財報、央行會議、美股開盤等），"
+                 "說出台灣時間；資料沒有明確時間就說「今晚」「明天」這類相對時間，不要自己編時間。")
     return note
+
+
+def stock_mover_lines(limit: int = 8) -> list[str]:
+    """加長版的個股焦點用：美國大型股最近一個交易日漲跌最大的幾檔（data/market.json）。"""
+    try:
+        market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    movers = sorted(market.get("stocks", []), key=lambda row: abs(row[5]), reverse=True)[:limit]
+    if not movers:
+        return []
+    return [f"### 大型股當日漲跌（{market.get('label', '')}，個股焦點用）",
+            *[f"{name}（{code}）：{price:.2f} 美元，當日 {day:+.2f}%" for code, name, price, _, _, day in movers]]
 
 
 def recap_lines(slot: datetime, reports: list[dict]) -> list[str]:
@@ -791,6 +810,8 @@ def main() -> int:
         return 0
 
     recap = recap_lines(slot, existing) if long_form else []
+    if long_form:
+        recap = [*stock_mover_lines(), *recap]
     quote_lines = [f"【本時段重點】{session_focus(slot)}", *describe_world(load_world(args.mock), now),
                    "### 美股 ETF（Finnhub）", *describe_quotes(quotes, now), *recap]
     prompt = build_prompt(slot, now, candidates, quote_lines)

@@ -79,8 +79,23 @@ def narration_for(report: dict, slot: datetime) -> dict:
             "news": report["news"],
             "watch": f"觀察重點，{report['watch']}{DISCLAIMER}",
         }
-    parts["watch"] = parts["watch"].rstrip() + OUTRO
+    parts["watch"] = parts["watch"].rstrip() + promo_line(slot) + OUTRO
     return parts
+
+
+def promo_line(slot: datetime) -> str:
+    """07:00 那支在前一晚美股有開盤時，結尾導流到 07:30 的長影片「美股收盤總整理」。"""
+    if key_series(slot) != "美股收盤與台股開盤前重點":
+        return ""
+    try:
+        import exchange_calendars
+        from zoneinfo import ZoneInfo
+        ny_date = slot.astimezone(ZoneInfo("America/New_York")).date().isoformat()
+        if not exchange_calendars.get_calendar("XNYS").is_session(ny_date):
+            return ""
+    except Exception:  # noqa: BLE001 - 判斷不了就不加
+        return ""
+    return "完整分析請看七點半的美股收盤總整理。"
 
 
 def load_env_file() -> None:
