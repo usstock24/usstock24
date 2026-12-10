@@ -151,7 +151,8 @@ def ask(prompt: str, feedback: str | None) -> dict:
     import anthropic
 
     content = prompt if not feedback else f"{prompt}\n\n## 上一版未通過檢查，請修正\n{feedback}"
-    response = anthropic.Anthropic().beta.messages.create(
+    # 輸出較長，用串流避免逾時，最後取完整回應。
+    with anthropic.Anthropic().beta.messages.stream(
         model=g.MODEL,
         max_tokens=24000,
         system=SYSTEM_PROMPT,
@@ -159,7 +160,8 @@ def ask(prompt: str, feedback: str | None) -> dict:
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
-    )
+    ) as stream:
+        response = stream.get_final_message()
     if response.stop_reason in ("refusal", "max_tokens"):
         raise RuntimeError(f"Claude 未完成腳本（{response.stop_reason}）")
     return json.loads("".join(b.text for b in response.content if b.type == "text"))
