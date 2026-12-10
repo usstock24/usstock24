@@ -25,7 +25,7 @@ concurrency:
 jobs:
   report:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -89,6 +89,20 @@ jobs:
           YOUTUBE_UPLOAD_HOURS: ${{ vars.YOUTUBE_UPLOAD_HOURS || 'main' }}   # main＝重點時段（scripts/slots.py）；all＝每個整點
         run: python scripts/generate_report.py
 
+      # 每日橫式長影片「美股收盤總整理」：只有台灣時間 6 點那次排程、前一晚美股有開盤、今天還沒做過才會製作，
+      # 預約 07:30 公開。失敗不影響整點快報，下一次備援排程（:53、:58）會再試。
+      - name: 每日長影片
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          ELEVENLABS_MODEL: eleven_v4
+          ELEVENLABS_TEMPO: "1.1"
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+        run: python scripts/make_longform.py --daily
+
       - name: 刪除授權檔
         if: always()
         run: rm -rf .secrets
@@ -98,7 +112,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/reports.json data/market.json
+          git add data/reports.json data/market.json data/longform.json
           if git diff --cached --quiet; then echo "資料沒有變動"; exit 0; fi
           git commit -m "整點快報 $(TZ=Asia/Taipei date '+%m/%d %H:%M')"
           git pull --rebase

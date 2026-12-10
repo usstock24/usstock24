@@ -174,6 +174,50 @@ def upload(report: dict, creds) -> str:
     return response["id"]
 
 
+LONG_TAGS = ["美股", "美股收盤", "美股盤後", "美股懶人包", "台股", "財經新聞", "聯準會", "那斯達克", "標普500", "費城半導體"]
+
+
+def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day: datetime, publish: datetime, creds) -> str:
+    """每日橫式長影片：預約 publish 公開、附章節與縮圖、通知訂閱者。"""
+    from googleapiclient.discovery import build
+    from googleapiclient.http import MediaFileUpload
+
+    lines = [script["intro"], "", "📌 本集章節"]
+    lines += [f"{t // 60}:{t % 60:02d} {name}" for t, name in chapters]
+    lines += ["", "📊 每天早上 7:30 更新美股收盤總整理；每個整點另有 1 分鐘以內的 Shorts 快報。"]
+    if SITE_URL:
+        lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
+    lines += ["", "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。旁白為合成語音，行情資料可能延遲。",
+              "", "#美股 #美股收盤 #台股"]
+    status = {"privacyStatus": "public", "selfDeclaredMadeForKids": False}
+    if publish > datetime.now(timezone.utc):
+        status = {"privacyStatus": "private", "selfDeclaredMadeForKids": False,
+                  "publishAt": publish.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    body = {
+        "snippet": {
+            "title": f"{script['title']}｜美股收盤總整理 {day:%m/%d}"[:100],
+            "description": "\n".join(lines)[:4900],
+            "tags": LONG_TAGS,
+            "categoryId": CATEGORY_NEWS,
+            "defaultLanguage": "zh-TW",
+            "defaultAudioLanguage": "zh-TW",
+        },
+        "status": status,
+    }
+    youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    media = MediaFileUpload(str(video), mimetype="video/mp4", chunksize=-1, resumable=True)
+    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media, notifySubscribers=True)
+    response = None
+    while response is None:
+        _, response = request.next_chunk()
+    video_id = response["id"]
+    try:
+        youtube.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(thumb), mimetype="image/png")).execute()
+    except Exception as error:  # noqa: BLE001 - 縮圖失敗不影響影片
+        print(f"警告：縮圖設定失敗（{error}）", file=sys.stderr)
+    return video_id
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--auth", action="store_true", help="登入 Google 並授權上傳（第一次使用）")

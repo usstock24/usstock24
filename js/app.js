@@ -542,3 +542,54 @@ query('#show-live').onclick = () => setStockView('live');
 query('#snapshot-label').textContent = snapshot.label;
 loadReports();
 }
+
+// ── 每日美股收盤總整理（橫式長影片，YouTube）：只顯示已到公開時間的影片，按下播放才載入 YouTube ──
+let dailyKey = '';
+function renderDaily(data) {
+  const now = Date.now();
+  const videos = (data.videos || []).filter(v => v.youtube && Date.parse(v.publishAt) <= now);
+  const section = query('#daily');
+  if (!videos.length) { section.hidden = true; return; }
+  const latest = videos[0];
+  if (dailyKey === latest.youtube.id) return;
+  dailyKey = latest.youtube.id;
+  section.hidden = false;
+  const id = latest.youtube.id;
+  const player = query('#daily-player');
+  const play = (start = 0) => {
+    player.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&start='+start+'" title="美股收盤總整理" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  };
+  player.innerHTML = '<button type="button" class="daily-cover" aria-label="播放今日收盤總整理"><img alt="" src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg"><span class="play-icon" aria-hidden="true">▶</span></button>';
+  player.querySelector('.daily-cover').onclick = () => play();
+  const day = new Date(latest.date+'T12:00:00+08:00');
+  query('#daily-date').textContent = day.toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'long',day:'numeric',weekday:'long'})+' · 約 '+Math.round(latest.seconds/60)+' 分鐘';
+  query('#daily-headline').textContent = latest.title;
+  query('#daily-summary').textContent = latest.summary;
+  const list = query('#daily-chapters');
+  list.innerHTML = '';
+  for (const [seconds, name] of latest.chapters || []) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'　'+name;
+    button.onclick = () => play(seconds);
+    item.append(button);
+    list.append(item);
+  }
+  const more = query('#daily-more');
+  more.innerHTML = '';
+  if (videos.length > 1) {
+    more.append('前幾天：');
+    for (const v of videos.slice(1, 6)) {
+      const link = document.createElement('a');
+      link.href = v.youtube.url; link.target = '_blank'; link.rel = 'noopener';
+      link.textContent = v.date.slice(5).replace('-','/')+' '+v.title;
+      more.append(link);
+    }
+  }
+}
+function loadDaily() {
+  fetch('data/longform.json?t='+Date.now()).then(r => r.ok ? r.json() : {videos: []}).then(renderDaily).catch(() => {});
+}
+loadDaily();
+setInterval(loadDaily, 5*60*1000);

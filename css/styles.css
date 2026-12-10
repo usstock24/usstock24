@@ -105,3 +105,21 @@ progress{width:100%;accent-color:#4d84ff;margin:10px 0}
 .yt-btn[hidden]{display:none}
 .yt-sub{background:#ff0033;border-color:#ff0033;color:#fff}
 .yt-sub:hover{background:#e0002d;border-color:#e0002d}
+
+.daily{margin-top:18px}
+.daily-body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
+.daily-player{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#05090f;border:1px solid var(--line)}
+.daily-player iframe,.daily-cover{position:absolute;inset:0;width:100%;height:100%;border:0}
+.daily-cover{padding:0;background:none;cursor:pointer}
+.daily-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.daily-cover .play-icon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;font-size:30px}
+.daily-cover:hover .play-icon{background:#ff0033}
+.daily-info h3{font-size:1.3rem;line-height:1.4;margin:4px 0 8px}
+.daily-info p{color:var(--muted);font-size:.92rem}
+.daily-chapters{list-style:none;padding:0;margin:12px 0;display:grid;gap:4px}
+.daily-chapters button{background:none;border:0;color:var(--blue);padding:2px 0;text-align:left;cursor:pointer;font-size:.92rem}
+.daily-chapters button:hover{text-decoration:underline}
+.daily-more{display:flex;flex-direction:column;gap:4px;font-size:.88rem}
+.daily-more a{color:var(--blue);text-decoration:none}
+.daily-more a:hover{text-decoration:underline}
+@media(max-width:850px){.daily-body{grid-template-columns:1fr}}

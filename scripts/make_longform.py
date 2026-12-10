@@ -8,8 +8,12 @@
 3. 檢查數字都來自資料、長度合理；不合格就請 Claude 重寫（最多 3 次）。
 4. ElevenLabs 整段念完，依每段時間切畫面，交給 Remotion 的 Longform 版型產生影片。
 
+5. 每日排程（--daily）：台灣時間 6 點那次整點排程順便執行；前一晚美股有開盤、今天還沒做過才做，
+   做好上傳 YouTube（預約 07:30 公開、附章節與縮圖），紀錄寫進 data/longform.json 給網站顯示。
+
 用法：
-  python scripts/make_longform.py --now 2026-12-11T06:40:00+08:00 --out preview/longform.mp4
+  python scripts/make_longform.py --daily                # 排程用
+  python scripts/make_longform.py --now 2026-12-11T06:40:00+08:00 --out preview/longform.mp4  # 試做
   python scripts/make_longform.py --script-only   # 只產生腳本（不念、不做影片）
 """
 from __future__ import annotations
@@ -29,6 +33,10 @@ import generate_report as g  # noqa: E402
 import make_video as mv  # noqa: E402
 from slots import TAIPEI  # noqa: E402
 
+LONGFORM_FILE = ROOT / "data" / "longform.json"
+KEEP_LONGFORM = 30           # 網站保留最近幾支
+DAILY_HOUR = 6               # 台灣時間 6 點那次排程製作
+PUBLISH_TIME = (7, 30)       # 預約公開時間（台灣時間）
 FPS = 30
 WEEKDAYS = "一二三四五六日"
 INDEX_NAMES = ["標普 500", "那斯達克", "道瓊", "費城半導體"]  # 與 data/market.json 的 indexHistory 順序相同
@@ -216,7 +224,7 @@ def build_script(now: datetime) -> tuple[dict, dict]:
     raise RuntimeError("腳本三次都未通過檢查")
 
 
-def render(script: dict, data: dict, now: datetime, out: Path) -> float:
+def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | None = None) -> tuple[float, list[dict]]:
     parts = narration_parts(script)
     with tempfile.TemporaryDirectory(prefix="longform-") as tmp_name:
         tmp = Path(tmp_name)
@@ -245,6 +253,9 @@ def render(script: dict, data: dict, now: datetime, out: Path) -> float:
         }
         props_file = tmp / "props.json"
         props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
+        if thumb:
+            subprocess.run([mv.tool("npx"), "remotion", "still", "src/index.ts", "LongThumb", str(thumb),
+                            f"--props={props_file}", "--log=error"], cwd=ROOT / "video", check=True)
         silent = tmp / "silent.mp4"
         subprocess.run([mv.tool("npx"), "remotion", "render", "src/index.ts", "Longform", str(silent),
                         f"--props={props_file}", "--codec=h264", "--log=error", "--concurrency=100%"],
@@ -253,7 +264,62 @@ def render(script: dict, data: dict, now: datetime, out: Path) -> float:
         subprocess.run([mv.tool("ffmpeg"), "-v", "error", "-y", "-i", str(silent), "-i", str(audio),
                         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(out)],
                        check=True)
-    return seconds
+    return seconds, scenes
+
+
+def chapters(script: dict, scenes: list[dict]) -> list[tuple[int, str]]:
+    """YouTube 章節：每段開始的秒數與名稱。"""
+    names = {"intro": "開場", "indices": "美股四大指數", "stocks": "大型股漲跌",
+             "taiwan": "今天台股看什麼", "closing": "總結"}
+    out, frame = [], 0
+    for scene in scenes:
+        key = scene["key"]
+        name = names.get(key) or script["news"][int(key[4:])]["heading"]
+        out.append((frame // FPS, name))
+        frame += scene["frames"]
+    return out
+
+
+def read_longform() -> dict:
+    if LONGFORM_FILE.exists():
+        return json.loads(LONGFORM_FILE.read_text(encoding="utf-8"))
+    return {"videos": []}
+
+
+def daily_due(now: datetime) -> str | None:
+    """排程用：回傳不做的原因；該做就回傳 None。"""
+    local = now.astimezone(TAIPEI)
+    if local.hour != DAILY_HOUR:
+        return f"不是台灣時間 {DAILY_HOUR} 點"
+    ny_date = now.astimezone(g.NEW_YORK).date().isoformat()
+    if not g.calendar(g.US_CALENDAR).is_session(ny_date):
+        return f"前一晚（紐約 {ny_date}）美股休市"
+    if any(v["date"] == local.date().isoformat() for v in read_longform()["videos"]):
+        return "今天已經做過"
+    return None
+
+
+def publish_daily(script: dict, now: datetime, out: Path, thumb: Path, seconds: float, scenes: list[dict]) -> None:
+    import upload_youtube as up
+    from datetime import timezone
+
+    local = now.astimezone(TAIPEI)
+    publish = local.replace(hour=PUBLISH_TIME[0], minute=PUBLISH_TIME[1], second=0, microsecond=0)
+    marks = chapters(script, scenes)
+    record = {"date": local.date().isoformat(), "title": script["title"], "summary": script["intro"],
+              "seconds": round(seconds), "chapters": [[t, name] for t, name in marks],
+              "publishAt": publish.isoformat()}
+    creds = up.credentials(interactive=False)
+    if creds is None:
+        print("YouTube：尚未授權，長影片不上傳。")
+    else:
+        video_id = up.upload_longform(out, thumb, script, marks, local, publish, creds)
+        record["youtube"] = {"id": video_id, "url": f"https://youtu.be/{video_id}"}
+        print(f"YouTube：長影片已上傳（預約 {publish:%H:%M} 公開）https://youtu.be/{video_id}")
+    data = read_longform()
+    data["videos"] = sorted([record, *[v for v in data["videos"] if v["date"] != record["date"]]],
+                            key=lambda v: v["date"], reverse=True)[:KEEP_LONGFORM]
+    LONGFORM_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -261,9 +327,23 @@ def main() -> None:
     parser.add_argument("--now", help="模擬的現在時間（台灣時間 ISO 格式）")
     parser.add_argument("--out", type=Path, default=ROOT / "preview" / "longform.mp4")
     parser.add_argument("--script-only", action="store_true")
+    parser.add_argument("--daily", action="store_true", help="排程用：該做才做，做好上傳 YouTube 並更新網站資料")
+    parser.add_argument("--force", action="store_true", help="與 --daily 一起用：不看時間與是否做過")
     args = parser.parse_args()
     g.load_env_file()
     now = datetime.fromisoformat(args.now) if args.now else datetime.now(TAIPEI)
+    if args.daily:
+        reason = None if args.force else daily_due(now)
+        if reason:
+            print(f"長影片：{reason}，略過。")
+            return
+        with tempfile.TemporaryDirectory(prefix="longform-out-") as tmp_name:
+            out, thumb = Path(tmp_name) / "longform.mp4", Path(tmp_name) / "thumb.png"
+            script, data = build_script(now)
+            seconds, scenes = render(script, data, now, out, thumb)
+            print(f"長影片完成（{seconds / 60:.1f} 分鐘）：{script['title']}")
+            publish_daily(script, now, out, thumb, seconds, scenes)
+        return
     script, data = build_script(now)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.with_suffix(".json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -271,7 +351,8 @@ def main() -> None:
     print("各段字數：", sizes, "合計：", sum(sizes.values()))
     if args.script_only:
         return
-    seconds = render(script, data, now, args.out)
+    seconds, scenes = render(script, data, now, args.out, args.out.with_suffix(".png"))
+    print("章節：", " / ".join(f"{t // 60}:{t % 60:02d} {name}" for t, name in chapters(script, scenes)))
     print(f"長影片完成：{args.out}（{seconds / 60:.1f} 分鐘）")
 
 

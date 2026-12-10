@@ -2,7 +2,7 @@ import React from 'react';
 import {Composition, Still} from 'remotion';
 import {Avatar, Banner} from './Brand';
 import {Report, ReportProps, sampleProps} from './Report';
-import {Longform, LongformProps, longformSample} from './Longform';
+import {Longform, LongformProps, LongThumb, longformSample} from './Longform';
 
 export const FPS = 30;
 
@@ -10,6 +10,7 @@ export const RemotionRoot: React.FC = () => (
   <>
   <Still id="Avatar" component={Avatar} width={800} height={800} />
   <Still id="Banner" component={Banner} width={2560} height={1440} />
+  <Still id="LongThumb" component={LongThumb} width={1280} height={720} defaultProps={longformSample} />
   <Composition
     id="Report"
     component={Report}

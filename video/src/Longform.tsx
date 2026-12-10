@@ -230,3 +230,24 @@ export const longformSample: LongformProps = {
     {key: 'closing', frames: 150, captions: []},
   ],
 };
+
+// YouTube 縮圖（1280×720）：日期、標題與四大指數漲跌。
+export const LongThumb: React.FC<LongformProps> = (props) => (
+  <AbsoluteFill style={{background: `radial-gradient(ellipse at 85% 0, #1b2d50 0, transparent 60%), ${C.bg}`,
+    color: C.ink, fontFamily: FONT, padding: '56px 64px', display: 'flex', flexDirection: 'column'}}>
+    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 34, fontWeight: 800}}>
+      <span><span style={{color: C.blue}}>↗</span> 美股觀測站 <span style={{color: C.blue}}>24H</span></span>
+      <span style={{background: C.blue, color: '#06101f', padding: '8px 22px', borderRadius: 12}}>美股收盤總整理</span>
+    </div>
+    <div style={{fontSize: 36, color: C.muted, marginTop: 34}}>{props.dateLabel}</div>
+    <div style={{fontSize: 84, fontWeight: 900, lineHeight: 1.18, marginTop: 14, flex: 1, textWrap: 'balance', wordBreak: 'keep-all', overflowWrap: 'anywhere'}}>{props.title}</div>
+    <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 18}}>
+      {props.indices.map((s) => (
+        <div key={s.name} style={{background: C.panel, border: `2px solid ${C.line}`, borderRadius: 18, padding: '16px 20px'}}>
+          <div style={{fontSize: 28, fontWeight: 800}}>{s.name}</div>
+          <div style={{fontSize: 44, fontWeight: 900, color: tint(s.change)}}>{pct(s.change)}</div>
+        </div>
+      ))}
+    </div>
+  </AbsoluteFill>
+);

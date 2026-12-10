@@ -113,6 +113,16 @@ python3 scripts/make_video.py
 - 畫面樣式在 `video/src/Report.tsx`（Remotion）。第一次使用先在 `video/` 執行 `npm install`；`npm run studio` 可開預覽介面調整版面。
 - 需要 macOS、node 與 ffmpeg（`brew install node ffmpeg`）。
 
+## 每日長影片：美股收盤總整理（`scripts/make_longform.py`）
+
+橫式 1920×1080、約 5～7 分鐘。台灣時間 6 點那次整點排程（:45，備援 :53、:58）順便製作，前一晚美股有開盤、今天還沒做過才做（週二到週六；美股假日隔天不做）。
+
+- 內容：開場 → 四大指數（近 2 個月走勢）→ 大型股漲跌 → 3～5 則重點新聞 → 今天台股看什麼 → 總結、免責聲明與訂閱口播。
+- 資料：data/market.json、前 12 小時的整點快報、最近 12 小時的新聞與全球行情；數字都要能在資料裡找到，否則請 Claude 重寫（最多 3 次）。
+- 上傳 YouTube：預約 07:30 公開、通知訂閱者、附章節與自動產生的縮圖（Remotion 的 LongThumb）。
+- 網站：紀錄寫進 `data/longform.json`，網站「美股收盤總整理」區塊顯示已公開的最新一支，按下播放才載入 YouTube。
+- 試做（不上傳）：Actions 的「試做長影片（不上傳）」。
+
 ## 指數卡片與個股表（`scripts/update_market.py`）
 
 每小時排程執行 `generate_report.py --prepare` 時會先跑這支程式（即使該整點不必寫快報），從 Yahoo Finance 公開圖表資料（免金鑰、約延遲 15 分鐘）更新 `data/market.json`：四大指數近 3 個月日 K、市值前 20 大個股的最新價、當日與近 7 日漲跌。免費資料沒有市值，以最新價乘流通股數估算（股數寫在程式的 `SHARES`，由 2026/12/03 市值快照反推）。網頁整點、每 5 分鐘與切回分頁時會重新讀取。手動更新：

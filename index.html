@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="css/styles.css?v=20261208i">
 </head>
 <body>
-<header class="top"><div class="shell mast"><a class="brand" href="#overview"><span class="logo">↗</span><span>美股觀測站<span class="brand24">24H</span></span></a><nav aria-label="主選單"><a href="#overview">市場總覽</a><a href="#stocks">市值排行</a><a href="#reports">整點快報</a></nav><div class="timezone">台北 <time id="clock"></time></div></div></header>
+<header class="top"><div class="shell mast"><a class="brand" href="#overview"><span class="logo">↗</span><span>美股觀測站<span class="brand24">24H</span></span></a><nav aria-label="主選單"><a href="#overview">市場總覽</a><a href="#stocks">市值排行</a><a href="#reports">整點快報</a><a href="#daily">收盤總整理</a></nav><div class="timezone">台北 <time id="clock"></time></div></div></header>
 <main class="shell" id="overview">
 <section class="hero"><div><div class="eyebrow">美國股市 <span></span> 市場總覽</div><h1>美股 24 小時觀測站</h1><p>用台灣時間追蹤四大指數、市值前 20 大個股與整點快報。</p></div><div class="demo"><b>●</b> <span id="data-mode">歷史收盤</span> <small id="snapshot-label"></small></div></section>
 <section id="indices" class="indices" aria-label="四大指數"></section>
@@ -75,6 +75,20 @@
 <div class="shorts-shelf" id="recent-reports"></div>
 </section>
 <p class="archive-note">每個整點一則，取該整點前已發布的報導（台灣時間）；標示「約」的時間是依來源的相對時間推算。「市場氣氛」與「觀察重點」僅描述市場狀況，不構成投資建議，也不提供買賣建議。</p>
+</section>
+<section class="panel daily" id="daily" aria-labelledby="daily-title" hidden>
+<div class="panel-head"><div><div class="eyebrow">每天早上 7:30 更新</div><h2 id="daily-title">美股收盤總整理</h2></div><a class="yt-btn yt-sub" href="https://www.youtube.com/@usstock24?sub_confirmation=1" target="_blank" rel="noopener">訂閱 YouTube 頻道</a></div>
+<div class="daily-body">
+<div class="daily-player" id="daily-player"></div>
+<div class="daily-info">
+<p class="muted" id="daily-date"></p>
+<h3 id="daily-headline"></h3>
+<p id="daily-summary"></p>
+<ol class="daily-chapters" id="daily-chapters"></ol>
+<p class="daily-more" id="daily-more"></p>
+</div>
+</div>
+<p class="archive-note">影片在 YouTube 播放，按下播放才會載入 YouTube。內容僅描述市場狀況，不構成投資建議。</p>
 </section>
 <footer>美股 24 小時觀測站 <span><span id="footer-mode">指數行情為歷史收盤</span> · 快報採台灣時間 · 個股以美元計價 · <a href="privacy.html">隱私權政策</a> · <a href="terms.html">服務條款</a></span></footer>
 </main>
