@@ -99,3 +99,9 @@ progress{width:100%;accent-color:#4d84ff;margin:10px 0}
 .short-card-duration{position:absolute;right:8px;bottom:8px;padding:2px 7px;border-radius:5px;background:#000b;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 .short-card-fallback{position:absolute;inset:14px 12px auto;text-align:left;font-size:14px;font-weight:700;line-height:1.45;color:#d9e7ff}
 @media(max-width:760px){.report-feature{grid-template-columns:1fr;gap:16px}.short-stage{justify-content:center}.short-player{width:min(calc(100% - 54px),calc((100dvh - 120px)*9/16));min-width:0}.short-nav button{width:40px;height:40px}.shorts-shelf{grid-auto-columns:42%;gap:10px}.shelf-arrows{display:none}.short-card .play-icon{width:38px;height:38px}}
+.yt-links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.yt-btn{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;font-weight:700}
+.yt-btn:hover{border-color:var(--blue)}
+.yt-btn[hidden]{display:none}
+.yt-sub{background:#ff0033;border-color:#ff0033;color:#fff}
+.yt-sub:hover{background:#e0002d;border-color:#e0002d}

@@ -268,6 +268,11 @@ function showReport(index) {
   query('#short-count').textContent = (index+1)+'/'+reports.length;
   query('#older-report').disabled = index === reports.length-1;
   query('#newer-report').disabled = index === 0;
+  // YouTube 連結：已上傳且到了公開時間才顯示「在 YouTube 觀看」
+  const yt = report.youtube, watch = query('#yt-watch');
+  const live = yt && yt.url && (!yt.publishAt || Date.parse(yt.publishAt) <= Date.now());
+  watch.hidden = !live;
+  if (live) watch.href = yt.url;
   loadShort(report);
   showPreviousReports(index);
 }
