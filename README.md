@@ -2,6 +2,8 @@
 
 用台灣時間追蹤四大指數、市值前 20 大個股與整點快報的靜態網站。
 
+網站：https://usstock24.net/（GitHub Pages 自訂網域；DNS 在 Cloudflare，A 紀錄指向 GitHub Pages 的 185.199.108–111.153、`www` CNAME 到 `usstock24.github.io`，皆為 DNS only。舊網址 usstock24.github.io/usstock24 會自動轉址）
+
 ## 檔案
 
 | 檔案 | 內容 |
@@ -173,7 +175,7 @@ cd us-market-watch && python3 -m http.server 8765
 - 影片不放進 git（太大）：每次執行用 Actions 快取保留，快取被清掉時由 `scripts/fetch_videos.py` 從線上網站補回。
 - 需要在存放庫 Settings 設定：
   - Secrets：`ANTHROPIC_API_KEY`、`FINNHUB_API_KEY`、`ELEVENLABS_API_KEY`、`ELEVENLABS_VOICE_ID`、`YOUTUBE_CLIENT_JSON`（`.secrets/youtube-client.json` 的內容）、`YOUTUBE_TOKEN_JSON`（`.secrets/youtube-token.json` 的內容）
-  - Variables：`SITE_URL`（網站網址），可選 `CLAUDE_MODEL`（預設 `claude-opus-5-5`；`claude-sonnet-5-5` 約省一半）
+  - Variables：`SITE_URL`（網站網址，`https://usstock24.net`），可選 `CLAUDE_MODEL`（預設 `claude-opus-5-5`；`claude-sonnet-5-5` 約省一半）
   - Pages → Source 選「GitHub Actions」
 - YouTube 授權要先在 Google Cloud 把應用程式改為「正式發布」，否則每 7 天失效，雲端上傳會中斷。
 - 雲端開始執行後，請停用 Claude 桌面版的 `us-market-hourly-report` 排程，避免兩邊同時寫入與重複上傳。

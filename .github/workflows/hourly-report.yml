@@ -2,7 +2,7 @@
 # 需要的設定（GitHub 存放庫 → Settings）：
 #   Secrets：ANTHROPIC_API_KEY、FINNHUB_API_KEY、ELEVENLABS_API_KEY、ELEVENLABS_VOICE_ID、
 #            YOUTUBE_CLIENT_JSON、YOUTUBE_TOKEN_JSON
-#   Variables：SITE_URL（網站網址，例如 https://帳號.github.io/us-market-watch）
+#   Variables：SITE_URL（網站網址，例如 https://usstock24.net；未設自訂網址時為 https://帳號.github.io/repo）
 #   Pages：Source 選「GitHub Actions」
 name: 整點快報
 

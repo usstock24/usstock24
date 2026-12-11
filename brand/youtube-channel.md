@@ -34,7 +34,7 @@ cd video && npx remotion still src/index.ts Avatar ../brand/youtube-avatar.png &
 
 美股休市日（週末、美國假日）另有 09:00「本週美股回顧與下週焦點」。
 
-📊 網站（每小時更新）：https://usstock24.github.io/usstock24/
+📊 網站（每小時更新）：https://usstock24.net/
 
 ⚠️ 本頻道內容僅描述市場狀況與新聞，不構成任何投資建議，也不推薦買賣特定有價證券。投資前請自行判斷風險。影片旁白使用合成語音，行情資料可能延遲。
 
