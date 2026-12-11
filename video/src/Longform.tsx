@@ -27,6 +27,7 @@ export type LongformProps = {
   movers: Mover[];
   news: Section[];
   taiwan: Section;
+  closing?: string; // 總結那段的文字
   scenes: Scene[];
 };
 
@@ -151,9 +152,20 @@ const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props,
   );
 };
 
+const SummaryScene: React.FC<{text: string}> = ({text}) => {
+  const body = useEnter(8);
+  return (
+    <>
+      <Heading label="今日總結" />
+      <div style={{...body, fontSize: 60, fontWeight: 700, lineHeight: 1.5, maxWidth: 1600}}>{text}</div>
+    </>
+  );
+};
+
 const SceneBody: React.FC<{scene: Scene; props: LongformProps}> = ({scene, props}) => {
   if (scene.key === 'intro') return <TitleScene props={props} />;
-  if (scene.key === 'closing') return <TitleScene props={props} closing />;
+  if (scene.key === 'outro') return <TitleScene props={props} closing />;
+  if (scene.key === 'closing') return <SummaryScene text={props.closing ?? ''} />;
   if (scene.key === 'indices') return <IndicesScene props={props} />;
   if (scene.key === 'stocks') return <StocksScene props={props} />;
   if (scene.key === 'taiwan') return <PointsScene section={props.taiwan} label="台股觀察" />;

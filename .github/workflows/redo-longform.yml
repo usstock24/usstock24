@@ -1,0 +1,79 @@
+# 重新製作某一天的「美股收盤總整理」長影片並上傳 YouTube（取代網站上的紀錄）。
+# 舊的 YouTube 影片不會自動刪除，請到 YouTube Studio 手動刪除。
+name: 重新製作長影片
+
+on:
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "以哪個時間點的資料製作（台灣時間），例如 2026-12-11T06:45:00+08:00"
+        required: true
+      notify:
+        description: "通知訂閱者"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hourly-report   # 與整點快報排隊，避免同時寫入資料
+  cancel-in-progress: false
+
+jobs:
+  redo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - run: npm ci
+        working-directory: video
+      - name: 安裝 ffmpeg 與中文字型
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+      - name: 寫入 YouTube 授權檔
+        env:
+          YOUTUBE_CLIENT_JSON: ${{ secrets.YOUTUBE_CLIENT_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          umask 077
+          mkdir -p .secrets
+          printf '%s' "$YOUTUBE_CLIENT_JSON" > .secrets/youtube-client.json
+          printf '%s' "$YOUTUBE_TOKEN_JSON" > .secrets/youtube-token.json
+      - name: 製作並上傳
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          ELEVENLABS_MODEL: eleven_v4
+          ELEVENLABS_TEMPO: "1.1"
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+          NOW: ${{ inputs.now }}
+          NOTIFY: ${{ inputs.notify }}
+        run: python scripts/make_longform.py --daily --force --now "$NOW" $([ "$NOTIFY" = true ] || echo --no-notify)
+      - name: 刪除授權檔
+        if: always()
+        run: rm -rf .secrets
+      - name: 存回紀錄
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/longform.json
+          if git diff --cached --quiet; then echo "紀錄沒有變動"; exit 0; fi
+          git commit -m "重新製作長影片 $(TZ=Asia/Taipei date '+%m/%d %H:%M')"
+          git pull --rebase
+          git push

@@ -177,7 +177,8 @@ def upload(report: dict, creds) -> str:
 LONG_TAGS = ["美股", "美股收盤", "美股盤後", "美股懶人包", "台股", "財經新聞", "聯準會", "那斯達克", "標普500", "費城半導體"]
 
 
-def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day: datetime, publish: datetime, creds) -> str:
+def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day: datetime, publish: datetime, creds,
+                    notify: bool = True) -> str:
     """每日橫式長影片：預約 publish 公開、附章節與縮圖、通知訂閱者。"""
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
@@ -206,7 +207,7 @@ def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day:
     }
     youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
     media = MediaFileUpload(str(video), mimetype="video/mp4", chunksize=-1, resumable=True)
-    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media, notifySubscribers=True)
+    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media, notifySubscribers=notify)
     response = None
     while response is None:
         _, response = request.next_chunk()

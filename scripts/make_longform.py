@@ -178,7 +178,7 @@ def ask(prompt: str, feedback: str | None) -> dict:
 def narration_parts(script: dict) -> list[tuple[str, str]]:
     parts = [("intro", script["intro"]), ("indices", script["indices"]), ("stocks", script["stocks"])]
     parts += [(f"news{i}", section["narration"]) for i, section in enumerate(script["news"])]
-    parts += [("taiwan", script["taiwan"]["narration"]), ("closing", script["closing"].rstrip() + OUTRO)]
+    parts += [("taiwan", script["taiwan"]["narration"]), ("closing", script["closing"].strip()), ("outro", OUTRO)]
     return parts
 
 
@@ -187,7 +187,7 @@ def validate(script: dict, source: str) -> list[str]:
     allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED
     if not NEWS_SECTIONS[0] <= len(script.get("news", [])) <= NEWS_SECTIONS[1]:
         problems.append(f"news 要有 {NEWS_SECTIONS[0]} 到 {NEWS_SECTIONS[1]} 段（目前 {len(script.get('news', []))} 段）")
-    total = sum(len(text) for key, text in narration_parts(script) if key != "closing") + len(script["closing"])
+    total = sum(len(text) for key, text in narration_parts(script) if key != "outro")
     if not SCRIPT_CHARS[0] <= total <= SCRIPT_CHARS[1]:
         problems.append(f"全片旁白共 {total} 字，要在 {SCRIPT_CHARS[0]}～{SCRIPT_CHARS[1]} 字之間")
     texts = {"title": script["title"], "intro": script["intro"], "indices": script["indices"],
@@ -224,13 +224,49 @@ def build_script(now: datetime) -> tuple[dict, dict]:
     raise RuntimeError("腳本三次都未通過檢查")
 
 
+GAP = 0.35          # 段落之間的停頓（秒）
+MAX_RATE = 9.0      # 每秒超過這麼多字，代表語音漏念了一部分
+
+
+def duration(path: Path) -> float:
+    probe = subprocess.run([mv.tool("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                            str(path)], check=True, capture_output=True, text=True)
+    return float(probe.stdout.strip())
+
+
+def speak_parts(texts: list[str], tmp: Path, out: Path) -> list[tuple[float, float]]:
+    """每段分開念再接起來：整篇一次念時，ElevenLabs 偶爾會漏掉最後幾句（例如結尾的訂閱口播）。
+    每段念完檢查語速，太快代表漏念，重念一次。回傳每段在整條語音中的 (開始秒, 結束秒)。"""
+    files, spans, offset = [], [], 0.0
+    for i, text in enumerate(texts):
+        for attempt in range(3):
+            piece = tmp / f"part{i}-{attempt}.mp3"
+            start, end = mv.eleven_full([text], piece)[0]
+            length = duration(piece)
+            rate = len(mv.spoken_text(text)) / max(end - start, 0.1)
+            if rate <= MAX_RATE:
+                break
+            print(f"警告：第 {i + 1} 段語音疑似漏念（每秒 {rate:.1f} 字），重念。", file=sys.stderr)
+        padded = tmp / f"part{i}.wav"
+        subprocess.run([mv.tool("ffmpeg"), "-v", "error", "-y", "-i", str(piece), "-ar", "44100", "-ac", "1",
+                        "-af", f"apad=pad_dur={GAP}", str(padded)], check=True)
+        files.append(padded)
+        spans.append((offset + start, offset + end))
+        offset += length + GAP
+    listing = tmp / "parts.txt"
+    listing.write_text("".join(f"file '{f}'\n" for f in files), encoding="utf-8")
+    subprocess.run([mv.tool("ffmpeg"), "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing),
+                    "-c:a", "libmp3lame", "-q:a", "2", str(out)], check=True)
+    return spans
+
+
 def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | None = None) -> tuple[float, list[dict]]:
     parts = narration_parts(script)
     with tempfile.TemporaryDirectory(prefix="longform-") as tmp_name:
         tmp = Path(tmp_name)
         mp3 = tmp / "narration.mp3"
-        spans = mv.eleven_full([text for _, text in parts], mp3)
-        cuts = [0.0] + [spans[i][0] for i in range(1, len(parts))] + [spans[-1][1] + 1.0]
+        spans = speak_parts([text for _, text in parts], tmp, mp3)
+        cuts = [0.0] + [spans[i][0] for i in range(1, len(parts))] + [spans[-1][1] + 1.5]
         scenes = []
         for i, (key, text) in enumerate(parts):
             frames = round(cuts[i + 1] * FPS) - round(cuts[i] * FPS)
@@ -249,6 +285,7 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
             "movers": data["movers"],
             "news": [{k: s[k] for k in ("heading", "source", "points")} for s in script["news"]],
             "taiwan": {k: script["taiwan"][k] for k in ("heading", "source", "points")},
+            "closing": script["closing"],
             "scenes": scenes,
         }
         props_file = tmp / "props.json"
@@ -274,8 +311,9 @@ def chapters(script: dict, scenes: list[dict]) -> list[tuple[int, str]]:
     out, frame = [], 0
     for scene in scenes:
         key = scene["key"]
-        name = names.get(key) or script["news"][int(key[4:])]["heading"]
-        out.append((frame // FPS, name))
+        if key != "outro":  # 結尾口播併在「總結」章節
+            name = names.get(key) or script["news"][int(key[4:])]["heading"]
+            out.append((frame // FPS, name))
         frame += scene["frames"]
     return out
 
@@ -299,7 +337,8 @@ def daily_due(now: datetime) -> str | None:
     return None
 
 
-def publish_daily(script: dict, now: datetime, out: Path, thumb: Path, seconds: float, scenes: list[dict]) -> None:
+def publish_daily(script: dict, now: datetime, out: Path, thumb: Path, seconds: float, scenes: list[dict],
+                  notify: bool = True) -> None:
     import upload_youtube as up
     from datetime import timezone
 
@@ -313,7 +352,7 @@ def publish_daily(script: dict, now: datetime, out: Path, thumb: Path, seconds: 
     if creds is None:
         print("YouTube：尚未授權，長影片不上傳。")
     else:
-        video_id = up.upload_longform(out, thumb, script, marks, local, publish, creds)
+        video_id = up.upload_longform(out, thumb, script, marks, local, publish, creds, notify)
         record["youtube"] = {"id": video_id, "url": f"https://youtu.be/{video_id}"}
         print(f"YouTube：長影片已上傳（預約 {publish:%H:%M} 公開）https://youtu.be/{video_id}")
     data = read_longform()
@@ -329,6 +368,7 @@ def main() -> None:
     parser.add_argument("--script-only", action="store_true")
     parser.add_argument("--daily", action="store_true", help="排程用：該做才做，做好上傳 YouTube 並更新網站資料")
     parser.add_argument("--force", action="store_true", help="與 --daily 一起用：不看時間與是否做過")
+    parser.add_argument("--no-notify", action="store_true", help="上傳時不通知訂閱者（重新製作時用）")
     args = parser.parse_args()
     args.out = args.out.resolve()  # Remotion 在 video/ 底下執行，路徑要用絕對路徑
     g.load_env_file()
@@ -343,7 +383,7 @@ def main() -> None:
             script, data = build_script(now)
             seconds, scenes = render(script, data, now, out, thumb)
             print(f"長影片完成（{seconds / 60:.1f} 分鐘）：{script['title']}")
-            publish_daily(script, now, out, thumb, seconds, scenes)
+            publish_daily(script, now, out, thumb, seconds, scenes, notify=not args.no_notify)
         return
     script, data = build_script(now)
     args.out.parent.mkdir(parents=True, exist_ok=True)
