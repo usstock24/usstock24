@@ -1,6 +1,34 @@
 {
-  "updatedAt": "2026-12-12T01:20:05+08:00",
+  "updatedAt": "2026-12-12T01:47:16+08:00",
   "reports": [
+    {
+      "slot": "2026-12-12T02:00:00+08:00",
+      "published": "2026-12-11T16:23:03Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE15dE56NEt0ZENsY081YmJuaHhqdUlzQTFXaEg4Wmt6NWZOYzlSNklWWDM0NHVsblpsanp1aDNibDNUdnZDWFhDRmtyeDI0a21tdE9wc1lnZ3d3NTc5X25WckxmSnFxVUs4U1VwZ2dGblktWGZ2cFpyVktoTQ?oc=5",
+      "title": "油價重挫 5.88% 美股止跌回升",
+      "market": "美股盤中走揚，那斯達克綜合指數漲 1.21%、道瓊漲 0.36%、費城半導體指數漲 4.06%，標普 500 期貨交易中漲 0.67%；歐股已收盤，歐洲斯托克 50 跌 0.74%，盤中西德州原油期貨跌 5.88% 至每桶 77.09 美元。",
+      "news": "據路透報導，美股在油價大跌之際反彈；另據 CNBC 報導，芝加哥聯準銀行總裁古爾斯比（Goolsbee）擔心通膨正在惡化，點名服務業通膨與 AI 建設相關項目。",
+      "tone": "偏多",
+      "watch": "市場關注油價跌勢是否延續，若 10 年期公債殖利率續降，科技股的反彈力道可能延續。",
+      "narration": {
+        "intro": "台灣時間 2 點，市場快報。",
+        "market": "美股盤中走揚，那斯達克綜合指數漲 1.21%，道瓊漲 0.36%，費半漲 4.06%。同一時間，10 年期公債殖利率降到 4.88%，VIX 恐慌指數跌 10.71%。",
+        "news": "路透報導，美股這波回升與油價下滑同步出現。芝加哥聯準銀行總裁古爾斯比則警告，服務業與 AI 建設相關項目讓通膨正在惡化。",
+        "watch": "接下來看油價跌勢是否延續，若殖利率續降，科技股反彈力道可能延續。以上內容僅供參考，不構成投資建議。"
+      },
+      "theme": "數字看盤",
+      "video": "videos/2026-12-12-0200.mp4",
+      "videoSeconds": 52.3,
+      "youtube": {
+        "id": "fH5e6iCQym8",
+        "url": "https://youtube.com/shorts/fH5e6iCQym8",
+        "privacy": "private",
+        "publishAt": "2026-12-11T18:00:00Z",
+        "uploadedAt": "2026-12-11T17:49:37+00:00"
+      }
+    },
     {
       "slot": "2026-12-12T01:00:00+08:00",
       "published": "2026-12-11T15:37:00Z",
@@ -1237,26 +1265,6 @@
       },
       "video": "videos/2026-12-10-0300.mp4",
       "videoSeconds": 43.9
-    },
-    {
-      "slot": "2026-12-10T02:00:00+08:00",
-      "published": "2026-12-09T16:59:44Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNa0RHcS00ZkNJeWRWMlpTN1kzUnpYT1U1WHJtLWtmdDVKcEpyVXl0dk1xUllKajVtMjNhbmI1ZGlWX1RIVEpYQmppWGpVaThGaXQ1aEtKVTdnWG1ONDR0UGJfYmhick56NmZXdHd0OTBCbDFLZnU0aS1ZUDZ4OG1PMnFKUjZqMTFzR3oxdU1saU5mOFJZS1cwWnhFd2liVUhtQXBZT3EzQQ?oc=5",
-      "title": "聯準會將宣布升息 美股盤中小跌",
-      "market": "美股盤中三大指數小跌，標普 500 指數 7240.55，跌 0.23%，那斯達克綜合指數 23974.19，跌 0.22%，道瓊工業指數 50652.26，跌 0.17%，費城半導體指數則漲 1.51%；標普 500 期貨交易中跌 0.09%。歐股已收盤走高，德國 DAX 漲 0.84%，歐洲斯托克 50 漲 0.59%。",
-      "news": "據 Reuters 報導，聯準會準備宣布升息，並將公布更新後的決策官員預測。",
-      "tone": "中性",
-      "watch": "市場將關注聯準會聲明與官員預測所透露的利率路徑，若釋出後續仍偏緊的訊號，股市波動可能加大。",
-      "narration": {
-        "intro": "台灣時間 2 點，美股快報。",
-        "market": "美股盤中，標普 500 指數 7240.55，跌 0.23%；那斯達克 23974.19，跌 0.22%；道瓊 50652.26，跌 0.17%。費城半導體指數逆勢漲 1.51%，晶片股相對強勢。",
-        "news": "路透報導，聯準會這次除了利率決策，也將公布更新後的決策官員預測，這也是市場關注焦點。",
-        "watch": "接下來留意聲明內容與官員預測的利率路徑，若釋出後續仍偏緊的訊號，股市波動可能加大。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-10-0200.mp4",
-      "videoSeconds": 47.6
     }
   ]
 }
