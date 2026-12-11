@@ -1,6 +1,34 @@
 {
-  "updatedAt": "2026-12-11T16:45:58+08:00",
+  "updatedAt": "2026-12-11T17:31:59+08:00",
   "reports": [
+    {
+      "slot": "2026-12-11T18:00:00+08:00",
+      "published": "2026-12-11T08:24:21Z",
+      "approx": false,
+      "source": "ChartMill",
+      "url": "https://finnhub.io/api/news?id=94430d5dfaffbd100bfb4e51592b56e8e157febd890231bdaa6f0b9be447d028",
+      "title": "QQQ 盤前跌 4.11% 今晚開盤",
+      "market": "美股盤前，那斯達克 100 期貨交易中跌 0.87%、標普 500 期貨跌 0.57%、道瓊期貨跌 0.49%，盤前 SPY 跌 3.55%、QQQ 跌 4.11%；歐股盤中走低，德國 DAX 跌 2.61%、歐洲斯托克 50 跌 2.50%、英國富時 100 跌 1.80%。",
+      "news": "據 ChartMill 報導，美股週四重挫約 3%，聯準會釋出還會再升息的訊號，銀行股跌入熊市，輝達 10-Q 引發新疑問，一項大型資料中心計畫也遭暫停，AI 融資疑慮升溫。",
+      "tone": "偏空",
+      "watch": "今晚美股開盤後，市場關注科技與銀行股賣壓是否延續，若跌勢擴大，恐慌情緒可能再升溫。",
+      "narration": {
+        "intro": "台灣時間 18 點，市場快報。",
+        "market": "歐股盤中全面走低，德國 DAX 跌 2.61%，歐洲斯托克 50 跌 2.50%。美股期貨同步走弱，那斯達克 100 期貨跌 0.87%，標普 500 期貨跌 0.57%。",
+        "news": "ChartMill 報導，聯準會釋出還會再升息的訊號，銀行股跌入熊市，加上一項大型資料中心計畫喊停，AI 融資疑慮升溫。",
+        "watch": "今晚美股開盤，市場關注科技與銀行股能否止跌，若賣壓延續，恐慌情緒可能再升溫。以上內容僅供參考，不構成投資建議。"
+      },
+      "theme": "今晚行事曆",
+      "video": "videos/2026-12-11-1800.mp4",
+      "videoSeconds": 50.0,
+      "youtube": {
+        "id": "iUJvmPyk0FU",
+        "url": "https://youtube.com/shorts/iUJvmPyk0FU",
+        "privacy": "private",
+        "publishAt": "2026-12-11T10:00:00Z",
+        "uploadedAt": "2026-12-11T09:34:00+00:00"
+      }
+    },
     {
       "slot": "2026-12-11T17:00:00+08:00",
       "published": "2026-12-11T06:21:36Z",
@@ -1170,26 +1198,6 @@
       },
       "video": "videos/2026-12-09-1900.mp4",
       "videoSeconds": 43.8
-    },
-    {
-      "slot": "2026-12-09T18:00:00+08:00",
-      "published": "2026-12-09T07:16:25Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNZndrLXIzbmtIUEwzMjNsdzZmbUtfeFAxYjZZNDE5WUcyRHF0TU82QU9fVHpnZWctM0dORjhGemVWSW1jOFh0UkdHbHlxUWxuSVRjTWgtay04WWxFUFowVnZsa0NaN1pWUzcxbzhIZlY2ekw4X0xfZGdweFBZTmNsQ1dLbTFYVXdsQjZvNmFVYlNsNmpuVHdMRWlNZFoyWjA?oc=5",
-      "title": "美股期貨走低 油價持平",
-      "market": "美股盤前，標普 500 期貨跌 0.61%、那斯達克 100 期貨跌 1.08%、道瓊期貨跌 0.46%，皆在交易中；盤前標普 500 ETF（SPY）跌 0.17%、那斯達克 100 ETF（QQQ）跌 0.19%。歐股盤中走高，德國 DAX 漲 0.73%、英國富時 100 漲 0.54%、歐洲斯托克 50 漲 0.39%。",
-      "news": "根據路透報導，美國原油庫存增加，同時航運風險仍在，國際油價變動不大。",
-      "tone": "偏空",
-      "watch": "美股開盤後若那斯達克 100 期貨的跌勢延續，代表科技股賣壓仍重；航運風險是否推動油價波動也是市場關注焦點。",
-      "narration": {
-        "intro": "台灣時間 18 點，美股快報。",
-        "market": "標普 500 期貨跌 0.61%，那斯達克 100 期貨跌 1.08%，道瓊期貨跌 0.46%。歐股盤中走高，德國 DAX 漲 0.73%，英國富時 100 漲 0.54%。",
-        "news": "根據路透報導，美國原油庫存增加，同時航運風險仍在，兩股力量交錯下，國際油價變動有限。",
-        "watch": "接下來留意美股開盤後科技股賣壓是否延續，以及航運風險是否推動油價波動。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-09-1800.mp4",
-      "videoSeconds": 42.0
     }
   ]
 }
