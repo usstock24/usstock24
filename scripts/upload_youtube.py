@@ -89,7 +89,7 @@ def privacy(slot: datetime) -> str:
 
 def metadata(report: dict) -> dict:
     slot = datetime.fromisoformat(report["slot"])
-    series = key_series(slot) or SERIES.get(slot.astimezone(TAIPEI).hour, "美股快報")
+    series = key_series(slot) or report.get("theme") or SERIES.get(slot.astimezone(TAIPEI).hour, "美股快報")
     title = f"{report['title']}｜{series} {slot:%m/%d %H:%M} #Shorts"
     lines = [
         report["market"],

@@ -19,6 +19,7 @@ export type Caption = {text: string; from: number; to: number}; // 以該段開�
 export type Scene = {key: SceneKey; frames: number; captions: Caption[]};
 export type ReportProps = {
   slotLabel: string; // 例如 12/04 19:00
+  series?: string; // 時段名稱或單元，例如「個股焦點」
   dateLabel: string; // 例如 2026 年 12 月 4 日 星期五
   title: string;
   market: string;
@@ -52,9 +53,9 @@ const Highlight: React.FC<{text: string}> = ({text}) => {
         // 只標示漲跌幅與價格（含 % 或小數點），「標普 500」這類名稱不上色。
         if (i % 2 === 0 || !/[%.]/.test(part)) return <React.Fragment key={i}>{part}</React.Fragment>;
         const before = parts[i - 1].slice(-3);
-        const color = /跌|下滑|走低/.test(before) || /^[-−]/.test(part)
+        const color = /跌|挫|瀉|殺|崩|下滑|走低/.test(before) || /^[-−]/.test(part)
           ? C.down
-          : /漲|上升|走高/.test(before) || /^\+/.test(part)
+          : /漲|飆|噴|揚|上升|走高/.test(before) || /^\+/.test(part)
             ? C.up
             : C.blue;
         return <span key={i} style={{color, fontWeight: 800}}>{part}</span>;
@@ -107,12 +108,14 @@ const SceneBody: React.FC<{scene: SceneKey; props: ReportProps}> = ({scene, prop
       </div>
       {scene === 'intro' && (
         <>
-          <div style={{...body, fontSize: 200, fontWeight: 800, lineHeight: 1, letterSpacing: -4}}>
-            {props.slotLabel.split(' ')[1]}
+          {/* 標題放最前面、最大：開場第一眼就看到重點，也是網站上的封面 */}
+          <div style={{...body, fontSize: 112, fontWeight: 900, lineHeight: 1.22, textWrap: 'balance', wordBreak: 'keep-all', overflowWrap: 'anywhere'}}><Highlight text={props.title} /></div>
+          <div style={{...extra, display: 'flex', alignItems: 'baseline', gap: 28, marginTop: 72}}>
+            <span style={{fontSize: 96, fontWeight: 800, letterSpacing: -2}}>{props.slotLabel.split(' ')[1]}</span>
+            <span style={{fontSize: 48, fontWeight: 800, color: C.blue}}>{props.series ?? '市場快報'}</span>
           </div>
-          <div style={{...body, fontSize: 42, color: C.muted, marginTop: 24}}>{props.dateLabel} · 台灣時間</div>
-          <div style={{...extra, fontSize: 84, fontWeight: 800, lineHeight: 1.3, marginTop: 80, textWrap: 'balance', wordBreak: 'keep-all', overflowWrap: 'anywhere'}}>{props.title}</div>
-          <div style={{...extra, marginTop: 56}}><ToneBadge tone={props.tone} /></div>
+          <div style={{...extra, fontSize: 40, color: C.muted, marginTop: 16}}>{props.dateLabel} · 台灣時間</div>
+          <div style={{...extra, marginTop: 48}}><ToneBadge tone={props.tone} /></div>
         </>
       )}
       {scene === 'market' && (

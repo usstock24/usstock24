@@ -90,6 +90,13 @@ WORLD = [
     ("美股指數", "^IXIC", "那斯達克綜合指數"),
     ("美股指數", "^DJI", "道瓊工業指數"),
     ("美股指數", "^SOX", "費城半導體指數"),
+    ("資金動向（債券、匯率、原物料、加密貨幣）", "^TNX", "美國 10 年期公債殖利率（%）"),
+    ("資金動向（債券、匯率、原物料、加密貨幣）", "DX-Y.NYB", "美元指數"),
+    ("資金動向（債券、匯率、原物料、加密貨幣）", "TWD=X", "美元兌新台幣"),
+    ("資金動向（債券、匯率、原物料、加密貨幣）", "GC=F", "黃金期貨（美元／盎司）"),
+    ("資金動向（債券、匯率、原物料、加密貨幣）", "CL=F", "西德州原油期貨（美元／桶）"),
+    ("資金動向（債券、匯率、原物料、加密貨幣）", "BTC-USD", "比特幣（美元）"),
+    ("資金動向（債券、匯率、原物料、加密貨幣）", "^VIX", "VIX 恐慌指數"),
     ("美股盤前盤後", "SPY", "標普 500 ETF（SPY）"),
     ("美股盤前盤後", "QQQ", "那斯達克 100 ETF（QQQ）"),
 ]
@@ -101,7 +108,7 @@ SYSTEM_PROMPT = """你是台灣財經網站「美股 24 小時觀測站」的編
 - 使用繁體中文與台灣慣用語（例如「標普 500」「那斯達克」「殖利率」「財測」）。
 - 只能使用使用者提供的新聞與報價資料。不得加入資料裡沒有的數字、公司、事件或推測的原因。
 - 從候選新聞中挑一則對美股投資人最重要、最新的作為本則主題，並在 news_id 填入它的編號。與美股、總經、利率、匯率、原物料或大型企業無關的新聞（例如社會新聞、與市場無關的國際新聞）一律不選；個股評價、選股推薦類文章也盡量不選。
-- title：18 字以內，點出重點。
+- title：18 字以內，以最抓人的數字或事件開頭（例如「費半重挫 4.69% 輝達領跌」），影片開場第一句就念標題，要讓人想看下去；不要和前幾小時用同樣的句型。
 - market（盤勢追蹤）：一到兩句，依資料開頭的【本時段重點】決定要講哪些市場，不要每次都只講美股前一交易日收盤：
   - 亞洲時段：以台股、日韓、港陸股市為主，再用美股期貨說明美股目前動向。
   - 歐洲開盤時段：以歐股開盤與亞股收盤為主，加上美股期貨。
@@ -113,7 +120,7 @@ SYSTEM_PROMPT = """你是台灣財經網站「美股 24 小時觀測站」的編
 - tone：描述目前市場氣氛，只能是「偏多」「中性」「偏空」之一。沒有明確依據時用「中性」。這是對盤勢的描述，不是買賣建議。
 - watch（觀察重點）：一句話，說明接下來市場會關注什麼、什麼情況代表什麼意義（例如「若就業數據優於預期，升息預期可能升溫」）。只描述市場，不告訴讀者該怎麼操作：不得出現買入、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼，不保證報酬。
 - narration（短影音旁白，長度依資料開頭的【旁白長度】，四段合計字數必須在指定範圍內）：寫給語音朗讀的口語稿，四段分別對應影片畫面：
-  - intro：開場一句「台灣時間 X 點，市場快報。」（影片會自動換成固定開場並念出標題，不必重複標題內容）
+  - intro：開場一句「台灣時間 X 點，市場快報。」（影片會自動改成先念標題、再念時間與時段名稱，不必重複標題內容）
   - market：盤勢追蹤，口語化，數字照抄資料。
   - news：新聞重點，說出消息來源。
   - watch：觀察重點，最後加上「以上內容僅供參考，不構成投資建議。」
@@ -340,6 +347,65 @@ def slot_plan(slot: datetime) -> str | None:
     return "daily" if slot.astimezone(TAIPEI).hour == DAILY_HOUR else None
 
 
+# 一般整點輪流用不同單元，避免每小時都是同一套「盤勢→新聞→觀察」。重點時段（slots.key_series）不套用。
+THEMES = {
+    "盤中快訊": "聚焦現在正在交易、變動最大的市場：誰漲最多、誰跌最多、和一小時前比有什麼變化。新聞選最新發生、正在影響盤面的事。",
+    "個股焦點": "以一檔個股為主角：從「大型股當日漲跌」或新聞中挑漲跌最大、且有原因可講的一檔，說明漲跌幅、原因，以及對台灣供應鏈或相關產業的意義。news 與 narration.news 都以這檔個股為主。",
+    "數字看盤": "挑出這段期間最關鍵的一個數字（例如某指數的單日漲跌幅、殖利率、VIX、油價），把它講透：這個數字代表什麼、和資料中其他市場的關係、為什麼重要。title 以這個數字開頭。",
+    "資金動向": "以「資金動向」資料為主：美債殖利率、美元指數、新台幣匯率、黃金、原油、比特幣、VIX，說明資金往哪裡去、反映什麼市場情緒；股市只簡短帶過。",
+    "台股連動": "從台灣投資人的角度：台積電 ADR、費城半導體、美股期貨與新台幣匯率，對台股今天走勢代表什麼；台股交易中就講台股盤中表現與相關族群。",
+    "今晚行事曆": "預告今晚到明天凌晨（台灣時間）的重要事件：經濟數據、財報、央行官員談話、美股開盤，說出資料中有的時間，以及市場在看什麼。資料沒有明確時間就用「今晚」「明天」，不要自己編時間。",
+    "盤前焦點": "美股盤前：期貨、盤前 ETF，以及「美股大型股盤前漲跌」中變動最大的個股與原因，預告今晚開盤可能的焦點。",
+}
+HOUR_THEMES = {  # 台灣時間整點 → 單元（以冬令時間為準；夏令時遇到重點時段自動讓位）
+    0: "盤中快訊", 1: "個股焦點", 2: "數字看盤", 3: "資金動向", 4: "盤中快訊", 5: "個股焦點", 6: "數字看盤",
+    8: "台股連動", 9: "盤中快訊", 10: "資金動向", 11: "數字看盤", 12: "台股連動", 13: "盤中快訊",
+    15: "今晚行事曆", 16: "盤中快訊", 17: "數字看盤", 18: "今晚行事曆", 19: "盤前焦點", 20: "資金動向",
+    21: "盤前焦點", 22: "盤中快訊", 23: "盤中快訊",
+}
+NEEDS_US_SESSION = {"盤中快訊", "盤前焦點"}
+
+
+def theme_for(slot: datetime) -> str | None:
+    """一般整點的單元；重點時段與美股休市日每天那一則回傳 None（維持原本寫法）。"""
+    if key_series(slot):
+        return None
+    theme = HOUR_THEMES.get(slot.astimezone(TAIPEI).hour)
+    if theme in NEEDS_US_SESSION and session_focus(slot).startswith(("週末", "美股今天休市")):
+        theme = "數字看盤" if theme == "盤中快訊" else "資金動向"
+    return theme
+
+
+def premarket_lines(limit: int = 8) -> list[str]:
+    """盤前焦點用：美股大型股的盤前價格（Yahoo，含盤前盤後）與前收比較，取變動最大的幾檔。"""
+    try:
+        from update_market import SHARES
+    except Exception:  # noqa: BLE001
+        return []
+    rows = []
+    for code, name, _, yahoo in SHARES:
+        try:
+            quote = yahoo_chart(yahoo)
+        except Exception:  # noqa: BLE001
+            continue
+        last, base = quote.get("last"), quote.get("price")
+        if not (last and base):
+            continue
+        change = (last[1] / base - 1) * 100
+        rows.append((abs(change), f"{name}（{code}）：盤前 {last[1]:.2f} 美元，較前收 {base:.2f} {change:+.2f}%；"
+                                  f"報價時間 {taipei_label(int(last[0]))}（台灣時間）"))
+    rows.sort(reverse=True)
+    return ["### 美股大型股盤前漲跌（盤前焦點用）", *[text for _, text in rows[:limit]]] if rows else []
+
+
+def theme_note(slot: datetime) -> str:
+    theme = theme_for(slot)
+    if not theme:
+        return ""
+    return (f"【本時段單元：{theme}】{THEMES[theme]}"
+            "單元決定這一則的主角與角度；market、news、watch 與旁白都要配合單元，不要寫成一般的盤勢總覽。")
+
+
 def session_focus(slot: datetime) -> str:
     """依整點（換算成紐約時間，自動處理夏令時間）決定本時段要講哪些市場。"""
     ny = slot.astimezone(NEW_YORK)
@@ -496,6 +562,44 @@ def recap_lines(slot: datetime, reports: list[dict]) -> list[str]:
     return lines
 
 
+RECENT_FOR_DEDUP = 3          # 一般整點要避開前幾則快報的主題
+TITLE_SIMILARITY_MAX = 0.5    # 標題字元重疊比例超過這個值就視為重複
+_recent_reports: list[dict] = []
+
+
+def set_recent_reports(slot: datetime, reports: list[dict]) -> None:
+    """記下這個整點之前最近幾則快報，給提示詞與重複檢查用。"""
+    global _recent_reports
+    earlier = sorted([r for r in reports if r["slot"] < slot.isoformat()], key=lambda r: r["slot"], reverse=True)
+    _recent_reports = earlier[:RECENT_FOR_DEDUP]
+
+
+def recent_note(slot: datetime) -> str:
+    if is_long_form(slot) or not _recent_reports:
+        return ""
+    lines = ["## 前幾小時已發布的快報（這一則不要重複）"]
+    for report in _recent_reports:
+        at = datetime.fromisoformat(report["slot"]).astimezone(TAIPEI)
+        lines.append(f"{at:%H:%M}｜標題：{report.get('title', '')}｜新聞：{report.get('news', '')}")
+    lines.append("規則：主角新聞與標題不能和上面相同或只是換句話說。同一件事只有在出現新發展（新數字、新的市場反應、新的消息）"
+                 "時才能再講，而且要直接講新進展，不要重述舊內容；否則換一則新聞或換一個角度（依本時段單元）。")
+    return "\n".join(lines) + "\n\n"
+
+
+def bigrams(text: str) -> set[str]:
+    text = re.sub(r"[\s，、。：；！？「」（）%.\d]", "", text)
+    return {text[i:i + 2] for i in range(len(text) - 1)}
+
+
+def title_too_similar(title: str) -> str | None:
+    mine = bigrams(title)
+    for report in _recent_reports:
+        other = bigrams(report.get("title", ""))
+        if mine and other and len(mine & other) / len(mine | other) > TITLE_SIMILARITY_MAX:
+            return report.get("title", "")
+    return None
+
+
 def build_prompt(slot: datetime, now: datetime, candidates: list[dict], quote_lines: list[str]) -> str:
     news_lines = []
     for index, item in enumerate(candidates):
@@ -506,7 +610,8 @@ def build_prompt(slot: datetime, now: datetime, candidates: list[dict], quote_li
     return (
         f"本則快報的整點：{slot.strftime('%Y/%m/%d %H:%M')}（台灣時間）\n"
         f"資料截至：{now.astimezone(TAIPEI).strftime('%Y/%m/%d %H:%M')}（台灣時間），快報會在整點發布\n"
-        f"{length_note(slot)}\n\n"
+        f"{length_note(slot)}\n{theme_note(slot)}\n\n"
+        f"{recent_note(slot)}"
         "## 行情\n" + ("\n".join(quote_lines) or "（無報價資料）") +
         "\n\n## 候選新聞（編號在方括號內）\n" + "\n\n".join(news_lines)
     )
@@ -618,6 +723,10 @@ def validate(answer: dict, candidates: list[dict], source_text: str,
             if spoken_closed:
                 problems.append(f"一般版的 narration.{part} 念了已收盤或未開盤市場的行情（{'、'.join(spoken_closed)}），"
                                 "收盤行情留給加長版，旁白只講交易中的市場")
+    if not long_form:
+        similar = title_too_similar(answer.get("title", ""))
+        if similar:
+            problems.append(f"title 和前幾小時的「{similar}」太像，請換一則新聞或換一個角度，標題要明顯不同")
     if long_form:
         for field, part in (("screen_points", "news"), ("watch_points", "watch")):
             points = answer.get(field) if isinstance(answer.get(field), list) else []
@@ -693,6 +802,7 @@ def build_report(slot: datetime, candidates: list[dict], quote_lines: list[str],
         "tone": answer["tone"],
         "watch": answer["watch"].strip(),
         "narration": {part: answer["narration"][part].strip() for part in NARRATION_PARTS},
+        **({"theme": theme_for(slot)} if theme_for(slot) else {}),
         **({"screenPoints": [p.strip() for p in answer.get("screen_points") or []]}
            if is_long_form(slot) and answer.get("screen_points") else {}),
         **({"watchPoints": [p.strip() for p in answer.get("watch_points") or []]}
@@ -779,6 +889,7 @@ def main() -> int:
         pending = json.loads(PENDING_FILE.read_text(encoding="utf-8"))
         answer = json.loads(args.answer.read_text(encoding="utf-8"))
         slot = datetime.fromisoformat(pending["slot"])
+        set_recent_reports(slot, read_reports()["reports"])
         report, problems = build_report(slot, pending["candidates"], pending["quote_lines"], answer)
         if problems:
             print("未通過檢查，請修正後再執行一次：", *problems, sep="\n  - ", file=sys.stderr)
@@ -816,9 +927,13 @@ def main() -> int:
         print(f"NOTHING_TO_DO：{slot_iso} 前 {window} 小時沒有新的新聞，這個整點不產生快報。")
         return 0
 
+    set_recent_reports(slot, existing)
     recap = recap_lines(slot, existing) if long_form else []
-    if long_form:
+    theme = theme_for(slot)
+    if long_form or theme in ("個股焦點", "數字看盤", "台股連動"):
         recap = [*stock_mover_lines(), *recap]
+    if theme == "盤前焦點":
+        recap = [*premarket_lines(), *recap]
     quote_lines = [f"【本時段重點】{session_focus(slot)}", *describe_world(load_world(args.mock), now),
                    "### 美股 ETF（Finnhub）", *describe_quotes(quotes, now), *recap]
     prompt = build_prompt(slot, now, candidates, quote_lines)

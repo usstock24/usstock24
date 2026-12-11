@@ -69,7 +69,8 @@ def narration_for(report: dict, slot: datetime) -> dict:
     """有旁白稿就用旁白稿；舊快報沒有旁白時，改用快報文字組成。
     開場固定：重點時段念時段名稱（例如「台灣時間 7 點，美股收盤與台股開盤前重點。」），
     其他整點念「台灣時間 X 點，市場快報。」，接著念標題；結尾一律加上 OUTRO。"""
-    intro = f"台灣時間 {slot.hour} 點，{key_series(slot) or '市場快報'}。{spoken_title(report['title'])}"
+    # 先念標題抓住注意力，再報時間與時段名稱。
+    intro = f"{spoken_title(report['title'])}台灣時間 {slot.hour} 點，{key_series(slot) or report.get('theme') or '市場快報'}。"
     if isinstance(report.get("narration"), dict):
         parts = {"intro": intro, **{part: report["narration"][part] for part in PARTS if part != "intro"}}
     else:
@@ -397,6 +398,7 @@ def main() -> None:
         published = datetime.fromisoformat(report["published"].replace("Z", "+00:00")).astimezone(slot.tzinfo)
         props = {
             "slotLabel": f"{slot:%m/%d %H:%M}",
+            "series": key_series(slot) or report.get("theme") or "市場快報",
             "dateLabel": f"{slot.year} 年 {slot.month} 月 {slot.day} 日 星期{WEEKDAYS[slot.weekday()]}",
             "title": report["title"],
             "market": report["market"],
