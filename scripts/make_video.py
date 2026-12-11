@@ -407,6 +407,7 @@ def main() -> None:
             # 畫面條列不顯示消息來源；舊快報若寫了「CNBC：」這類開頭就去掉。
             "screenPoints": [re.sub(r"^[A-Za-z0-9 .&\-]{2,20}[：:]\s*|^(?:美聯社|路透社?|彭博|鉅亨網|經濟日報|工商時報)[：:]\s*", "", p)
                              for p in report.get("screenPoints") or []],
+            "watchPoints": report.get("watchPoints") or [],
             "scenes": scenes,
         }
         props_file = tmp / "props.json"

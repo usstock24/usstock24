@@ -27,6 +27,7 @@ export type ReportProps = {
   tone: string;
   watch: string;
   screenPoints?: string[]; // 加長版：新聞畫面改列出旁白講到的每則新聞重點
+  watchPoints?: string[]; // 加長版：觀察重點畫面列出旁白講到的每個事件
   scenes: Scene[];
 };
 
@@ -82,6 +83,18 @@ const ToneBadge: React.FC<{tone: string}> = ({tone}) => (
   </span>
 );
 
+// 加長版的條列：不編號，每條之間用分隔線隔開。
+const PointList: React.FC<{points: string[]; first: React.CSSProperties; rest: React.CSSProperties}> = ({points, first, rest}) => (
+  <>
+    {points.map((point, i) => (
+      <div key={i} style={{...(i === 0 ? first : rest), fontSize: 54, fontWeight: 700, lineHeight: 1.45,
+        padding: '30px 0', borderTop: i === 0 ? 'none' : `3px solid ${C.line}`, paddingTop: i === 0 ? 0 : 30}}>
+        <Highlight text={point} />
+      </div>
+    ))}
+  </>
+);
+
 const SceneBody: React.FC<{scene: SceneKey; props: ReportProps}> = ({scene, props}) => {
   const label = useEnter(0);
   const body = useEnter(6);
@@ -107,14 +120,8 @@ const SceneBody: React.FC<{scene: SceneKey; props: ReportProps}> = ({scene, prop
       )}
       {scene === 'news' && (props.screenPoints?.length ?? 0) > 0 && (
         <>
-          {props.screenPoints!.map((point, i) => (
-            <div key={i} style={{...(i === 0 ? body : extra), display: 'flex', gap: 24, marginTop: i === 0 ? 0 : 40,
-              fontSize: 54, fontWeight: 700, lineHeight: 1.45}}>
-              <div style={{color: C.blue, flex: '0 0 auto'}}>{i + 1}.</div>
-              <div><Highlight text={point} /></div>
-            </div>
-          ))}
-          <div style={{...extra, fontSize: 38, color: C.muted, marginTop: 56}}>綜合各家報導</div>
+          <PointList points={props.screenPoints!} first={body} rest={extra} />
+          <div style={{...extra, fontSize: 38, color: C.muted, marginTop: 48}}>綜合各家報導</div>
         </>
       )}
       {scene === 'news' && !(props.screenPoints?.length) && (
@@ -126,7 +133,9 @@ const SceneBody: React.FC<{scene: SceneKey; props: ReportProps}> = ({scene, prop
       {scene === 'watch' && (
         <>
           <div style={{...body, marginBottom: 48}}><ToneBadge tone={props.tone} /></div>
-          <div style={{...extra, fontSize: fit(props.watch, 62), fontWeight: 700, lineHeight: 1.55}}><Highlight text={props.watch} /></div>
+          {(props.watchPoints?.length ?? 0) > 0
+            ? <PointList points={props.watchPoints!} first={extra} rest={extra} />
+            : <div style={{...extra, fontSize: fit(props.watch, 62), fontWeight: 700, lineHeight: 1.55}}><Highlight text={props.watch} /></div>}
         </>
       )}
     </div>
