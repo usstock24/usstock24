@@ -544,6 +544,8 @@ loadReports();
 }
 
 // ── 每日美股收盤總整理（橫式長影片，YouTube）：只顯示已到公開時間的影片，按下播放才載入 YouTube ──
+{
+const query = (selector) => document.querySelector(selector);
 let dailyKey = '';
 function renderDaily(data) {
   const now = Date.now();
@@ -593,3 +595,4 @@ function loadDaily() {
 }
 loadDaily();
 setInterval(loadDaily, 5*60*1000);
+}
