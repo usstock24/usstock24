@@ -354,7 +354,8 @@ def publish_daily(script: dict, now: datetime, out: Path, thumb: Path, seconds: 
     else:
         video_id = up.upload_longform(out, thumb, script, marks, local, publish, creds, notify)
         record["youtube"] = {"id": video_id, "url": f"https://youtu.be/{video_id}"}
-        print(f"YouTube：長影片已上傳（預約 {publish:%H:%M} 公開）https://youtu.be/{video_id}")
+        shown = f"預約 {publish:%H:%M} 公開" if publish > datetime.now(TAIPEI) else "已直接公開"
+        print(f"YouTube：長影片已上傳（{shown}）https://youtu.be/{video_id}")
     data = read_longform()
     data["videos"] = sorted([record, *[v for v in data["videos"] if v["date"] != record["date"]]],
                             key=lambda v: v["date"], reverse=True)[:KEEP_LONGFORM]
