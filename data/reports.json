@@ -1,6 +1,34 @@
 {
-  "updatedAt": "2026-12-12T01:47:16+08:00",
+  "updatedAt": "2026-12-12T02:47:05+08:00",
   "reports": [
+    {
+      "slot": "2026-12-12T03:00:00+08:00",
+      "published": "2026-12-11T17:41:43Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPVk4yNTRGY0Nxdjc3SWxaLUx2RDNqZGZoTERYZEpoN2k1TjRWd1daZ3YwS3lGdWtFVjdva2I0TVVSUThqN0hWUmQzYnkzblRfVENtZVVjMjVZc2UwQnBRcndEUWtEX1hoTVlXcy11SGpJSFo0TGpyWnVCcVh2UnFrSERjV3V4dzdVVGZIbnoxUFVGZjhTbVBla084aE5kNk1NVW9pQUctUWY2cDc3U1NmM1pIR0w?oc=5",
+      "title": "VIX 跌 12.66% 避停擺在望",
+      "market": "美股盤中走揚，標普 500 漲 0.89%、那斯達克漲 1.47%、道瓊漲 0.32%、費半漲 4.57%（皆交易中）；資金面上，美國 10 年期公債殖利率降至 4.89%，美元指數跌 0.12% 至 105.54，西德州原油期貨重挫 5.71% 至 77.23 美元，黃金期貨小漲 0.07% 至 3748.30 美元，VIX 恐慌指數降至 22.91，避險情緒明顯降溫。",
+      "news": "據路透報導，美國參議院準備通過支出法案，以避免聯邦政府關門。",
+      "tone": "偏多",
+      "watch": "若參議院順利通過支出法案、政府關門疑慮消退，避險情緒可望持續降溫；若表決生變，VIX 與美債殖利率可能再度波動。",
+      "narration": {
+        "intro": "台灣時間 3 點，市場快報。",
+        "market": "資金面上，美國 10 年期公債殖利率降到 4.89%，美元指數跌到 105.54，西德州原油期貨重挫 5.71%，避險氣氛降溫；美股盤中走揚，那斯達克漲 1.47%，費半漲 4.57%。",
+        "news": "根據路透報導，美國參議院即將通過支出法案，避免聯邦政府關門，華府停擺風險可望暫時解除。",
+        "watch": "接下來看參議院表決結果，若順利過關，避險情緒可望續降；若生變，美債與波動率恐再起伏。以上內容僅供參考，不構成投資建議。"
+      },
+      "theme": "資金動向",
+      "video": "videos/2026-12-12-0300.mp4",
+      "videoSeconds": 50.9,
+      "youtube": {
+        "id": "5miwYW6qYeo",
+        "url": "https://youtube.com/shorts/5miwYW6qYeo",
+        "privacy": "private",
+        "publishAt": "2026-12-11T19:00:00Z",
+        "uploadedAt": "2026-12-11T18:48:59+00:00"
+      }
+    },
     {
       "slot": "2026-12-12T02:00:00+08:00",
       "published": "2026-12-11T16:23:03Z",
@@ -1245,26 +1273,6 @@
       },
       "video": "videos/2026-12-10-0400.mp4",
       "videoSeconds": 42.8
-    },
-    {
-      "slot": "2026-12-10T03:00:00+08:00",
-      "published": "2026-12-09T17:44:21Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=f6964ca049970bab322203986e7e934c1be2f725d6ce17d745dd7aab793fb275",
-      "title": "聯準會決策前美股小跌 費半逆勢漲",
-      "market": "美股盤中，標普 500 指數跌 0.14% 報 7246.95 點、那斯達克綜合指數跌 0.05% 報 24014.32 點、道瓊工業指數跌 0.12% 報 50677.09 點，費城半導體指數則漲 2.02% 報 9114.14 點。歐股今日已收盤，德國 DAX 漲 0.84%；交易中的那斯達克 100 期貨漲 0.16%、標普 500 期貨跌 0.23%。",
-      "news": "據 Yahoo 報導，美股主要指數在聯準會政策宣布前走低，市場同時等待輝達公布季度申報文件。",
-      "tone": "中性",
-      "watch": "市場接下來關注聯準會利率決策與後續談話，若政策訊號偏鷹，科技股波動可能加大。",
-      "narration": {
-        "intro": "台灣時間 3 點，美股快報。",
-        "market": "盤中標普 500 跌 0.14%，報 7246.95 點，那斯達克跌 0.05%，道瓊跌 0.12%；費城半導體指數漲 2.02%，報 9114.14 點。期貨方面，那斯達克 100 期貨漲 0.16%。",
-        "news": "根據 Yahoo 報導，市場正等待聯準會公布利率決策，輝達的季度申報文件也即將出爐。",
-        "watch": "接下來看聯準會利率決策與後續談話，若訊號偏鷹，科技股波動可能加大。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-10-0300.mp4",
-      "videoSeconds": 43.9
     }
   ]
 }
