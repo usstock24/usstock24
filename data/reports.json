@@ -1,6 +1,34 @@
 {
-  "updatedAt": "2026-12-12T04:53:19+08:00",
+  "updatedAt": "2026-12-12T05:47:17+08:00",
   "reports": [
+    {
+      "slot": "2026-12-12T06:00:00+08:00",
+      "published": "2026-12-11T19:12:22Z",
+      "approx": false,
+      "source": "Yahoo",
+      "url": "https://finnhub.io/api/news?id=5c1d4b348dd8cfc9e26284616e7b8e8ac2d6e0ce2f5214c1ad3f35b69954ed75",
+      "title": "油價崩 6.10% 科技股逆勢反彈",
+      "market": "美股已收盤，那斯達克漲 1.09%、標普 500 漲 0.28%、道瓊跌 0.31%，盤後 SPY 漲 0.23%；目前交易中的西德州原油期貨跌 6.10% 至 76.91 美元，那斯達克 100 期貨漲 1.27%、標普 500 期貨漲 0.43%。",
+      "news": "據 Yahoo 報導，原油價格重挫之際，科技股帶動美股指數反彈；個股方面，埃克森美孚當日跌 5.26%。",
+      "tone": "偏多",
+      "watch": "油價若持續下跌，能源股壓力恐延續；美光財報即將登場，將考驗科技股反彈能否延續。",
+      "narration": {
+        "intro": "台灣時間 6 點，市場快報。",
+        "market": "目前交易中的西德州原油期貨報 76.91 美元，前收是 81.91 美元，一天少了 5 美元。同時那斯達克 100 期貨漲 1.27%，標普 500 期貨漲 0.43%，科技股期貨表現較強。",
+        "news": "根據 Yahoo 報導，原油重挫之際，科技股帶動美股指數反彈，與油價走勢明顯分歧。",
+        "watch": "接下來留意油價能否止跌，若持續走低，能源股壓力恐延續；美光財報將登場，是科技股反彈能否延續的關鍵。以上內容僅供參考，不構成投資建議。"
+      },
+      "theme": "數字看盤",
+      "video": "videos/2026-12-12-0600.mp4",
+      "videoSeconds": 50.1,
+      "youtube": {
+        "id": "4hUUG5kXJwc",
+        "url": "https://youtube.com/shorts/4hUUG5kXJwc",
+        "privacy": "private",
+        "publishAt": "2026-12-11T22:00:00Z",
+        "uploadedAt": "2026-12-11T21:49:43+00:00"
+      }
+    },
     {
       "slot": "2026-12-12T05:00:00+08:00",
       "published": "2026-12-11T19:40:37Z",
@@ -1269,26 +1297,6 @@
         "publishAt": "2026-12-09T23:00:00Z",
         "uploadedAt": "2026-12-09T22:40:05+00:00"
       }
-    },
-    {
-      "slot": "2026-12-10T06:00:00+08:00",
-      "published": "2026-12-09T20:24:27Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNWGhoMGtNOUp3SEFzV2w2V0lsQUlKUUNxQzhxR1h6SVBILWZzOHROdVJmZXdScVJ6bnlEd2hxYmNiTjZwMTNyVlZ6MnZXelV6TUJGM0NQSDFXdFA1U1JUb1E2cWl1ZnZiME5xZ1FMS2hFdnRScEZ0NE1BRWpCWXlqUkVLM1l5MFZWMEozNzlJVUJTNkk0a1ltNGJLdTh0d2ZSZzFmMjFNU0Y4ZXhqY0NEMlBRcV9tTms2NjFTZFIxVjFmYV9i?oc=5",
-      "title": "美眾院投票避免政府關門",
-      "market": "美股已收盤，標普 500 指數收 7258.07，漲 0.01%；那斯達克綜合指數收 24063.38，漲 0.16%；道瓊工業指數收 50735.17，跌 0.01%；費城半導體指數漲 3.29%。盤後 SPY 報 724.94 美元，漲 0.03%；美股期貨交易中，那斯達克 100 期貨漲 0.54%，標普 500 期貨漲 0.01%，道瓊期貨跌 0.06%。",
-      "news": "據路透報導，美國眾議院投票通過避免政府關門，但參議院在策略上仍難以取得一致。",
-      "tone": "中性",
-      "watch": "市場將關注參議院能否整合立場，若遲遲無法達成共識，政府關門疑慮可能升溫。",
-      "narration": {
-        "intro": "台灣時間 6 點，美股快報。",
-        "market": "美股期貨交易中，標普 500 期貨報 7262.25，漲 0.01%；那斯達克 100 期貨報 26858.00，漲 0.54%；道瓊期貨報 50747.00，跌 0.06%。",
-        "news": "根據路透報導，眾議院已經表態，但參議院在應對策略上仍難以達成共識，政府能否避免關門還要看參院。",
-        "watch": "接下來關注參議院能否整合立場，若遲遲無法通過，政府關門疑慮可能升溫。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-10-0600.mp4",
-      "videoSeconds": 44.0
     }
   ]
 }
