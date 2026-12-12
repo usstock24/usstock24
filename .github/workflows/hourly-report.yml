@@ -131,6 +131,7 @@ jobs:
           mkdir _site
           cp -r index.html privacy.html terms.html google*.html css js data videos _site/
           touch _site/.nojekyll
+          python scripts/build_sitemap.py _site
       - uses: actions/upload-pages-artifact@v3
         if: ${{ !cancelled() }}
         with:
