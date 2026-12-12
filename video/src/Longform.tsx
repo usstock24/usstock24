@@ -123,11 +123,14 @@ const PointsScene: React.FC<{section: Section; label: string}> = ({section, labe
   return (
     <>
       <Heading label={label} />
-      <div style={{...sub, fontSize: 76, fontWeight: 800, lineHeight: 1.25, marginBottom: 48}}>{section.heading}</div>
+      {/* 看點段的標題已放在最上面，不重複顯示 */}
+      {section.heading !== label && (
+        <div style={{...sub, fontSize: 76, fontWeight: 800, lineHeight: 1.25, marginBottom: 48}}>{section.heading}</div>
+      )}
       {section.points.map((point, i) => {
         const style = useEnter(14 + i * 8);
         return (
-          <div key={i} style={{...style, display: 'flex', gap: 26, fontSize: 48, fontWeight: 700, lineHeight: 1.45, marginBottom: 26}}>
+          <div key={i} style={{...style, display: 'flex', gap: 26, fontSize: section.heading === label ? 58 : 48, fontWeight: 700, lineHeight: 1.45, marginBottom: section.heading === label ? 44 : 26}}>
             <span style={{color: C.blue}}>●</span><span>{point}</span>
           </div>
         );
@@ -170,7 +173,7 @@ const SceneBody: React.FC<{scene: Scene; props: LongformProps}> = ({scene, props
   if (scene.key === 'closing') return <SummaryScene text={props.closing ?? ''} />;
   if (scene.key === 'indices') return <IndicesScene props={props} />;
   if (scene.key === 'stocks') return <StocksScene props={props} />;
-  if (scene.key === 'taiwan') return <PointsScene section={props.taiwan} label="台股觀察" />;
+  if (scene.key === 'taiwan') return <PointsScene section={props.taiwan} label={props.taiwan.heading} />;
   const index = Number(scene.key.replace('news', ''));
   return <PointsScene section={props.news[index]} label={`重點新聞 ${index + 1}／${props.news.length}`} />;
 };
