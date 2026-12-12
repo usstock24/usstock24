@@ -88,7 +88,7 @@ def promo_line(slot: datetime) -> str:
     """07:00 那支在前一晚美股有開盤時，結尾導流到 07:30 的長影片「美股收盤總整理」。"""
     if key_series(slot) == "週末重點與台股開盤前重點":
         return "完整分析請看七點半的美股本週展望。"
-    if key_series(slot) != "美股收盤與台股開盤前重點":
+    if key_series(slot) not in ("美股收盤與台股開盤前重點", "美股收盤重點"):
         return ""
     try:
         import exchange_calendars

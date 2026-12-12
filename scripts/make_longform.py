@@ -136,9 +136,24 @@ FIELDS = {
 }
 
 
-def system_prompt(kind: str) -> str:
+TAIWAN_CLOSED_NOTE = """
+
+今天台股休市（週六或台灣假日），以下規定優先於上面的欄位說明：
+- title、intro、closing 都不要提台股、台股開盤或「今天台股看什麼」這類觀盤重點。
+- taiwan 段改成「週末觀察」：heading 用「週末觀察重點」，source 用「綜合整理」，說明這次美股收盤之後、下一個交易日之前值得留意的消息與事件（只用資料中出現的，資料沒有明確日期就不要說日期）；可以提到台積電 ADR 等與台灣相關的變化，但不要說「今天台股」。"""
+
+
+def taiwan_open(now: datetime) -> bool:
+    try:
+        return bool(g.calendar("XTAI").is_session(now.astimezone(TAIPEI).date().isoformat()))
+    except Exception:  # noqa: BLE001 - 日曆不能用時，只用星期判斷
+        return now.astimezone(TAIPEI).weekday() < 5
+
+
+def system_prompt(kind: str, tw_open: bool = True) -> str:
+    note = TAIWAN_CLOSED_NOTE if kind == "daily" and not tw_open else ""
     return (f"你是台灣財經 YouTube 頻道「美股觀測站 24H」的主編，負責早上 7:30 的橫式長影片「{KINDS[kind]}」。\n"
-            f"這是一支 5 到 8 分鐘的影片，觀眾是台灣的上班族投資人，{AUDIENCE[kind]}。\n\n" + RULES + FIELDS[kind])
+            f"這是一支 5 到 8 分鐘的影片，觀眾是台灣的上班族投資人，{AUDIENCE[kind]}。\n\n" + RULES + FIELDS[kind] + note)
 
 
 def kind_for(now: datetime) -> str:
@@ -247,7 +262,7 @@ def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
     return "\n".join(lines), data
 
 
-def ask(prompt: str, feedback: str | None, kind: str = "daily") -> dict:
+def ask(prompt: str, feedback: str | None, kind: str = "daily", tw_open: bool = True) -> dict:
     import anthropic
 
     content = prompt if not feedback else f"{prompt}\n\n## 上一版未通過檢查，請修正\n{feedback}"
@@ -255,7 +270,7 @@ def ask(prompt: str, feedback: str | None, kind: str = "daily") -> dict:
     with anthropic.Anthropic().beta.messages.stream(
         model=g.MODEL,
         max_tokens=24000,
-        system=system_prompt(kind),
+        system=system_prompt(kind, tw_open),
         messages=[{"role": "user", "content": content}],
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
         betas=["server-side-fallback-2026-07-01"],
@@ -307,7 +322,7 @@ def build_script(now: datetime, kind: str = "daily") -> tuple[dict, dict]:
     source, data = collect(now, kind)
     feedback = None
     for attempt in range(3):
-        script = ask(source, feedback, kind)
+        script = ask(source, feedback, kind, taiwan_open(now))
         problems = validate(script, source)
         if not problems:
             return script, data
