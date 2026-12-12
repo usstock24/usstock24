@@ -1,6 +1,6 @@
 """每天三個重點時段（加長版短影音，彙整前幾個小時的重點，並通知 YouTube 訂閱者）。
 
-▸ 07:00 美股收盤與台股開盤前重點（台灣時間固定）
+▸ 07:00 美股收盤與台股開盤前重點（台灣時間固定；週一改為「週末重點與台股開盤前重點」）
 ▸ 14:00 台股收盤與美股期貨（台灣時間固定）
 ▸ 美股開盤前重點：紐約當地 09:00，台灣時間夏令 21:00、冬令 22:00（自動依美國夏令時間調整）
 """
@@ -16,7 +16,8 @@ NEW_YORK = ZoneInfo("America/New_York")
 def key_series(slot: datetime) -> str | None:
     """這個整點是重點時段就回傳系列名稱，否則回傳 None。"""
     if slot.astimezone(TAIPEI).hour == 7:
-        return "美股收盤與台股開盤前重點"
+        # 週一早上前一晚沒有美股，改成整理週末消息
+        return "週末重點與台股開盤前重點" if slot.astimezone(TAIPEI).weekday() == 0 else "美股收盤與台股開盤前重點"
     if slot.astimezone(TAIPEI).hour == 14:
         return "台股收盤與美股期貨"
     if slot.astimezone(NEW_YORK).hour == 9:

@@ -178,14 +178,15 @@ LONG_TAGS = ["美股", "美股收盤", "美股盤後", "美股懶人包", "台�
 
 
 def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day: datetime, publish: datetime, creds,
-                    notify: bool = True) -> str:
+                    notify: bool = True, series: str = "美股收盤總整理") -> str:
     """每日橫式長影片：預約 publish 公開、附章節與縮圖、通知訂閱者。"""
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
 
     lines = [script["intro"], "", "📌 本集章節"]
     lines += [f"{t // 60}:{t % 60:02d} {name}" for t, name in chapters]
-    lines += ["", "📊 每天早上 7:30 更新美股收盤總整理；每個整點另有 1 分鐘以內的 Shorts 快報。"]
+    lines += ["", "📊 每天早上 7:30 更新：週二到週六「美股收盤總整理」、週日「美股一週回顧」、週一「美股本週展望」；"
+              "每個整點另有 1 分鐘以內的 Shorts 快報。"]
     if SITE_URL:
         lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
     lines += ["", "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。旁白為合成語音，行情資料可能延遲。",
@@ -196,7 +197,7 @@ def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day:
                   "publishAt": publish.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     body = {
         "snippet": {
-            "title": f"{script['title']}｜美股收盤總整理 {day:%m/%d}"[:100],
+            "title": f"{script['title']}｜{series} {day:%m/%d}"[:100],
             "description": "\n".join(lines)[:4900],
             "tags": LONG_TAGS,
             "categoryId": CATEGORY_NEWS,

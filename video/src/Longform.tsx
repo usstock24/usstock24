@@ -23,6 +23,8 @@ export type LongformProps = {
   dateLabel: string;
   title: string;
   marketLabel: string;
+  series?: string; // 美股收盤總整理／美股一週回顧／美股本週展望
+  moversLabel?: string;
   indices: IndexSeries[];
   movers: Mover[];
   news: Section[];
@@ -97,7 +99,7 @@ const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
   const max = Math.max(...props.movers.map((m) => Math.abs(m.change)), 1);
   return (
     <>
-      <Heading label="大型股漲跌" sub="當日漲跌幅最大" />
+      <Heading label="大型股漲跌" sub={props.moversLabel ?? '當日漲跌幅最大'} />
       {props.movers.map((m, i) => {
         const style = useEnter(8 + i * 4);
         return (
@@ -140,13 +142,13 @@ const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props,
   return (
     <div style={{display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%'}}>
       <div style={{...a, fontSize: 40, color: C.blue, fontWeight: 800, letterSpacing: 6}}>
-        {closing ? '感謝收看' : '美股收盤總整理'}
+        {closing ? '感謝收看' : (props.series ?? '美股收盤總整理')}
       </div>
       <div style={{...b, fontSize: closing ? 96 : 104, fontWeight: 900, lineHeight: 1.2, margin: '28px 0', maxWidth: 1600}}>
         {closing ? '免費提供即時資訊，按讚加訂閱支持一下！' : props.title}
       </div>
       <div style={{...c, fontSize: 40, color: C.muted}}>
-        {closing ? '每個整點都有最新快報 · 美股觀測站 24H' : `${props.dateLabel} · 台灣時間早上 7 點`}
+        {closing ? '每個整點都有最新快報 · 美股觀測站 24H' : `${props.dateLabel} · 台灣時間早上 7:30`}
       </div>
     </div>
   );
@@ -249,7 +251,7 @@ export const LongThumb: React.FC<LongformProps> = (props) => (
     color: C.ink, fontFamily: FONT, padding: '56px 64px', display: 'flex', flexDirection: 'column'}}>
     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 34, fontWeight: 800}}>
       <span><span style={{color: C.blue}}>↗</span> 美股觀測站 <span style={{color: C.blue}}>24H</span></span>
-      <span style={{background: C.blue, color: '#06101f', padding: '8px 22px', borderRadius: 12}}>美股收盤總整理</span>
+      <span style={{background: C.blue, color: '#06101f', padding: '8px 22px', borderRadius: 12}}>{props.series ?? '美股收盤總整理'}</span>
     </div>
     <div style={{fontSize: 36, color: C.muted, marginTop: 34}}>{props.dateLabel}</div>
     <div style={{fontSize: 84, fontWeight: 900, lineHeight: 1.18, marginTop: 14, flex: 1, textWrap: 'balance', wordBreak: 'keep-all', overflowWrap: 'anywhere'}}>{props.title}</div>

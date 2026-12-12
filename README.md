@@ -115,14 +115,22 @@ python3 scripts/make_video.py
 - 畫面樣式在 `video/src/Report.tsx`（Remotion）。第一次使用先在 `video/` 執行 `npm install`；`npm run studio` 可開預覽介面調整版面。
 - 需要 macOS、node 與 ffmpeg（`brew install node ffmpeg`）。
 
-## 每日長影片：美股收盤總整理（`scripts/make_longform.py`）
+## 每日長影片（`scripts/make_longform.py`）
 
-橫式 1920×1080、約 5～7 分鐘。台灣時間 6 點那次整點排程（:45，備援 :53、:58）順便製作，前一晚美股有開盤、今天還沒做過才做（週二到週六；美股假日隔天不做）。
+橫式 1920×1080、約 5～7 分鐘。台灣時間 6 點那次整點排程（:45，備援 :53、:58）順便製作，今天還沒做過才做，預約 07:30 公開：
+
+| 星期 | 系列 | 內容 |
+| --- | --- | --- |
+| 二～六 | 美股收盤總整理 | 前一晚美股收盤（前一晚美股休市就不做） |
+| 日 | 美股一週回顧 | 四大指數本週漲跌與每日起伏、近 7 日漲跌最大個股、本週大事、下週台股看什麼；資料來自 `data/archive.json`（重點時段快報保留 10 天）與本週每天的收盤總整理 |
+| 一 | 美股本週展望 | 上週收盤、週末消息與相關個股、本週台股看什麼；新聞範圍 60 小時 |
+
+試做指定類型：`python scripts/make_longform.py --kind weekly --now 2026-12-13T06:45:00+08:00`。
 
 - 內容：開場 → 四大指數（近 2 個月走勢）→ 大型股漲跌 → 3～5 則重點新聞 → 今天台股看什麼 → 總結、免責聲明與訂閱口播。
 - 資料：data/market.json、前 12 小時的整點快報、最近 12 小時的新聞與全球行情；數字都要能在資料裡找到，否則請 Claude 重寫（最多 3 次）。
 - 上傳 YouTube：預約 07:30 公開、通知訂閱者、附章節與自動產生的縮圖（Remotion 的 LongThumb）。
-- 網站：紀錄寫進 `data/longform.json`，網站「美股收盤總整理」區塊顯示已公開的最新一支，按下播放才載入 YouTube。
+- 網站：紀錄寫進 `data/longform.json`（含 `series`），網站「每日長影片」區塊顯示已公開的最新一支，按下播放才載入 YouTube。
 - 試做（不上傳）：Actions 的「試做長影片（不上傳）」。
 
 ## 指數卡片與個股表（`scripts/update_market.py`）
@@ -135,7 +143,7 @@ python3 scripts/update_market.py
 
 ## 上傳 YouTube Shorts（`scripts/upload_youtube.py`）
 
-自動上傳的整點由 GitHub Variables 的 `YOUTUBE_UPLOAD_HOURS` 決定（沒設定＝重點時段；`all`＝每個整點；也可寫 `7,9,14`），美股休市日 09:00 那則一律上傳。快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。只有重點時段會通知訂閱者。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
+自動上傳的整點由 GitHub Variables 的 `YOUTUBE_UPLOAD_HOURS` 決定（沒設定＝重點時段；`all`＝每個整點；也可寫 `7,9,14`），平日全市場休市時 09:00 那則一律上傳。快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。只有重點時段會通知訂閱者。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
 
 - 第一次：在 Google Cloud 建立 OAuth 用戶端（桌面應用程式），下載成 `.secrets/youtube-client.json`，再執行 `python3 scripts/upload_youtube.py --auth` 登入授權。`.secrets/` 已列在 `.gitignore`。
 - 尚未授權時排程會略過上傳，不影響快報與影片。
@@ -165,9 +173,10 @@ cd us-market-watch && python3 -m http.server 8765
 **準時觸發（Cloudflare Worker）**：GitHub 的定時排程在忙碌時可能延遲或整段沒觸發，所以另外用 Cloudflare Workers 的 Cron Triggers，每小時 45、53 分呼叫 GitHub API 啟動「整點快報」。程式在 `cloudflare/trigger-worker.js`，Worker 需要 `GITHUB_TOKEN`（Secret，只開放本存放庫 Actions 讀寫的細粒度金鑰）。GitHub 自己的排程照常保留當備援；同一整點已做好會自動略過。金鑰到期前要重新產生並更新到 Cloudflare。
 
 **休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷各交易所的開盤日與時段）：
-- 美股有開盤的日子（以紐約日期計，約台灣時間當天 13:00 到隔天 13:00）照常每小時產生快報。
-- 美股休市日（週末、美國假日）只在台股、日韓、港陸、英德股市交易時段（含收盤後第一個整點）每小時產生。
-- 其他時段不產生，但每天台灣時間 09:00 固定一則（新聞範圍放寬到 24 小時）。
+- 美股有開盤的日子（以紐約日期計）從台灣時間當天 13:00 到隔天 07:00 每小時產生快報；隔天 08:00～12:00 美股已收盤，只有其他市場在交易才產生（所以週六 08:00 起停止）。
+- 美股休市時段只在台股、日韓、港陸、英德股市交易時段（含收盤後第一個整點）每小時產生。
+- 週日整天不產生；週一 07:00 固定一則「週末重點與台股開盤前重點」（新聞範圍 60 小時），之後照常。
+- 週一到週五遇到所有市場都休市，台灣時間 09:00 固定一則（新聞範圍放寬到 24 小時）。
 - 日曆套件出問題時一律照常產生，不讓快報中斷。
 
 `.github/workflows/hourly-report.yml` 每小時 45 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每個整點，預約整點公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。

@@ -296,6 +296,9 @@ US_CALENDAR = "XNYS"
 OTHER_CALENDARS = ["XTAI", "XTKS", "XKRX", "XHKG", "XSHG", "XLON", "XETR"]  # 台、日、韓、港、陸、英、德
 DAILY_HOUR = 9               # 美股休市日固定在台灣時間這個整點發一則
 DAILY_NEWS_WINDOW_HOURS = 24  # 休市日那一則的新聞範圍放寬，避免週末找不到新聞
+WEEKEND_NEWS_WINDOW_HOURS = 60  # 週一 07:00「週末重點」涵蓋整個週末
+ARCHIVE_FILE = ROOT / "data" / "archive.json"  # 重點時段快報多留幾天，給週日的一週回顧長影片用
+KEEP_ARCHIVE_DAYS = 10
 _calendars: dict = {}
 
 
@@ -335,16 +338,22 @@ def other_markets_open(slot: datetime) -> list[str]:
 def slot_plan(slot: datetime) -> str | None:
     """這個整點要不要做快報。回傳 "hourly"、"daily" 或 None（略過）。
 
-    美股有開盤的日子照常每小時更新；美股休市日只在台股、亞股或歐股交易時段每小時更新，
-    另外每天台灣時間 DAILY_HOUR 點固定一則。日曆套件出問題時一律照常產生，不讓快報中斷。
+    美股交易日（以紐約日期判斷）從台灣時間下午到隔天 07:00 每小時更新；隔天 08:00～12:00 美股已收盤，
+    只有台股、亞股或歐股在交易時才更新（所以週六 08:00 起停止）。週一 07:00 固定一則「週末重點」。
+    週一到週五遇到全部市場休市，台灣時間 DAILY_HOUR 點固定一則；週末不發。
+    日曆套件出問題時一律照常產生，不讓快報中斷。
     """
+    local = slot.astimezone(TAIPEI)
+    if local.weekday() == 0 and local.hour == 7:
+        return "hourly"
     try:
-        if us_trading_day(slot) or other_markets_open(slot):
+        us_hours = us_trading_day(slot) and not 8 <= local.hour <= 12
+        if us_hours or other_markets_open(slot):
             return "hourly"
     except Exception as error:  # noqa: BLE001 - 日曆失效時寧可多做，不要漏做
         print(f"警告：交易日曆讀取失敗（{error}），照常產生快報。", file=sys.stderr)
         return "hourly"
-    return "daily" if slot.astimezone(TAIPEI).hour == DAILY_HOUR else None
+    return "daily" if local.hour == DAILY_HOUR and local.weekday() < 5 else None
 
 
 # 一般整點輪流用不同單元，避免每小時都是同一套「盤勢→新聞→觀察」。重點時段（slots.key_series）不套用。
@@ -822,8 +831,26 @@ def save_report(report: dict, now: datetime, dry_run: bool, make_video: bool = T
         return
     write_reports({"updatedAt": now.astimezone(TAIPEI).replace(microsecond=0).isoformat(), "reports": reports})
     print(f"已寫入 {REPORTS_FILE.relative_to(ROOT)}，共 {len(reports)} 則。")
+    archive_report(report)
     if make_video:
         render_video(report["slot"])
+
+
+def archive_report(report: dict) -> None:
+    """重點時段的快報另存到 data/archive.json，保留 KEEP_ARCHIVE_DAYS 天（reports.json 只留兩天）。"""
+    slot = datetime.fromisoformat(report["slot"])
+    if not key_series(slot):
+        return
+    try:
+        items = json.loads(ARCHIVE_FILE.read_text(encoding="utf-8"))["reports"] if ARCHIVE_FILE.exists() else []
+    except Exception:  # noqa: BLE001
+        items = []
+    keep = {k: report[k] for k in ("slot", "title", "market", "news", "source", "watch") if k in report}
+    keep["series"] = key_series(slot)
+    cutoff = (slot - timedelta(days=KEEP_ARCHIVE_DAYS)).isoformat()
+    items = sorted([keep, *[i for i in items if i["slot"] != keep["slot"] and i["slot"] >= cutoff]],
+                   key=lambda i: i["slot"], reverse=True)
+    ARCHIVE_FILE.write_text(json.dumps({"reports": items}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def update_market() -> None:
@@ -924,6 +951,8 @@ def main() -> int:
     os.environ["REPORT_PLAN"] = plan  # 傳給上傳程式：休市日每天固定的那一則一律上傳 YouTube
     long_form = is_long_form(slot)
     window = DAILY_NEWS_WINDOW_HOURS if plan == "daily" else (LONG_NEWS_WINDOW_HOURS if long_form else NEWS_WINDOW_HOURS)
+    if slot.astimezone(TAIPEI).weekday() == 0 and slot.astimezone(TAIPEI).hour == 7:
+        window = WEEKEND_NEWS_WINDOW_HOURS
     candidates = pick_candidates(news, cutoff, used_urls, window)
     if not candidates:
         print(f"NOTHING_TO_DO：{slot_iso} 前 {window} 小時沒有新的新聞，這個整點不產生快報。")
