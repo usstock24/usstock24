@@ -297,7 +297,7 @@ OTHER_CALENDARS = ["XTAI", "XTKS", "XKRX", "XHKG", "XSHG", "XLON", "XETR"]  # �
 DAILY_HOUR = 9               # 美股休市日固定在台灣時間這個整點發一則
 DAILY_NEWS_WINDOW_HOURS = 24  # 休市日那一則的新聞範圍放寬，避免週末找不到新聞
 WEEKEND_NEWS_WINDOW_HOURS = 60  # 週一 07:00「週末重點」涵蓋整個週末
-ARCHIVE_FILE = ROOT / "data" / "archive.json"  # 重點時段快報多留幾天，給週日的一週回顧長影片用
+ARCHIVE_FILE = ROOT / "data" / "archive.json"  # 重點時段快報多留幾天，給週一的一週回顧長影片用
 KEEP_ARCHIVE_DAYS = 10
 _calendars: dict = {}
 

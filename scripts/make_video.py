@@ -87,7 +87,7 @@ def narration_for(report: dict, slot: datetime) -> dict:
 def promo_line(slot: datetime) -> str:
     """07:00 那支在前一晚美股有開盤時，結尾導流到 07:30 的長影片「美股收盤總整理」。"""
     if key_series(slot) == "週末重點與台股開盤前重點":
-        return "完整分析請看七點半的美股本週展望。"
+        return "完整分析請看七點半的美股一週回顧。"
     if key_series(slot) not in ("美股收盤與台股開盤前重點", "美股收盤重點"):
         return ""
     try:
@@ -212,6 +212,9 @@ def zh_number(text: str) -> str:
 def spoken_text(text: str) -> str:
     """讓語音念得順：去掉括號裡的英文代號、百分比與數字改成中文讀法。只用在語音，畫面字幕不變。"""
     text = text.replace("USStock24", "US Stock 24")  # 頻道名稱拆開念
+    # 上調、下調、調升、調降的「調」念ㄊㄧㄠˊ，語音常念成ㄉㄧㄠˋ，換成同音的「條」；強調、單調、調查不受影響。
+    text = re.sub(r"(?<=[上下])調(?![查度派動])", "條", text)
+    text = re.sub(r"(?<![強單低高步])調(?=[升降漲高低])", "條", text)
     text = re.sub(r"（[A-Za-z0-9 .,&+\-]+）|\([A-Za-z0-9 .,&+\-]+\)", "", text)
     text = re.sub(r"[+\-−]?(\d[\d,]*(?:\.\d+)?)\s*%", lambda m: "百分之" + zh_number(m.group(1)), text)
     text = re.sub(r"\d[\d,]*(?:\.\d+)?", lambda m: zh_number(m.group(0)), text)
@@ -221,6 +224,11 @@ def spoken_text(text: str) -> str:
 
 def eleven_full(parts: list[str], out: Path) -> list[tuple[float, float]]:
     """整段旁白一次念完（語氣連貫），回傳每段的 (開始秒, 結束秒)。"""
+    return eleven_timed(parts, out)[0]
+
+
+def eleven_timed(parts: list[str], out: Path) -> tuple[list[tuple[float, float]], list[list[float] | None]]:
+    """同 eleven_full，另外回傳每段「語音文字」每個字開始念的秒數（給字幕對時；對不上時為 None）。"""
     import base64
 
     texts = [spoken_text(part) for part in parts]
@@ -245,11 +253,12 @@ def eleven_full(parts: list[str], out: Path) -> list[tuple[float, float]]:
                         "-c:a", "libmp3lame", "-q:a", "2", str(out)], check=True)
         starts = [t / tempo for t in starts]
         ends = [t / tempo for t in ends]
-    spans, offset = [], 0
+    spans, times, offset = [], [], 0
     for text in texts:
         first, last = offset, offset + len(text) - 1
         if last < len(starts):
             spans.append((starts[first], ends[last]))
+            times.append(starts[first:last + 1])
         offset += len(text)
     if len(spans) != len(texts):  # 對不上就依字數比例估算
         total = ends[-1] if ends else 0
@@ -258,7 +267,8 @@ def eleven_full(parts: list[str], out: Path) -> list[tuple[float, float]]:
         for text in texts:
             spans.append((at, at + total * len(text) / size))
             at = spans[-1][1]
-    return spans
+        times = [None] * len(texts)
+    return spans, times
 
 
 def list_voices() -> None:
@@ -323,9 +333,23 @@ def safe_cut(line: str, limit: int) -> int:
     return limit
 
 
-def caption_timing(text: str, speech_frames: int, total_frames: int) -> list[dict]:
-    """依字數比例分配每行字幕的時間。"""
+def caption_timing(text: str, speech_frames: int, total_frames: int, times: list[float] | None = None) -> list[dict]:
+    """每行字幕的時間。times＝語音每個字開始念的秒數（從這個畫面開始算），有就照實際語音切換；
+    沒有（macOS 語音）才依字數比例估算。"""
     lines = split_captions(text)
+    spoken = len(spoken_text(text))
+    if times and lines and len(times) == spoken:
+        starts, at = [], 0
+        for line in lines:
+            found = text.find(line, at)
+            at = found if found >= 0 else at
+            # 這行之前的文字念出來有幾個字（數字會變長，例如 3.48% → 百分之三點四八）
+            index = min(len(spoken_text(text[:at])), spoken - 1)
+            starts.append(max(0, round(times[index] * FPS)))
+            at += len(line)
+        starts[0] = 0
+        return [{"text": line, "from": start, "to": end}
+                for line, start, end in zip(lines, starts, [*starts[1:], total_frames])]
     weights = [max(len(line), 1) for line in lines]
     total = sum(weights)
     captions, start = [], 0.0
@@ -371,14 +395,15 @@ def main() -> None:
         if eleven:
             try:
                 mp3 = tmp / "narration.mp3"
-                spans = eleven_full([narration[part] for part in PARTS], mp3)
+                spans, times = eleven_timed([narration[part] for part in PARTS], mp3)
                 # 每個畫面從該段開始念的時間點切換；最後一段念完再停頓一下。
                 cuts = [0.0] + [spans[i][0] for i in range(1, len(PARTS))] + [spans[-1][1] + PAUSE_AFTER]
                 for i, part in enumerate(PARTS):
                     frames = round(cuts[i + 1] * FPS) - round(cuts[i] * FPS)
                     speech = round((spans[i][1] - cuts[i]) * FPS)
                     scenes.append({"key": part, "frames": frames,
-                                   "captions": caption_timing(narration[part], speech, frames)})
+                                   "captions": caption_timing(narration[part], speech, frames,
+                                                              times[i] and [t - cuts[i] for t in times[i]])})
                 total_seconds = sum(scene["frames"] for scene in scenes) / FPS
                 subprocess.run([tool("ffmpeg"), "-v", "error", "-y", "-i", str(mp3), "-ar", "48000", "-ac", "1",
                                 "-af", f"apad=whole_dur={total_seconds}", "-t", str(total_seconds), str(audio)], check=True)

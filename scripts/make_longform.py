@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""每日橫式長影片（16:9，約 5～8 分鐘）：週二到週六「美股收盤總整理」、週日「美股一週回顧」、週一「美股本週展望」。
+"""每日橫式長影片（16:9，約 5～8 分鐘）：週二到週六「美股收盤總整理」、週一「美股一週回顧」。
 
 流程：
 1. 收集資料：美股四大指數近 2 個月走勢（data/market.json）、個股當日漲跌、全球行情、
@@ -9,7 +9,7 @@
 4. ElevenLabs 整段念完，依每段時間切畫面，交給 Remotion 的 Longform 版型產生影片。
 
 5. 每日排程（--daily）：台灣時間 6 點那次整點排程順便執行；收盤總整理要前一晚美股有開盤，
-   一週回顧（週日，用 data/archive.json 整週的重點時段快報）與本週展望（週一）每週固定做；今天還沒做過才做，
+   一週回顧（週一，用 data/archive.json 整週的重點時段快報）每週固定做；今天還沒做過才做，
    做好上傳 YouTube（預約 07:30 公開、附章節與縮圖），紀錄寫進 data/longform.json 給網站顯示。
 
 用法：
@@ -74,13 +74,11 @@ OUTPUT_SCHEMA = {
 
 KINDS = {  # 長影片類型 → 系列名稱
     "daily": "美股收盤總整理",     # 週二到週六：前一晚美股收盤
-    "weekly": "美股一週回顧",      # 週日：整週重點
-    "weekahead": "美股本週展望",   # 週一：週末消息與本週焦點
+    "weekly": "美股一週回顧",      # 週一：上週重點、週末消息與本週美股看點
 }
 AUDIENCE = {
     "daily": "早上通勤時收看",
-    "weekly": "週日早上收看，想一次掌握整週美股重點",
-    "weekahead": "週一早上通勤時收看，想知道週末發生什麼、這一週要注意什麼",
+    "weekly": "週一早上通勤時收看，想一次掌握上週美股重點與本週美股看點",
 }
 RULES = """寫作規則：
 - 繁體中文、台灣慣用語，口語、清楚、有節奏，像電視財經主播。
@@ -106,31 +104,19 @@ FIELDS = {
 
 全片旁白（intro、indices、stocks、各段 news.narration、taiwan.narration、closing）合計約 1500 到 2100 字。""",
     "weekly": """各欄位：
-- title：影片標題，22 字以內，點出本週美股最重要的主線，例如「聯準會升息 費半週跌 8% 晶片股承壓」。
-- intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期日，」接著說這是本週的一週回顧，用兩三句預告本週主線。
-- indices（指數，約 150～220 字）：美股四大指數本週漲跌幅（資料已算好，照抄），本週每天的起伏（哪天大跌、哪天反彈，對照「本週每天的重點」），以及和約一個月前相比的方向（只說方向，不要自己算新的百分比）。
-- stocks（個股，約 150～220 字）：從大型股「近 7 日漲跌」挑出漲跌最大、最值得一提的 4 到 6 檔，說明本週漲跌幅；每日重點或新聞有提到原因才講原因。
-- news（本週大事，3 到 5 段，每段約 180～280 字）：本週最重要的 3 到 5 件事，依重要性排列，主要依據「本週每天的重點」，再用新聞補充。每段：
+- title：影片標題，22 字以內，點出上週美股最重要的主線，可帶到本週最大看點，例如「聯準會升息 美股週線收黑 本週看美光財報」。
+- intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期一，」接著說這是美股一週回顧，用兩三句預告上週主線與本週美股看點。
+- indices（指數，約 150～220 字）：美股四大指數上週漲跌幅（資料已算好，照抄），上週每天的起伏（哪天大跌、哪天反彈，對照「上週每天的重點」），以及和約一個月前相比的方向（只說方向，不要自己算新的百分比）。
+- stocks（個股，約 150～220 字）：從大型股「近 7 日漲跌」挑出漲跌最大、最值得一提的 4 到 6 檔，說明漲跌幅；每日重點或新聞有提到原因才講原因。
+- news（3 到 5 段，每段約 180～260 字）：先講上週最重要的 2 到 3 件大事，再講 1 到 2 則週末（上週五收盤後到現在）的新消息。同一件事只講一次：週末消息若是上週大事的後續，就併進同一段。每段：
   - heading：12 字以內的小標
   - source：消息來源（多家報導可寫「綜合整理」）
   - points：畫面上的 2 到 3 條重點，每條 30 字以內
   - narration：交代哪一天發生什麼事、市場當時怎麼反應、對後續的影響
-- taiwan（下週觀察，約 150～220 字）：本週美股的變化對台股的意義（例如台積電 ADR、費城半導體），以及下週值得留意的事件。heading 用「下週台股看什麼」，source 用「綜合整理」，points 2 到 3 條。只用資料中出現的事件與日期，資料沒有明確日期就不要說日期；不得預測漲跌或給操作建議。
-- closing（結尾，約 40～60 字）：一兩句總結本週市場氣氛。影片會自動在最後加上免責聲明與訂閱口播，不必寫。
+- taiwan（這個欄位在本影片用來放「本週美股看點」，約 180～250 字）：本週美股值得留意的事件，例如財報、經濟數據、聯準會官員談話、政策與產業消息，以及市場在看什麼。heading 用「本週美股看什麼」，source 用「綜合整理」，points 2 到 3 條。只用資料中出現的事件與日期，資料沒有明確日期就不要說日期；前面 news 講過的內容不要重述。不得預測漲跌或給操作建議。
+- closing（結尾，約 40～60 字）：一兩句總結上週氣氛與本週關注重點。影片會自動在最後加上免責聲明與訂閱口播，不必寫。
 
-全片旁白（intro、indices、stocks、各段 news.narration、taiwan.narration、closing）合計約 1500 到 2100 字。""",
-    "weekahead": """各欄位：
-- title：影片標題，22 字以內，點出週末最重要的消息或本週最大焦點，例如「週末關稅新消息 本週聚焦輝達財報」。
-- intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期一，」接著用兩三句預告週末重點與本週焦點。
-- indices（上週收盤，約 120～200 字）：美股四大指數上週五收盤與上週整週漲跌幅（資料已算好，照抄），作為本週的起點。簡短帶過，不要重複一週回顧的細節。
-- stocks（個股，約 120～200 字）：週末新聞有提到的大型股，說明有什麼新消息；再補上上週漲跌最大的幾檔（「近 7 日漲跌」）。沒有新消息的個股只講上週漲跌幅。
-- news（週末重點，3 到 5 段，每段約 180～280 字）：上週五收盤後到現在的重要新聞，依重要性排列。每段：
-  - heading：12 字以內的小標
-  - source：消息來源（例如 CNBC、Yahoo、美聯社）
-  - points：畫面上的 2 到 3 條重點，每條 30 字以內
-  - narration：交代發生什麼事、背景，以及本週可能對市場的影響，說出消息來源
-- taiwan（本週觀察，約 150～220 字）：今天台股開盤與本週值得留意的事件與時間點。heading 用「本週台股看什麼」，source 用「綜合整理」，points 2 到 3 條。只用資料中出現的事件與日期，資料沒有明確日期就不要說日期；不得預測漲跌或給操作建議。
-- closing（結尾，約 40～60 字）：一兩句點出本週市場的關注重點。影片會自動在最後加上免責聲明與訂閱口播，不必寫。
+重點是美股：title、intro、最後的看點與 closing 都講美股，不要講台股看點或台股開盤。
 
 全片旁白（intro、indices、stocks、各段 news.narration、taiwan.narration、closing）合計約 1500 到 2100 字。""",
 }
@@ -157,9 +143,8 @@ def system_prompt(kind: str, tw_open: bool = True) -> str:
 
 
 def kind_for(now: datetime) -> str:
-    """台灣時間週日做一週回顧、週一做本週展望，其他天做前一晚的收盤總整理。"""
-    weekday = now.astimezone(TAIPEI).weekday()
-    return {6: "weekly", 0: "weekahead"}.get(weekday, "daily")
+    """台灣時間週一做一週回顧，其他天做前一晚的收盤總整理（週日因前一天美股休市，不會製作）。"""
+    return "weekly" if now.astimezone(TAIPEI).weekday() == 0 else "daily"
 
 
 
@@ -184,7 +169,7 @@ def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
              f"## 美股四大指數（{market['label']}）"]
     series = []
     weekly = kind != "daily"
-    week_word = "本週" if kind == "weekly" else "上週"
+    week_word = "上週"
     for name, history in zip(INDEX_NAMES, market["indexHistory"]):
         closes = [bar[4] for bar in history]
         last, prev = closes[-1], closes[-2]
@@ -224,22 +209,21 @@ def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
     if kind == "weekly":
         archive = json.loads(g.ARCHIVE_FILE.read_text(encoding="utf-8"))["reports"] if g.ARCHIVE_FILE.exists() else []
         since = (slot - timedelta(days=7)).isoformat()
-        lines += ["", "## 本週每天的重點（每天三個重點時段的快報，台灣時間）"]
+        lines += ["", "## 上週每天的重點（每天三個重點時段的快報，台灣時間）"]
         lines += [report_line(r) for r in sorted(archive, key=lambda r: r["slot"]) if since <= r["slot"] < slot.isoformat()]
         days = [v for v in read_longform()["videos"]
                 if v.get("series", KINDS["daily"]) == KINDS["daily"] and v["date"] >= since[:10]]
         if days:
-            lines += ["", "## 本週每天早上的收盤總整理影片"]
+            lines += ["", "## 上週每天早上的收盤總整理影片"]
             lines += [f"{v['date']}｜{v['title']}｜{v['summary']}｜段落：{'、'.join(c[1] for c in v.get('chapters', []))}"
                       for v in sorted(days, key=lambda v: v["date"])]
     else:
-        hours = 12 if kind == "daily" else 60
-        start = slot - timedelta(hours=hours)
+        start = slot - timedelta(hours=12)
         recent = sorted([r for r in reports if start.isoformat() <= r["slot"] < slot.isoformat()], key=lambda r: r["slot"])
-        lines += ["", "## 前一晚到現在每小時的快報" if kind == "daily" else "## 上週五晚上到現在的快報"]
+        lines += ["", "## 前一晚到現在每小時的快報"]
         lines += [report_line(r) for r in recent]
 
-    news_hours = {"daily": 12, "weekly": 48, "weekahead": 60}[kind]
+    news_hours = {"daily": 12, "weekly": 60}[kind]
     try:
         news, _ = g.load_inputs(None, slot)
         candidates = g.pick_candidates(news, now, set(), news_hours)
@@ -249,7 +233,7 @@ def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
     except Exception as error:  # noqa: BLE001
         print(f"警告：新聞讀取失敗（{error}）", file=sys.stderr)
 
-    col = 3 if weekly else 5  # 一週回顧／本週展望用近 7 日漲跌
+    col = 3 if weekly else 5  # 一週回顧用近 7 日漲跌
     movers = sorted(market["stocks"], key=lambda row: abs(row[col]), reverse=True)[:8]
     data = {
         "kind": kind,
@@ -341,15 +325,16 @@ def duration(path: Path) -> float:
     return float(probe.stdout.strip())
 
 
-def speak_parts(texts: list[str], tmp: Path, out: Path) -> list[tuple[float, float]]:
+def speak_parts(texts: list[str], tmp: Path, out: Path) -> tuple[list[tuple[float, float]], list[list[float] | None]]:
     """每段分開念再接起來：整篇一次念時，ElevenLabs 偶爾會漏掉最後幾句（例如結尾的訂閱口播）。
-    每段念完檢查語速，太快代表漏念，重念一次。回傳每段在整條語音中的 (開始秒, 結束秒)。"""
-    files, spans, offset = [], [], 0.0
+    每段念完檢查語速，太快代表漏念，重念一次。
+    回傳每段在整條語音中的 (開始秒, 結束秒)，以及每個字開始念的秒數（字幕對時用）。"""
+    files, spans, times, offset = [], [], [], 0.0
     for i, text in enumerate(texts):
         for attempt in range(3):
             piece = tmp / f"part{i}-{attempt}.mp3"
-            start, end = mv.eleven_full([text], piece)[0]
-            length = duration(piece)
+            timed, chars = mv.eleven_timed([text], piece)
+            start, end = timed[0]
             rate = len(mv.spoken_text(text)) / max(end - start, 0.1)
             if rate <= MAX_RATE:
                 break
@@ -359,29 +344,31 @@ def speak_parts(texts: list[str], tmp: Path, out: Path) -> list[tuple[float, flo
                         "-af", f"apad=pad_dur={GAP}", str(padded)], check=True)
         files.append(padded)
         spans.append((offset + start, offset + end))
-        offset += length + GAP
+        times.append(chars[0] and [offset + t for t in chars[0]])
+        offset += duration(padded)  # 用接起來的檔案實際長度累加，段落越多也不會越差越遠
     listing = tmp / "parts.txt"
     listing.write_text("".join(f"file '{f}'\n" for f in files), encoding="utf-8")
     subprocess.run([mv.tool("ffmpeg"), "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing),
-                    "-c:a", "libmp3lame", "-q:a", "2", str(out)], check=True)
-    return spans
+                    "-c:a", "pcm_s16le", str(out)], check=True)
+    return spans, times
 
 
 def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | None = None) -> tuple[float, list[dict]]:
     parts = narration_parts(script)
     with tempfile.TemporaryDirectory(prefix="longform-") as tmp_name:
         tmp = Path(tmp_name)
-        mp3 = tmp / "narration.mp3"
-        spans = speak_parts([text for _, text in parts], tmp, mp3)
+        joined = tmp / "joined.wav"
+        spans, times = speak_parts([text for _, text in parts], tmp, joined)
         cuts = [0.0] + [spans[i][0] for i in range(1, len(parts))] + [spans[-1][1] + 1.5]
         scenes = []
         for i, (key, text) in enumerate(parts):
             frames = round(cuts[i + 1] * FPS) - round(cuts[i] * FPS)
             speech = round((spans[i][1] - cuts[i]) * FPS)
-            scenes.append({"key": key, "frames": frames, "captions": mv.caption_timing(text, speech, frames)})
+            scenes.append({"key": key, "frames": frames, "captions": mv.caption_timing(
+                text, speech, frames, times[i] and [t - cuts[i] for t in times[i]])})
         seconds = sum(s["frames"] for s in scenes) / FPS
         audio = tmp / "narration.wav"
-        subprocess.run([mv.tool("ffmpeg"), "-v", "error", "-y", "-i", str(mp3), "-ar", "48000", "-ac", "1",
+        subprocess.run([mv.tool("ffmpeg"), "-v", "error", "-y", "-i", str(joined), "-ar", "48000", "-ac", "1",
                         "-af", f"apad=whole_dur={seconds}", "-t", str(seconds), str(audio)], check=True)
         local = now.astimezone(TAIPEI)
         props = {
@@ -399,6 +386,8 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
         }
         props_file = tmp / "props.json"
         props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.with_name(out.stem + "-scenes.json").write_text(json.dumps(scenes, ensure_ascii=False), encoding="utf-8")
         if thumb:
             subprocess.run([mv.tool("npx"), "remotion", "still", "src/index.ts", "LongThumb", str(thumb),
                             f"--props={props_file}", "--log=error"], cwd=ROOT / "video", check=True)
@@ -416,8 +405,8 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
 def chapters(script: dict, scenes: list[dict], kind: str = "daily") -> list[tuple[int, str]]:
     """YouTube 章節：每段開始的秒數與名稱。"""
     names = {"intro": "開場",
-             "indices": {"daily": "美股四大指數", "weekly": "本週四大指數", "weekahead": "上週美股收盤"}[kind],
-             "stocks": {"daily": "大型股漲跌", "weekly": "本週個股漲跌", "weekahead": "個股消息"}[kind],
+             "indices": {"daily": "美股四大指數", "weekly": "上週四大指數"}[kind],
+             "stocks": {"daily": "大型股漲跌", "weekly": "上週個股漲跌"}[kind],
              "taiwan": script["taiwan"].get("heading") or "今天台股看什麼", "closing": "總結"}
     out, frame = [], 0
     for scene in scenes:
@@ -481,7 +470,7 @@ def main() -> None:
     parser.add_argument("--daily", action="store_true", help="排程用：該做才做，做好上傳 YouTube 並更新網站資料")
     parser.add_argument("--force", action="store_true", help="與 --daily 一起用：不看時間與是否做過")
     parser.add_argument("--no-notify", action="store_true", help="上傳時不通知訂閱者（重新製作時用）")
-    parser.add_argument("--kind", choices=list(KINDS), help="指定類型（預設依星期：週日一週回顧、週一本週展望、其他收盤總整理）")
+    parser.add_argument("--kind", choices=list(KINDS), help="指定類型（預設依星期：週一一週回顧、其他收盤總整理）")
     args = parser.parse_args()
     args.out = args.out.resolve()  # Remotion 在 video/ 底下執行，路徑要用絕對路徑
     g.load_env_file()

@@ -185,7 +185,7 @@ def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day:
 
     lines = [script["intro"], "", "📌 本集章節"]
     lines += [f"{t // 60}:{t % 60:02d} {name}" for t, name in chapters]
-    lines += ["", "📊 每天早上 7:30 更新：週二到週六「美股收盤總整理」、週日「美股一週回顧」、週一「美股本週展望」；"
+    lines += ["", "📊 每天早上 7:30 更新：週二到週六「美股收盤總整理」、週一「美股一週回顧」；"
               "每個整點另有 1 分鐘以內的 Shorts 快報。"]
     if SITE_URL:
         lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
