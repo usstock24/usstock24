@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""每日橫式長影片（16:9，約 5～8 分鐘）：週二到週六「美股收盤總整理」、週一「美股一週回顧」。
+"""每日橫式長影片（16:9，約 5～8 分鐘）：週二到週六「美股收盤總整理」、週日「美股一週回顧」。
 
 流程：
 1. 收集資料：美股四大指數近 2 個月走勢（data/market.json）、個股當日漲跌、全球行情、
@@ -9,7 +9,7 @@
 4. ElevenLabs 整段念完，依每段時間切畫面，交給 Remotion 的 Longform 版型產生影片。
 
 5. 每日排程（--daily）：台灣時間 6 點那次整點排程順便執行；收盤總整理要前一晚美股有開盤，
-   一週回顧（週一，用 data/archive.json 整週的重點時段快報）每週固定做；今天還沒做過才做，
+   一週回顧（週日，用 data/archive.json 整週的重點時段快報）每週固定做；今天還沒做過才做，
    做好上傳 YouTube（預約 07:30 公開、附章節與縮圖），紀錄寫進 data/longform.json 給網站顯示。
 
 用法：
@@ -74,11 +74,11 @@ OUTPUT_SCHEMA = {
 
 KINDS = {  # 長影片類型 → 系列名稱
     "daily": "美股收盤總整理",     # 週二到週六：前一晚美股收盤
-    "weekly": "美股一週回顧",      # 週一：上週重點、週末消息與本週美股看點
+    "weekly": "美股一週回顧",      # 週日：上週重點、週末消息與本週美股及台股看點
 }
 AUDIENCE = {
     "daily": "早上通勤時收看",
-    "weekly": "週一早上通勤時收看，想一次掌握上週美股重點與本週美股看點",
+    "weekly": "週日早上收看，想一次掌握剛結束這一週的美股重點，以及接下來一週美股與台股的看點",
 }
 RULES = """寫作規則：
 - 繁體中文、台灣慣用語，口語、清楚、有節奏，像電視財經主播。
@@ -105,7 +105,7 @@ FIELDS = {
 全片旁白（intro、indices、stocks、各段 news.narration、taiwan.narration、closing）合計約 1500 到 2100 字。""",
     "weekly": """各欄位：
 - title：影片標題，22 字以內，點出上週美股最重要的主線，可帶到本週最大看點，例如「聯準會升息 美股週線收黑 本週看美光財報」。
-- intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期一，」接著說這是美股一週回顧，用兩三句預告上週主線與本週美股看點。
+- intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期日，」接著說這是美股一週回顧，用兩三句預告上週主線與本週看點。用詞統一：剛結束的這一週（週一到週五）叫「上週」，明天開始的一週叫「本週」。
 - indices（指數，約 150～220 字）：美股四大指數上週漲跌幅（資料已算好，照抄），上週每天的起伏（哪天大跌、哪天反彈，對照「上週每天的重點」），以及和約一個月前相比的方向（只說方向，不要自己算新的百分比）。
 - stocks（個股，約 150～220 字）：從大型股「近 7 日漲跌」挑出漲跌最大、最值得一提的 4 到 6 檔，說明漲跌幅；每日重點或新聞有提到原因才講原因。
 - news（3 到 5 段，每段約 180～260 字）：先講上週最重要的 2 到 3 件大事，再講 1 到 2 則週末（上週五收盤後到現在）的新消息。同一件事只講一次：週末消息若是上週大事的後續，就併進同一段。每段：
@@ -113,10 +113,10 @@ FIELDS = {
   - source：消息來源（多家報導可寫「綜合整理」）
   - points：畫面上的 2 到 3 條重點，每條 30 字以內
   - narration：交代哪一天發生什麼事、市場當時怎麼反應、對後續的影響
-- taiwan（這個欄位在本影片用來放「本週美股看點」，約 180～250 字）：本週美股值得留意的事件，例如財報、經濟數據、聯準會官員談話、政策與產業消息，以及市場在看什麼。heading 用「本週美股看什麼」，source 用「綜合整理」，points 2 到 3 條。只用資料中出現的事件與日期，資料沒有明確日期就不要說日期；前面 news 講過的內容不要重述。不得預測漲跌或給操作建議。
+- taiwan（本週美股及台股看點，約 200～280 字）：先講美股，再講台股，兩邊都要講到。美股：本週值得留意的財報、經濟數據、聯準會官員談話、政策與產業消息，以及市場在看什麼；台股：上週美股的變化對本週台股的影響（例如台積電 ADR、費城半導體、記憶體與 AI 供應鏈）。heading 用「本週美股及台股看什麼」，source 用「綜合整理」，points 2 到 3 條，美股與台股至少各一條，開頭寫明「美股：」或「台股：」。只用資料中出現的事件與日期，資料沒有明確日期就不要說日期；前面 news 講過的內容不要重述。不得預測漲跌或給操作建議。
 - closing（結尾，約 40～60 字）：一兩句總結上週氣氛與本週關注重點。影片會自動在最後加上免責聲明與訂閱口播，不必寫。
 
-重點是美股：title、intro、最後的看點與 closing 都講美股，不要講台股看點或台股開盤。
+title 以美股主線為主；今天是週日，台股與美股都沒有開盤，不要說「今天開盤」。
 
 全片旁白（intro、indices、stocks、各段 news.narration、taiwan.narration、closing）合計約 1500 到 2100 字。""",
 }
@@ -143,8 +143,8 @@ def system_prompt(kind: str, tw_open: bool = True) -> str:
 
 
 def kind_for(now: datetime) -> str:
-    """台灣時間週一做一週回顧，其他天做前一晚的收盤總整理（週日因前一天美股休市，不會製作）。"""
-    return "weekly" if now.astimezone(TAIPEI).weekday() == 0 else "daily"
+    """台灣時間週日做一週回顧，其他天做前一晚的收盤總整理（週一因前一天美股休市，不會製作）。"""
+    return "weekly" if now.astimezone(TAIPEI).weekday() == 6 else "daily"
 
 
 
@@ -223,7 +223,7 @@ def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
         lines += ["", "## 前一晚到現在每小時的快報"]
         lines += [report_line(r) for r in recent]
 
-    news_hours = {"daily": 12, "weekly": 60}[kind]
+    news_hours = {"daily": 12, "weekly": 48}[kind]
     try:
         news, _ = g.load_inputs(None, slot)
         candidates = g.pick_candidates(news, now, set(), news_hours)
@@ -470,7 +470,7 @@ def main() -> None:
     parser.add_argument("--daily", action="store_true", help="排程用：該做才做，做好上傳 YouTube 並更新網站資料")
     parser.add_argument("--force", action="store_true", help="與 --daily 一起用：不看時間與是否做過")
     parser.add_argument("--no-notify", action="store_true", help="上傳時不通知訂閱者（重新製作時用）")
-    parser.add_argument("--kind", choices=list(KINDS), help="指定類型（預設依星期：週一一週回顧、其他收盤總整理）")
+    parser.add_argument("--kind", choices=list(KINDS), help="指定類型（預設依星期：週日一週回顧、其他收盤總整理）")
     args = parser.parse_args()
     args.out = args.out.resolve()  # Remotion 在 video/ 底下執行，路徑要用絕對路徑
     g.load_env_file()
