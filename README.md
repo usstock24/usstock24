@@ -128,7 +128,7 @@ python3 scripts/make_video.py
 試做指定類型：`python scripts/make_longform.py --kind weekly --now 2026-12-13T06:45:00+08:00`。
 
 - 內容：開場 → 四大指數（近 2 個月走勢）→ 大型股漲跌 → 3～5 則重點新聞 → 今天美股及台股看什麼 → 總結、免責聲明與訂閱口播。
-- 資料：data/market.json、前 12 小時的整點快報、最近 12 小時的新聞與全球行情；數字都要能在資料裡找到，否則請 Claude 重寫（最多 3 次）。
+- 資料：data/market.json、前 12 小時的整點快報、最近 12 小時的新聞與全球行情；數字都要能在資料裡找到，否則請 Claude 修改（最多 5 次）。
 - 上傳 YouTube：預約 07:30 公開、通知訂閱者、附章節與自動產生的縮圖（Remotion 的 LongThumb）。
 - 網站：紀錄寫進 `data/longform.json`（含 `series`），網站「每日長影片」區塊顯示已公開的最新一支，按下播放才載入 YouTube。
 - 試做（不上傳）：Actions 的「試做長影片（不上傳）」。

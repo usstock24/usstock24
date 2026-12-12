@@ -5,7 +5,7 @@
 1. 收集資料：美股四大指數近 2 個月走勢（data/market.json）、個股當日漲跌、全球行情、
    前一晚到現在每小時的快報，以及最近 12 小時的候選新聞。
 2. 請 Claude 寫成分段腳本（開場、指數、個股、3～5 則新聞、台股觀察、結尾），每段附畫面重點。
-3. 檢查數字都來自資料、長度合理；不合格就請 Claude 重寫（最多 3 次）。
+3. 檢查數字都來自資料、長度合理；不合格就請 Claude 修改（最多 5 次）。
 4. ElevenLabs 整段念完，依每段時間切畫面，交給 Remotion 的 Longform 版型產生影片。
 
 5. 每日排程（--daily）：台灣時間 6 點那次整點排程順便執行；收盤總整理要前一晚美股有開盤，
@@ -41,7 +41,8 @@ PUBLISH_TIME = (7, 30)       # 預約公開時間（台灣時間）
 FPS = 30
 WEEKDAYS = "一二三四五六日"
 INDEX_NAMES = ["標普 500", "那斯達克", "道瓊", "費城半導體"]  # 與 data/market.json 的 indexHistory 順序相同
-SCRIPT_CHARS = (1300, 2300)  # 全片旁白字數（1.1 倍速約 5～8 分鐘）
+SCRIPT_ATTEMPTS = 5
+SCRIPT_CHARS = (1300, 2500)  # 全片旁白字數（1.1 倍速約 5～8 分鐘）
 NEWS_SECTIONS = (3, 5)
 POINT_MAX = 34
 OUTRO = "以上內容僅供參考，不構成投資建議。免費提供即時資訊，幫忙按個讚加訂閱，支持一下！"
@@ -305,14 +306,18 @@ def validate(script: dict, source: str) -> list[str]:
 def build_script(now: datetime, kind: str = "daily") -> tuple[dict, dict]:
     source, data = collect(now, kind)
     feedback = None
-    for attempt in range(3):
+    for attempt in range(SCRIPT_ATTEMPTS):
         script = ask(source, feedback, kind, taiwan_open(now))
         problems = validate(script, source)
         if not problems:
             return script, data
         print(f"第 {attempt + 1} 次腳本未通過：", *problems, sep="\n  - ", file=sys.stderr)
-        feedback = "\n".join(f"- {p}" for p in problems)
-    raise RuntimeError("腳本三次都未通過檢查")
+        # 附上上一版，只改有問題的地方；整篇重寫常會修好一處又冒出新的錯。
+        feedback = ("\n".join(f"- {p}" for p in problems)
+                    + "\n\n請以下面的上一版為底稿，只修改上面列出的問題，其他文字原封不動。"
+                      "資料裡找不到的數字請刪掉或改成不含數字的說法（不要換算單位、不要用整數關卡），不要換成另一個新數字；"
+                      "字數超過就刪次要的句子。\n\n### 上一版\n" + json.dumps(script, ensure_ascii=False))
+    raise RuntimeError(f"腳本 {SCRIPT_ATTEMPTS} 次都未通過檢查")
 
 
 GAP = 0.35          # 段落之間的停頓（秒）
