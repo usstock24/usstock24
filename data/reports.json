@@ -1,6 +1,34 @@
 {
-  "updatedAt": "2026-12-12T09:46:45+08:00",
+  "updatedAt": "2026-12-12T10:49:35+08:00",
   "reports": [
+    {
+      "slot": "2026-12-12T11:00:00+08:00",
+      "published": "2026-12-12T01:16:40Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPRzJiWG9BSUExTUhDVHpHZDVkR05DYmk1TEppdVV4X01yb0FFMDVZSkQ0ME9kUGduUzZZX0o3dF80RUZTWmhMUGJOMTlabWJFM1kzQk9NTm9QN1NJb3kwVld4M0RudXd1X3ZnaXRFWnVfRmh0MjlIdGNzSlREWnRJWEl1RjIwUi1MYVlBQ0dOaXlpX3YzbEJpcTBJNzBOX3BCSUNEbUEwY0NuM053UG1R?oc=5",
+      "title": "原油重挫 6.06% 科技股喘息",
+      "market": "週末全球股市與美股期貨休市。回顧上週五美股收盤，標普 500 漲 0.28%、那斯達克漲 1.09%、道瓊跌 0.31%；西德州原油期貨跌 6.06% 至 76.95 美元，埃克森美孚收跌 5.26%，比特幣目前交易中，報 47403.25 美元，漲 1.00%。",
+      "news": "據路透報導，上週五科技股賣壓暫歇，加上油價下滑，那斯達克與標普 500 雙雙收高；能源股走弱，道瓊則收黑。",
+      "tone": "中性",
+      "watch": "本週市場關注甲骨文與美光財報，若 AI 需求展望正面，科技股反彈可望延續，油價能否止跌也將影響能源股表現。",
+      "narration": {
+        "intro": "台灣時間 11 點，市場快報。",
+        "market": "週末全球股市與美股期貨都休市，目前還在交易的是比特幣，最新報價 47403.25 美元，漲 1.00%，週末資金情緒相對平穩。",
+        "news": "路透報導，上週五科技股賣壓暫歇，加上油價下滑，那斯達克與標普 500 雙雙收高；埃克森美孚等能源股走弱，道瓊收黑。",
+        "watch": "本週看甲骨文與美光財報，若 AI 需求展望正面，科技股反彈可望延續。以上內容僅供參考，不構成投資建議。"
+      },
+      "theme": "數字看盤",
+      "video": "videos/2026-12-12-1100.mp4",
+      "videoSeconds": 47.6,
+      "youtube": {
+        "id": "6h6EqQIYRwM",
+        "url": "https://youtube.com/shorts/6h6EqQIYRwM",
+        "privacy": "private",
+        "publishAt": "2026-12-12T03:00:00Z",
+        "uploadedAt": "2026-12-12T02:51:20+00:00"
+      }
+    },
     {
       "slot": "2026-12-12T10:00:00+08:00",
       "published": "2026-12-11T22:15:54Z",
@@ -1313,26 +1341,6 @@
       },
       "video": "videos/2026-12-10-1200.mp4",
       "videoSeconds": 47.2
-    },
-    {
-      "slot": "2026-12-10T11:00:00+08:00",
-      "published": "2026-12-10T01:13:07Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=30994f2153e76ed675deca039d7b75b2a929b625fcc16ae5ac5592a3be2b8953",
-      "title": "博通上調 AI 財測 美股期貨走低",
-      "market": "亞股盤中普遍走揚，台股加權指數交易中漲 0.56% 報 38850.83，韓國綜合指數漲 1.52%，日經 225 漲 0.47%，恒生指數漲 0.21%，上證指數漲 0.09%；美股期貨交易中走低，那斯達克 100 期貨跌 1.48%，標普 500 期貨跌 0.84%，道瓊期貨跌 0.68%，前一晚美股已收盤，標普 500 指數漲 0.01%，費城半導體指數漲 3.29%。",
-      "news": "據 Yahoo 報導，博通第四季營收接近翻倍，並上調 2027 財年人工智慧營收財測，主因客製化 AI 晶片與網通產品需求持續超過供給。",
-      "tone": "中性",
-      "watch": "若美股開盤後科技股延續期貨跌勢，代表市場對聯準會釋出更多升息訊號的疑慮仍在；若 AI 財報利多帶動半導體續強，則有助穩定盤勢。",
-      "narration": {
-        "intro": "台灣時間 11 點，美股快報。",
-        "market": "亞股盤中走揚，台股加權指數漲 0.56%，韓國綜合指數漲 1.52%。美股期貨則走低，那斯達克 100 期貨跌 1.48%，標普 500 期貨跌 0.84%。",
-        "news": "據 Yahoo 報導，博通第四季營收接近翻倍，上調 2027 財年 AI 營收財測，客製化 AI 晶片與網通產品供不應求。",
-        "watch": "接下來關注台股與韓股能否守住漲勢，以及美股開盤後科技股是否跟進期貨走弱。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-10-1100.mp4",
-      "videoSeconds": 43.0
     }
   ]
 }
