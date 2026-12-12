@@ -234,7 +234,7 @@ export const longformSample: LongformProps = {
     {code: 'MSFT', name: '微軟', price: 457.89, change: -3.98},
   ],
   news: [{heading: '聯準會升息一碼', source: 'CNBC', points: ['華許暗示還會再升息', 'AI 生產力有助壓低通膨']}],
-  taiwan: {heading: '今天台股看什麼', source: '綜合整理', points: ['台積電 ADR 上漲 1.12%', '美光大漲帶動記憶體族群']},
+  taiwan: {heading: '今天美股及台股看什麼', source: '綜合整理', points: ['台積電 ADR 上漲 1.12%', '美光大漲帶動記憶體族群']},
   scenes: [
     {key: 'intro', frames: 150, captions: [{text: '早安，這裡是美股觀測站。', from: 0, to: 150}]},
     {key: 'indices', frames: 240, captions: []},

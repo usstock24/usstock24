@@ -99,7 +99,7 @@ FIELDS = {
   - source：消息來源（例如 CNBC、Yahoo、美聯社）
   - points：畫面上的 2 到 3 條重點，每條 30 字以內
   - narration：交代發生什麼事、背景、對市場的影響，說出消息來源
-- taiwan（台股觀察，約 150～220 字）：今天台股可能受到哪些昨晚消息影響（例如台積電 ADR、費城半導體、美光、輝達的漲跌），以及今天值得注意的事件與時間點。heading 用「今天台股看什麼」，source 用「綜合整理」，points 2 到 3 條。不得預測漲跌或給操作建議，只說「值得留意」。
+- taiwan（今天美股及台股觀察，約 180～260 字）：先講美股，再講台股，兩邊都要講到。美股：今晚開盤前後值得留意的事件與消息（例如經濟數據、財報、聯準會官員談話），以及市場在看什麼；台股：今天可能受到哪些昨晚消息影響（例如台積電 ADR、費城半導體、美光、輝達的漲跌）。heading 用「今天美股及台股看什麼」，source 用「綜合整理」，points 2 到 3 條，美股與台股至少各一條，開頭寫明「美股：」或「台股：」。只用資料中出現的事件與時間，資料沒有明確時間就不要說時間。不得預測漲跌或給操作建議，只說「值得留意」。
 - closing（結尾，約 40～60 字）：一兩句總結今天的市場氣氛。影片會自動在最後加上免責聲明與訂閱口播，不必寫。
 
 全片旁白（intro、indices、stocks、各段 news.narration、taiwan.narration、closing）合計約 1500 到 2100 字。""",
@@ -407,7 +407,7 @@ def chapters(script: dict, scenes: list[dict], kind: str = "daily") -> list[tupl
     names = {"intro": "開場",
              "indices": {"daily": "美股四大指數", "weekly": "上週四大指數"}[kind],
              "stocks": {"daily": "大型股漲跌", "weekly": "上週個股漲跌"}[kind],
-             "taiwan": script["taiwan"].get("heading") or "今天台股看什麼", "closing": "總結"}
+             "taiwan": script["taiwan"].get("heading") or "今天美股及台股看什麼", "closing": "總結"}
     out, frame = [], 0
     for scene in scenes:
         key = scene["key"]
