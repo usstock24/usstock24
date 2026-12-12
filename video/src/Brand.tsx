@@ -64,9 +64,9 @@ const Candles: React.FC = () => {
 
 const SLOTS = [
   ['07:00', '美股收盤'],
+  ['07:30', '長影片'],
   ['14:00', '台股收盤'],
-  ['16:00', '歐股開盤'],
-  ['22:00', '美股開盤前'],
+  ['晚間', '美股開盤前'], // 夏令 21:00、冬令 22:00，不寫死時間就不用換季改圖
 ];
 
 export const Banner: React.FC = () => (
@@ -85,7 +85,7 @@ export const Banner: React.FC = () => (
         <div style={{fontSize: 118, fontWeight: 900, lineHeight: 1, letterSpacing: 4}}>
           美股觀測站<span style={{color: C.blue, fontSize: 84, marginLeft: 14}}>24H</span>
         </div>
-        <div style={{fontSize: 46, color: C.muted, fontWeight: 600}}>台灣時間・美股 24 小時追蹤・亞股 歐股 期貨一次看</div>
+        <div style={{fontSize: 46, color: C.muted, fontWeight: 600}}>每小時 Shorts 快報・每週六支長影片・usstock24.net</div>
         <div style={{display: 'flex', gap: 14, marginTop: 8}}>
           {SLOTS.map(([time, label]) => (
             <div key={time} style={{
