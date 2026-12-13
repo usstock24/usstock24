@@ -199,6 +199,7 @@ def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day:
     lines += ["", "📊 早上 7:30 更新：週二到週六「美股收盤總整理」、週日「美股一週回顧」；"
               "每天另有四支 1 分鐘以內的 Shorts。"]
     if SITE_URL:
+        lines.append(f"📝 本集文字版：{SITE_URL}/daily/{day:%Y-%m-%d}/")
         lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
     lines.append(f"🧵 Threads（每天一個重點）：{THREADS_URL}")
     lines += ["", "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。旁白為合成語音，行情資料可能延遲。",

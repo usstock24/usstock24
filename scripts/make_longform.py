@@ -10,7 +10,8 @@
 
 5. 每日排程（--daily）：台灣時間 6 點那次整點排程順便執行；收盤總整理要前一晚美股有開盤，
    一週回顧（週日，用 data/archive.json 整週的重點時段快報）每週固定做；今天還沒做過才做，
-   做好上傳 YouTube（預約 07:30 公開、附章節與縮圖），紀錄寫進 data/longform.json 給網站顯示。
+   做好上傳 YouTube（預約 07:30 公開、附章節與縮圖），紀錄寫進 data/longform.json 給網站顯示，
+   旁白稿寫進 data/articles/ 給網站產生文章頁（build_articles.py）。
 
 用法：
   python scripts/make_longform.py --daily                # 排程用
@@ -30,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import build_articles  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_video as mv  # noqa: E402
 from slots import TAIPEI  # noqa: E402
@@ -439,7 +441,7 @@ def daily_due(now: datetime) -> str | None:
     return None
 
 
-def publish_daily(script: dict, now: datetime, out: Path, thumb: Path, seconds: float, scenes: list[dict],
+def publish_daily(script: dict, data: dict, now: datetime, out: Path, thumb: Path, seconds: float, scenes: list[dict],
                   notify: bool = True, kind: str = "daily") -> None:
     import upload_youtube as up
     from datetime import timezone
@@ -458,10 +460,11 @@ def publish_daily(script: dict, now: datetime, out: Path, thumb: Path, seconds: 
         record["youtube"] = {"id": video_id, "url": f"https://youtu.be/{video_id}"}
         shown = f"預約 {publish:%H:%M} 公開" if publish > datetime.now(TAIPEI) else "已直接公開"
         print(f"YouTube：長影片已上傳（{shown}）https://youtu.be/{video_id}")
-    data = read_longform()
-    data["videos"] = sorted([record, *[v for v in data["videos"] if v["date"] != record["date"]]],
+    log = read_longform()
+    log["videos"] = sorted([record, *[v for v in log["videos"] if v["date"] != record["date"]]],
                             key=lambda v: v["date"], reverse=True)[:KEEP_LONGFORM]
-    LONGFORM_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    LONGFORM_FILE.write_text(json.dumps(log, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    build_articles.save_article(script, data, record, now)
 
 
 def main() -> None:
@@ -488,7 +491,7 @@ def main() -> None:
             script, data = build_script(now, kind)
             seconds, scenes = render(script, data, now, out, thumb)
             print(f"長影片完成（{KINDS[kind]}，{seconds / 60:.1f} 分鐘）：{script['title']}")
-            publish_daily(script, now, out, thumb, seconds, scenes, notify=not args.no_notify, kind=kind)
+            publish_daily(script, data, now, out, thumb, seconds, scenes, notify=not args.no_notify, kind=kind)
         return
     script, data = build_script(now, kind)
     print(f"類型：{KINDS[kind]}")

@@ -195,3 +195,7 @@ cd us-market-watch && python3 -m http.server 8765
 - 可在 GitHub 的 Actions 頁面按「Run workflow」手動執行一次測試。
 
 快報中的「市場氣氛」與「觀察重點」僅描述市場狀況，不構成投資建議。
+
+## 每日文章頁（`scripts/build_articles.py`）
+
+長影片做好時，通過檢查的旁白稿會存成 `data/articles/日期.json`；每次部署再產生 `/daily/日期/` 文章頁、`/daily/` 清單、首頁「每日文章」區塊，並列入 sitemap。文章全部保留。內容有錯時直接改那一天的 JSON 再部署。流量統計用 Cloudflare Web Analytics，識別碼放在 repo variable `CF_ANALYTICS_TOKEN`，沒設定就不加。

@@ -127,7 +127,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/reports.json data/market.json data/longform.json data/archive.json data/threads.json
+          git add data/reports.json data/market.json data/longform.json data/archive.json data/threads.json data/articles
           if git diff --cached --quiet; then echo "資料沒有變動"; exit 0; fi
           git commit -m "整點快報 $(TZ=Asia/Taipei date '+%m/%d %H:%M')"
           git pull --rebase
