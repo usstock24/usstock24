@@ -132,7 +132,7 @@ SYSTEM_PROMPT = """你是台灣財經網站「美股 24 小時觀測站」的編
   news 不要再講 market 已說過的盤勢；watch 直接講接下來要看什麼，不複述前面的新聞或數字。
 - screen_points（影片新聞畫面上的條列文字）：重點版必填 2 到 3 條，依 narration.news 講到的順序，每條是這件事的一個重點，
   不超過 28 字，不要寫消息來源（例如「聯準會升息一碼，暗示還會再升」），數字照抄資料。一般版給空陣列 []。
-- watch_points（影片觀察重點畫面上的條列文字）：重點版必填 2 到 3 條，依 narration.watch 講到的順序，
+- watch_points（影片觀察重點畫面上的條列文字）：重點版必填 1 到 3 條，依 narration.watch 講到的順序，
   旁白提到的每個事件或觀察點都要有一條（含時間點，例如「今晚 21:30 美國 CPI，高於預期恐壓抑科技股」），
   每條不超過 28 字，數字照抄資料。不要放免責聲明。一般版給空陣列 []。
 - 所有百分比保留資料中的小數位數；不要自行換算或四捨五入出新的數字。
@@ -835,8 +835,9 @@ def validate(answer: dict, candidates: list[dict], source_text: str,
     if long_form:
         for field, part in (("screen_points", "news"), ("watch_points", "watch")):
             points = answer.get(field) if isinstance(answer.get(field), list) else []
-            if not 2 <= len(points) <= 3:
-                problems.append(f"重點版的 {field} 要有 2 到 3 條（目前 {len(points)} 條），對應旁白 {part} 講到的每個重點")
+            fewest = 1 if field == "watch_points" else 2  # 觀察重點只講一個訊號，一條也可以
+            if not fewest <= len(points) <= 3:
+                problems.append(f"重點版的 {field} 要有 {fewest} 到 3 條（目前 {len(points)} 條），對應旁白 {part} 講到的每個重點")
             for index, point in enumerate(points):
                 if not isinstance(point, str) or not point.strip():
                     problems.append(f"{field} 第 {index + 1} 條是空的")
