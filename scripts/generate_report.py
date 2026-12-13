@@ -279,6 +279,52 @@ def yahoo_chart(symbol: str) -> dict:
     }
 
 
+def session_day(symbol: str, timestamp: int, tz: ZoneInfo):
+    """這個時間屬於哪個交易日。美股期貨與美元指數從紐約傍晚開始算下一個交易日。"""
+    shift = 6 if symbol.endswith("=F") or symbol == "DX-Y.NYB" else 0
+    return (datetime.fromtimestamp(timestamp, tz) + timedelta(hours=shift)).date()
+
+
+def previous_close(symbol: str, market_time: int) -> float | None:
+    """自己從歷史資料找「前一個交易日收盤」。
+
+    Yahoo 的 previousClose 有時會落後一個交易日（2026/12/8 台股實際漲 0.23%，卻算成跌 4.85%），不能直接用。
+    以日線為準，再用 5 分鐘線確認前一個交易日是哪天；日線還沒更新時改用 5 分鐘線最後一筆。
+    兩種資料對不起來就回傳 None（這個市場這次不報漲跌，寧可不講也不要講錯）。
+    """
+    def closes(span: str, interval: str) -> tuple[dict, ZoneInfo]:
+        query = urllib.parse.urlencode({"range": span, "interval": interval})
+        request = urllib.request.Request(
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{query}",
+            headers={"User-Agent": "Mozilla/5.0 (us-market-watch)"},
+        )
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.load(response)["chart"]["result"][0]
+        tz = ZoneInfo(result["meta"].get("exchangeTimezoneName") or "UTC")
+        rows = (result.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
+        # 日線的時間是交易日當天開盤（期貨是當天零時），不需要位移；5 分鐘線才要換算交易日。
+        by_day = {}
+        for stamp, close in zip(result.get("timestamp") or [], rows):
+            if close:
+                day = session_day(symbol, stamp, tz) if interval != "1d" else datetime.fromtimestamp(stamp, tz).date()
+                by_day[day] = close
+        return by_day, tz
+
+    daily, tz = closes("1mo", "1d")
+    intraday, _ = closes("5d", "5m")
+    today = session_day(symbol, market_time, tz)
+    days = [day for day in {*daily, *intraday} if day < today and day.weekday() < 5 or (symbol == "BTC-USD" and day < today)]
+    if not days:
+        return None
+    last_day = max(days)
+    exact, rough = daily.get(last_day), intraday.get(last_day)
+    if exact and rough:
+        # 期貨的日線是結算價、5 分鐘線是最後成交價，正常就會差一點；現貨指數兩者應該幾乎相同。
+        tolerance = 0.03 if symbol.endswith("=F") else 0.01
+        return exact if abs(exact / rough - 1) < tolerance else None
+    return exact or rough
+
+
 def load_world(mock_dir: Path | None) -> dict:
     """抓全球行情；個別代號失敗就略過，不影響快報。"""
     if mock_dir:
@@ -287,7 +333,14 @@ def load_world(mock_dir: Path | None) -> dict:
     world = {}
     for _, symbol, _ in WORLD:
         try:
-            world[symbol] = yahoo_chart(symbol)
+            quote = yahoo_chart(symbol)
+            if quote.get("time"):
+                stale, quote["prev"] = quote["prev"], previous_close(symbol, quote["time"])
+                if quote["prev"] is None:
+                    print(f"警告：{symbol} 前一交易日收盤對不起來，這次不報漲跌。", file=sys.stderr)
+                elif stale and abs(stale / quote["prev"] - 1) > 0.002:
+                    print(f"注意：{symbol} 的前收 Yahoo 給 {stale:.2f}，改用 {quote['prev']:.2f}。", file=sys.stderr)
+            world[symbol] = quote
         except Exception as error:  # noqa: BLE001 - 單一行情失敗不應中斷
             print(f"警告：{symbol} 行情讀取失敗（{error}）", file=sys.stderr)
     return world
@@ -430,6 +483,9 @@ def session_focus(slot: datetime) -> str:
     # 週末：美股週五收盤後到美股期貨週日晚間（約台灣週一 07 點）重新開盤前。
     if (tw.weekday() == 5 and tw_hour >= 7) or tw.weekday() == 6 or (tw.weekday() == 0 and tw_hour < 7):
         return "週末休市：全球股市與美股期貨休市，回顧上週美股收盤並說明本週焦點。"
+    if tw.weekday() == 0 and tw_hour < 12:  # 紐約還是週日：期貨剛恢復交易，不是美國假日
+        return ("週一早上：美股期貨剛恢復交易、台股與亞股準備開盤或剛開盤。以美股期貨與亞股為主，並回顧上週五美股收盤；"
+                "美股今晚才開盤，不要寫「美股今天休市」。")
     try:
         us_open = us_trading_day(slot)
     except Exception:  # noqa: BLE001
@@ -465,7 +521,8 @@ def describe_world(world: dict, now: datetime) -> list[str]:
                     session = name
             if not (session and last and quote.get("price")):
                 continue
-            base = quote["price"] if session == "盤後" else quote.get("prev")
+            # 盤前與盤後都和「最近一次正式收盤」比。盤前若用 previousClose 會多算前一天的漲跌。
+            base = quote["price"]
             if not base:
                 continue
             price, change = last[1], last[1] - base

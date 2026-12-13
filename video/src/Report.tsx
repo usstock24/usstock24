@@ -124,7 +124,7 @@ const SceneBody: React.FC<{scene: SceneKey; props: ReportProps}> = ({scene, prop
       {scene === 'news' && (props.screenPoints?.length ?? 0) > 0 && (
         <>
           <PointList points={props.screenPoints!} first={body} rest={extra} />
-          <div style={{...extra, fontSize: 38, color: C.muted, marginTop: 48}}>綜合各家報導</div>
+          <div style={{...extra, fontSize: 38, color: C.muted, marginTop: 48}}>來源：{props.source}</div>
         </>
       )}
       {scene === 'news' && !(props.screenPoints?.length) && (
