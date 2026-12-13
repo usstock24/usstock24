@@ -23,7 +23,9 @@ SUBSCRIBE = "https://www.youtube.com/@usstock24?sub_confirmation=1"
 THREADS = "https://www.threads.com/@usstock24h"
 CSS_VERSION = "20261213a"
 HOME_MARK = "<!-- 文章清單 -->"
-HOME_COUNT = 6
+HOME_DATES = "<!-- 文章日期 -->"      # 首頁用來判斷哪天有文字版
+HOME_HOLIDAYS = "<!-- 休市日 -->"     # 首頁的美股休市提示
+HOME_COUNT = 4
 PARAGRAPH_CHARS = 90   # 旁白每段兩百多字，網頁上拆成較短的段落
 
 
@@ -182,6 +184,22 @@ def listing(articles: list[dict]) -> str:
         f'<li><a href="/daily/{a["date"]}/">{escape(headline(a))}</a></li>' for a in articles) + "</ul>"
 
 
+def us_holidays() -> list[str]:
+    """接下來一年美股的平日休市日；日曆不能用時就不顯示假日提示。"""
+    try:
+        import exchange_calendars
+        import pandas as pd
+
+        today = pd.Timestamp.now(tz="America/New_York").tz_localize(None).normalize()
+        cal = exchange_calendars.get_calendar("XNYS")
+        end = min(today + pd.Timedelta(days=365), cal.last_session)
+        days = pd.bdate_range(today - pd.Timedelta(days=2), end)
+        return [d.date().isoformat() for d in days if not cal.is_session(d)]
+    except Exception as error:  # noqa: BLE001
+        print(f"警告：美股交易日曆讀取失敗（{error}），首頁不顯示假日提示。", file=sys.stderr)
+        return []
+
+
 def build(site: Path) -> int:
     articles = load_articles()
     for i, article in enumerate(articles):
@@ -198,12 +216,19 @@ def build(site: Path) -> int:
             page("美股收盤總整理與一週回顧", "每天早上用台灣時間整理美股收盤：四大指數、大型股漲跌、重點新聞，以及台股可以留意什麼。",
                  "daily/", body, f"{BASE}/share.png"), encoding="utf-8")
         section = ('<section class="panel article-list" aria-labelledby="articles-title"><div class="panel-head"><div>'
-                   '<div class="eyebrow">每日文章</div><h2 id="articles-title">用文字看美股收盤</h2></div>'
+                   '<div class="eyebrow">每日文章</div><h2 id="articles-title">前幾天的重點</h2></div>'
                    '<a class="yt-btn" href="/daily/">全部文章</a></div>' + listing(articles[:HOME_COUNT]) + "</section>")
     html = home.read_text(encoding="utf-8")
     if HOME_MARK not in html:
         raise SystemExit(f"index.html 找不到 {HOME_MARK}")
-    home.write_text(html.replace(HOME_MARK, section), encoding="utf-8")
+    html = html.replace(HOME_MARK, section).replace(HOME_DATES, ",".join(a["date"] for a in articles[:30]))
+    home.write_text(html.replace(HOME_HOLIDAYS, ",".join(us_holidays())), encoding="utf-8")
+    missing = page("找不到這個網頁", "這個網址沒有內容。", "404.html",
+                   '<p class="kicker">404</p><h1>找不到這個網頁</h1><p>網址可能打錯了，或內容已經移走。可以從這裡繼續看：</p>'
+                   '<div class="follow"><a class="btn" href="/">回首頁看行情</a><a class="btn plain" href="/daily/">每日文章</a></div>'
+                   + (listing(articles[:3]) if articles else ""), f"{BASE}/share.png")
+    missing = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex">', missing)
+    (site / "404.html").write_text(missing, encoding="utf-8")
 
     beacon = analytics()
     if beacon:

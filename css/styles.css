@@ -128,3 +128,12 @@ progress{width:100%;accent-color:#4d84ff;margin:10px 0}
 .articles li+li{border-top:1px solid var(--line)}
 .articles a{display:block;padding:12px 0;color:var(--ink);text-decoration:none}
 .articles a:hover{color:var(--blue)}
+.market-notice{margin:0 0 14px;padding:11px 15px;border:1px solid #6b5a33;border-radius:10px;color:#f9d396;font-size:15px}
+.article-list[hidden],.articles li[hidden]{display:none}
+.daily-info .daily-read{display:inline-flex;margin-top:14px}
+.daily-info .daily-read[hidden]{display:none}
+#daily-details{margin-top:14px}
+#daily-details summary{cursor:pointer;color:var(--muted);font-size:.92rem;padding:4px 0}
+.chart-panel{margin-top:18px}
+.yt-btn,.panel-head h2{white-space:nowrap}
+@media(max-width:540px){.daily-cover .play-icon{width:56px;height:56px;font-size:23px}}

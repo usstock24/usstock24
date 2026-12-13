@@ -14,40 +14,33 @@
 <meta property="og:url" content="https://usstock24.net/">
 <meta property="og:image" content="https://usstock24.net/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/styles.css?v=20261213a">
+<link rel="stylesheet" href="css/styles.css?v=20261213b">
 </head>
 <body>
-<header class="top"><div class="shell mast"><a class="brand" href="#overview"><span class="logo">↗</span><span>美股觀測站<span class="brand24">24H</span></span></a><nav aria-label="主選單"><a href="#overview">市場總覽</a><a href="#stocks">市值排行</a><a href="#reports">整點快報</a><a href="#daily">每日長影片</a></nav><div class="timezone">台北 <time id="clock"></time></div></div></header>
+<header class="top"><div class="shell mast"><a class="brand" href="#overview"><span class="logo">↗</span><span>美股觀測站<span class="brand24">24H</span></span></a><nav aria-label="主選單"><a href="#overview">市場總覽</a><a href="#daily">今天重點</a><a href="#reports">整點快報</a><a href="#stocks">市值排行</a></nav><div class="timezone">台北 <time id="clock"></time></div></div></header>
 <main class="shell" id="overview">
 <section class="hero"><div><div class="eyebrow">美國股市 <span></span> 市場總覽</div><h1>美股 24 小時觀測站</h1><p>用台灣時間追蹤四大指數、市值前 20 大個股與整點快報。</p></div><div class="demo"><b>●</b> <span id="data-mode">歷史收盤</span> <small id="snapshot-label"></small></div></section>
+<p id="market-notice" class="market-notice" data-holidays="<!-- 休市日 -->" hidden></p>
 <section id="indices" class="indices" aria-label="四大指數"></section>
 
-<section class="panel chart-panel" aria-labelledby="chart-title">
-<div class="panel-head chart-heading">
-<h2 id="chart-title">標普 500</h2>
+<section class="panel daily" id="daily" data-articles="<!-- 文章日期 -->" aria-labelledby="daily-title">
+<div class="panel-head"><div><div class="eyebrow">週二到週日早上 7:30 更新</div><h2 id="daily-title">美股收盤總整理</h2></div><a class="yt-btn yt-sub" href="https://www.youtube.com/@usstock24?sub_confirmation=1" target="_blank" rel="noopener">訂閱 YouTube 頻道</a></div>
+<div class="daily-body">
+<div class="daily-player" id="daily-player"></div>
+<div class="daily-info">
+<p class="muted" id="daily-date"></p>
+<h3 id="daily-headline">載入中</h3>
+<p id="daily-summary"></p>
+<a id="daily-article" class="yt-btn daily-read" hidden>閱讀文字版</a>
+<details id="daily-details"><summary>影片章節與前幾天的影片</summary>
+<ol class="daily-chapters" id="daily-chapters"></ol>
+<p class="daily-more" id="daily-more"></p>
+</details>
 </div>
-<div id="tradingview-chart-panel">
-<div class="tradingview-controls">
-<div class="ranges" role="group" aria-label="TradingView K 線週期">
-<button type="button" data-tradingview-interval="15" class="active" aria-pressed="true">15 分鐘</button>
-<button type="button" data-tradingview-interval="60" aria-pressed="false">60 分鐘</button>
-<button type="button" data-tradingview-interval="D" aria-pressed="false">日 K</button>
 </div>
-<span class="muted" id="tradingview-proxy"></span>
-</div>
-<p id="tradingview-status" role="status">正在載入 TradingView 圖表…</p>
-<div id="tradingview-chart"></div>
-<div class="tradingview-links">
-<a id="tradingview-direct" href="https://www.tradingview.com/symbols/SPX/" target="_blank" rel="noopener">在 TradingView 開啟圖表</a>
-<button id="tradingview-retry" type="button" hidden>重新載入</button>
-</div>
-<p class="archive-note index-source">上方指數卡片為 <span id="cards-date"></span>，資料來源：<span id="cards-source"><a href="https://finabase.io/symbol/.gspc/history">Finabase</a>（標普、那指、道瓊）、<a href="https://www.stockquote.io/stocks/%5ESOX/history">StockQuote</a>（費城半導體）</span>。</p>
-</div>
+<p class="archive-note">影片在 YouTube 播放，按下播放才會載入 YouTube。內容僅描述市場狀況，不構成投資建議。</p>
 </section>
-<section class="panel stocks" id="stocks"><div class="panel-head"><div><div class="eyebrow">美股市值排行</div><h2>市值前 20 大個股</h2></div><div class="stock-tools"><div class="ranges" role="group" aria-label="個股資料來源"><button type="button" id="show-snapshot" class="active" aria-pressed="true">整點行情</button><button type="button" id="show-live" aria-pressed="false">即時報價</button></div><input type="search" id="stock-search" aria-label="搜尋代號或公司" placeholder="搜尋代號或公司"></div></div>
-<div id="stock-snapshot">
-<p class="archive-note stock-source" id="stock-source">2026/12/03 美東市場快照 · 同公司列一次，含 ADR 與 OTC · 市值與近 7 日 <a href="https://www.stocktitan.net/rankings/companies-market-cap">StockTitan</a> · 收盤價與當日漲跌 <a href="https://stockanalysis.com/list/biggest-companies/">Stock Analysis</a></p><div class="table-wrap"><table><thead><tr><th scope="col">排名</th><th scope="col" class="stock-name">代號 / 公司</th><th scope="col"><button data-sort="price">收盤價 USD ↕</button></th><th scope="col"><button data-sort="daily">當日漲跌 ↕</button></th><th scope="col"><button data-sort="change">近 7 日漲跌 ↕</button></th><th scope="col" aria-sort="descending"><button data-sort="cap">市值（億美元）↕</button></th></tr></thead><tbody id="stock-rows"></tbody></table></div></div>
-<div id="stock-live" hidden><p id="stock-live-status" class="archive-note" role="status"></p><div id="stock-live-widget" class="stock-live-widget"></div><p class="archive-note">報價由 TradingView 提供，可能延遲；SpaceX、Anthropic、SK 海力士等代號若 TradingView 未收錄會顯示為無資料。</p></div></section>
+<!-- 文章清單 -->
 <section class="panel reports" id="reports" aria-labelledby="report-title">
 <div class="panel-head"><div><h2 id="report-title">市場快報</h2></div><span class="muted"><span id="report-updated"></span>近 24 小時 · 新聞回顧</span></div>
 <div class="archive-controls">
@@ -86,24 +79,36 @@
 </section>
 <p class="archive-note">每個整點一則，取該整點前已發布的報導（台灣時間）；標示「約」的時間是依來源的相對時間推算。「市場氣氛」與「觀察重點」僅描述市場狀況，不構成投資建議，也不提供買賣建議。</p>
 </section>
-<section class="panel daily" id="daily" aria-labelledby="daily-title" hidden>
-<div class="panel-head"><div><div class="eyebrow">週二到週日早上 7:30 更新 · 週日為一週回顧</div><h2 id="daily-title">美股收盤總整理</h2></div><a class="yt-btn yt-sub" href="https://www.youtube.com/@usstock24?sub_confirmation=1" target="_blank" rel="noopener">訂閱 YouTube 頻道</a></div>
-<div class="daily-body">
-<div class="daily-player" id="daily-player"></div>
-<div class="daily-info">
-<p class="muted" id="daily-date"></p>
-<h3 id="daily-headline"></h3>
-<p id="daily-summary"></p>
-<ol class="daily-chapters" id="daily-chapters"></ol>
-<p class="daily-more" id="daily-more"></p>
+<section class="panel chart-panel" aria-labelledby="chart-title">
+<div class="panel-head chart-heading">
+<h2 id="chart-title">標普 500</h2>
 </div>
+<div id="tradingview-chart-panel">
+<div class="tradingview-controls">
+<div class="ranges" role="group" aria-label="TradingView K 線週期">
+<button type="button" data-tradingview-interval="15" class="active" aria-pressed="true">15 分鐘</button>
+<button type="button" data-tradingview-interval="60" aria-pressed="false">60 分鐘</button>
+<button type="button" data-tradingview-interval="D" aria-pressed="false">日 K</button>
 </div>
-<p class="archive-note">影片在 YouTube 播放，按下播放才會載入 YouTube。內容僅描述市場狀況，不構成投資建議。</p>
+<span class="muted" id="tradingview-proxy"></span>
+</div>
+<p id="tradingview-status" role="status">正在載入 TradingView 圖表…</p>
+<div id="tradingview-chart"></div>
+<div class="tradingview-links">
+<a id="tradingview-direct" href="https://www.tradingview.com/symbols/SPX/" target="_blank" rel="noopener">在 TradingView 開啟圖表</a>
+<button id="tradingview-retry" type="button" hidden>重新載入</button>
+</div>
+<p class="archive-note index-source">最上方的指數卡片為 <span id="cards-date"></span>，資料來源：<span id="cards-source"><a href="https://finabase.io/symbol/.gspc/history">Finabase</a>（標普、那指、道瓊）、<a href="https://www.stockquote.io/stocks/%5ESOX/history">StockQuote</a>（費城半導體）</span>。</p>
+</div>
 </section>
-<!-- 文章清單 -->
+<section class="panel stocks" id="stocks"><div class="panel-head"><div><div class="eyebrow">美股市值排行</div><h2>市值前 20 大個股</h2></div><div class="stock-tools"><div class="ranges" role="group" aria-label="個股資料來源"><button type="button" id="show-snapshot" class="active" aria-pressed="true">整點行情</button><button type="button" id="show-live" aria-pressed="false">即時報價</button></div><input type="search" id="stock-search" aria-label="搜尋代號或公司" placeholder="搜尋代號或公司"></div></div>
+<div id="stock-snapshot">
+<p class="archive-note stock-source" id="stock-source">2026/12/03 美東市場快照 · 同公司列一次，含 ADR 與 OTC · 市值與近 7 日 <a href="https://www.stocktitan.net/rankings/companies-market-cap">StockTitan</a> · 收盤價與當日漲跌 <a href="https://stockanalysis.com/list/biggest-companies/">Stock Analysis</a></p><div class="table-wrap"><table><thead><tr><th scope="col">排名</th><th scope="col" class="stock-name">代號 / 公司</th><th scope="col"><button data-sort="price">收盤價 USD ↕</button></th><th scope="col"><button data-sort="daily">當日漲跌 ↕</button></th><th scope="col"><button data-sort="change">近 7 日漲跌 ↕</button></th><th scope="col" aria-sort="descending"><button data-sort="cap">市值（億美元）↕</button></th></tr></thead><tbody id="stock-rows"></tbody></table></div></div>
+<div id="stock-live" hidden><p id="stock-live-status" class="archive-note" role="status"></p><div id="stock-live-widget" class="stock-live-widget"></div><p class="archive-note">報價由 TradingView 提供，可能延遲；SpaceX、Anthropic、SK 海力士等代號若 TradingView 未收錄會顯示為無資料。</p></div></section>
+
 <footer>美股 24 小時觀測站 <span><span id="footer-mode">指數行情為歷史收盤</span> · 快報採台灣時間 · 個股以美元計價 · <a href="https://www.threads.com/@usstock24h" target="_blank" rel="noopener">Threads</a> · <a href="privacy.html">隱私權政策</a> · <a href="terms.html">服務條款</a></span></footer>
 </main>
 <dialog id="video-dialog"><div class="modal-head"><h2 id="video-title">美股快報</h2><button id="close-video" aria-label="關閉快報">×</button></div><video id="report-video" class="report-video" controls playsinline preload="none" hidden></video><div id="slide" class="slide"></div><progress id="progress" max="45" value="0" aria-label="影片進度"></progress><button id="toggle-video" class="submit">暫停</button></dialog>
 <script src="js/data.js?v=20261212a"></script>
-<script src="js/app.js?v=20261212a"></script>
+<script src="js/app.js?v=20261213b"></script>
 </body></html>

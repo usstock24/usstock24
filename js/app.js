@@ -74,7 +74,7 @@ indices.forEach(([name],i) => {
   const card = document.createElement('button');
   card.className = 'index';
   card.innerHTML = '<span class="index-title">'+name+'</span><strong></strong><small></small><canvas class="spark" aria-hidden="true"></canvas>';
-  card.addEventListener('click',() => { selected = i; renderCards(); renderTradingView(); });
+  card.addEventListener('click',() => { selected = i; renderCards(); renderTradingView(); query('.chart-panel').scrollIntoView({block:'start'}); });
   query('#indices').append(card);
 });
 updateCardValues();
@@ -567,7 +567,15 @@ function renderDaily(data) {
   query('#daily-date').textContent = day.toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'long',day:'numeric',weekday:'long'})+' · 約 '+Math.round(latest.seconds/60)+' 分鐘';
   query('#daily-headline').textContent = latest.title;
   query('#daily-title').textContent = latest.series || '美股收盤總整理';
-  query('#daily-summary').textContent = latest.summary;
+  query('#daily-summary').textContent = latest.summary.replace(/^早安，?(這裡是)?美股觀測站。/,'').replace(/^今天是[^，。]{0,16}[，。]/,'').replace(/^(這是|歡迎收看)[^，。]{0,8}美股一週回顧[，。]/,'');
+  const read = query('#daily-article');
+  read.hidden = !section.dataset.articles.split(',').includes(latest.date);
+  read.href = '/daily/'+latest.date+'/';
+  // 這支影片的文章已經有「閱讀文字版」，下面的清單就不重複列
+  const listed = [...document.querySelectorAll('.articles li')];
+  listed.forEach(item => { item.hidden = item.querySelector('a').getAttribute('href') === read.getAttribute('href'); });
+  const list2 = query('.article-list');
+  if (list2) list2.hidden = listed.every(item => item.hidden);
   const list = query('#daily-chapters');
   list.innerHTML = '';
   for (const [seconds, name] of latest.chapters || []) {
@@ -592,8 +600,23 @@ function renderDaily(data) {
   }
 }
 function loadDaily() {
-  fetch('data/longform.json?t='+Date.now()).then(r => r.ok ? r.json() : {videos: []}).then(renderDaily).catch(() => {});
+  fetch('data/longform.json?t='+Date.now()).then(r => r.ok ? r.json() : {videos: []}).then(renderDaily).catch(() => { if (!dailyKey) query('#daily').hidden = true; });
 }
+query('#daily-details').open = innerWidth > 850;
 loadDaily();
+// 快報停更時說明原因：週六 08:00 到週一 07:00（台灣時間），以及美國假日（日期在部署時填入）
+function renderNotice() {
+  const at = zone => Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(part => [part.type,part.value]));
+  const here = at('Asia/Taipei'), us = at('America/New_York');
+  const hour = Number(here.hour), holiday = us.year+'-'+us.month+'-'+us.day;
+  const notice = query('#market-notice');
+  const weekend = here.weekday === 'Sun' || (here.weekday === 'Sat' && hour >= 8) || (here.weekday === 'Mon' && hour < 7);
+  const closed = notice.dataset.holidays.split(',').includes(holiday);
+  notice.hidden = !weekend && !closed;
+  if (weekend) notice.textContent = '美股週末休市，整點快報週一早上 7 點恢復更新。';
+  else if (closed) notice.textContent = '美股 '+Number(us.month)+'/'+Number(us.day)+' 休市（美國假日），這段期間只在其他市場交易時更新快報。';
+}
+renderNotice();
+setInterval(renderNotice,60*1000);
 setInterval(loadDaily, 5*60*1000);
 }
