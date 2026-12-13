@@ -53,6 +53,14 @@ def main() -> int:
         lastmod = f"\n    <lastmod>{escape(when)}</lastmod>" if when else ""
         entries.append(f"  <url>\n    <loc>{escape(base)}/{path}</loc>{lastmod}\n"
                        f"    <changefreq>{freq}</changefreq>\n    <priority>{priority}</priority>\n  </url>")
+    articles = sorted((ROOT / "data" / "articles").glob("20*.json"), reverse=True)
+    for path in articles:  # 每日文章（build_articles.py 產生）
+        when = json.loads(path.read_text(encoding="utf-8"))["updatedAt"]
+        if path == articles[0]:
+            entries.append(f"  <url>\n    <loc>{escape(base)}/daily/</loc>\n    <lastmod>{escape(when)}</lastmod>\n"
+                           "    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>")
+        entries.append(f"  <url>\n    <loc>{escape(base)}/daily/{path.stem}/</loc>\n    <lastmod>{escape(when)}</lastmod>\n"
+                       "    <changefreq>yearly</changefreq>\n    <priority>0.7</priority>\n  </url>")
     (site / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(entries) + "\n</urlset>\n",

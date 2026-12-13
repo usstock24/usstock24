@@ -1,0 +1,45 @@
+:root{color-scheme:dark;--bg:#0a101b;--panel:#101927;--line:#233147;--ink:#eff5ff;--muted:#a3b3ca;--blue:#79aaff;--up:#50dfb5;--down:#fb8295}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.85 Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+a{color:var(--blue);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
+header,main,footer{width:min(720px,calc(100% - 36px));margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+header a{text-decoration:none;color:var(--ink)}
+.brand{display:flex;align-items:center;gap:7px;font-weight:750;white-space:nowrap}
+.brand b,.logo{color:var(--blue)}
+header nav{display:flex;gap:16px;font-size:16px;white-space:nowrap}
+header nav a{color:var(--muted)}header nav a:hover{color:var(--ink)}
+main{padding:34px 0 20px}
+.kicker{color:var(--blue);font-weight:700;font-size:16px;margin:0 0 6px}
+h1{font-size:clamp(26px,5.4vw,36px);line-height:1.35;margin:0 0 10px;word-break:keep-all;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.4;margin:44px 0 12px}
+p{margin:0 0 16px}
+.meta,.source{color:var(--muted);font-size:15px}
+.lead{font-size:19px;margin:22px 0 26px}
+table{width:100%;border-collapse:collapse;margin:0 0 20px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;line-height:1.5}
+th:first-child{text-align:left;font-weight:600}
+thead th{color:var(--muted);font-size:15px;font-weight:500}
+.up{color:var(--up)}.down{color:var(--down)}
+.points{margin:0 0 18px;padding:14px 18px 14px 38px;background:var(--panel);border-radius:12px}
+.points li{margin:3px 0}
+.video{display:block;position:relative;border-radius:14px;overflow:hidden;background:var(--panel);color:var(--ink);text-decoration:none}
+.video img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block}
+.video span{display:block;padding:12px 18px;font-weight:700;font-size:17px}
+.video:hover span{background:var(--blue);color:#07101f}
+.player{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;display:block}
+.soon{color:var(--muted);background:var(--panel);border-radius:12px;padding:14px 18px}
+.follow{margin:48px 0 0;padding:20px;background:var(--panel);border-radius:14px;display:flex;flex-wrap:wrap;gap:12px}
+.follow p{flex:1 0 100%;margin:0}
+.btn{min-height:46px;display:inline-grid;place-items:center;padding:0 20px;border-radius:10px;background:var(--blue);color:#07101f;font-weight:700;text-decoration:none;border:1px solid var(--blue)}
+.btn.plain{background:transparent;color:var(--ink);border-color:#3a4d6b}
+.more{display:grid;gap:12px;margin-top:22px}
+.more a{display:block;text-decoration:none;color:var(--ink);line-height:1.55}
+.more a:hover{color:var(--blue)}
+.more small{display:block;color:var(--muted);font-size:15px}
+.articles{list-style:none;margin:26px 0 0;padding:0}
+.articles li{border-bottom:1px solid var(--line)}
+.articles a{display:block;padding:14px 0;color:var(--ink);text-decoration:none;line-height:1.55}
+.articles a:hover{color:var(--blue)}
+footer{color:var(--muted);font-size:15px;line-height:1.75;border-top:1px solid var(--line);margin-top:40px;padding:20px 0 44px}

@@ -142,10 +142,14 @@ jobs:
 
       - name: 組合網站
         if: ${{ !cancelled() }}
+        env:
+          CF_ANALYTICS_TOKEN: ${{ vars.CF_ANALYTICS_TOKEN }}   # Cloudflare Web Analytics，沒設定就不加統計
         run: |
           mkdir _site
           cp -r index.html privacy.html terms.html threads-draft.html google*.html css js data videos _site/
+          cp brand/share.png brand/favicon.png _site/
           touch _site/.nojekyll
+          python scripts/build_articles.py _site
           python scripts/build_sitemap.py _site
       - uses: actions/upload-pages-artifact@v3
         if: ${{ !cancelled() }}

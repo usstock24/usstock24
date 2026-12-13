@@ -123,3 +123,8 @@ progress{width:100%;accent-color:#4d84ff;margin:10px 0}
 .daily-more a{color:var(--blue);text-decoration:none}
 .daily-more a:hover{text-decoration:underline}
 @media(max-width:850px){.daily-body{grid-template-columns:1fr}}
+.article-list{margin-top:18px}
+.articles{list-style:none;margin:0;padding:0}
+.articles li+li{border-top:1px solid var(--line)}
+.articles a{display:block;padding:12px 0;color:var(--ink);text-decoration:none}
+.articles a:hover{color:var(--blue)}
