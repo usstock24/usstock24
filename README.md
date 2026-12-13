@@ -143,7 +143,7 @@ python3 scripts/update_market.py
 
 ## 上傳 YouTube Shorts（`scripts/upload_youtube.py`）
 
-自動上傳的整點由 GitHub Variables 的 `YOUTUBE_UPLOAD_HOURS` 決定（沒設定＝重點時段；`all`＝每個整點；也可寫 `7,9,14`），平日全市場休市時 09:00 那則一律上傳。快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。只有重點時段會通知訂閱者。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
+自動上傳的整點由 GitHub Variables 的 `YOUTUBE_UPLOAD_HOURS` 決定（沒設定＝重點時段；`all`＝每個整點；也可寫 `7,9,14`；目前設為 `main`），平日全市場休市時 09:00 那則一律上傳。快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。重點時段會通知訂閱者（19:00 除外）。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
 
 - 第一次：在 Google Cloud 建立 OAuth 用戶端（桌面應用程式），下載成 `.secrets/youtube-client.json`，再執行 `python3 scripts/upload_youtube.py --auth` 登入授權。`.secrets/` 已列在 `.gitignore`。
 - 尚未授權時排程會略過上傳，不影響快報與影片。
@@ -168,7 +168,7 @@ cd us-market-watch && python3 -m http.server 8765
 
 ## 雲端自動執行（GitHub Actions ＋ GitHub Pages）
 
-**短影音長度**：一般整點約 45 秒（旁白 140～260 字）；每天三個重點時段與美股休市日 09:00 那則做加長版，約 90～130 秒，彙整上一個重點時段之後每小時的快報（休市日那則彙整前 24 小時），盤勢只念重點漲跌幅，篇幅留給新聞與觀察重點。重點時段在 `scripts/slots.py`：07:00 美股收盤與台股開盤前重點（週一為週末重點與台股開盤前重點、週六為美股收盤重點）、14:00 台股收盤與美股期貨、21:00（夏令）／22:00（冬令）美股開盤前重點。只有重點時段會通知 YouTube 訂閱者。
+**短影音長度**：都約 45 秒。每天四個重點時段（`scripts/slots.py`）做「重點版」並上傳 YouTube：07:00 美股收盤與台股開盤前重點（週一為週末重點、週六與台股休市日為美股收盤重點）、14:00 台股收盤與美股期貨、19:00 今日焦點、21:00（夏令）／22:00（冬令）美股開盤前重點（美股休市日當晚不上傳）。重點版一支只講一件事、從台股影響切入，結尾預告下一支的時間。其他整點是「一般版」，只放網站。台股休市日若日曆套件沒收錄，補在 `slots.py` 的 `TAIWAN_EXTRA_CLOSED`（證交所公布新年度行事曆後要更新）。
 
 **準時觸發（Cloudflare Worker）**：GitHub 的定時排程在忙碌時可能延遲或整段沒觸發，所以另外用 Cloudflare Workers 的 Cron Triggers，每小時 45、53 分呼叫 GitHub API 啟動「整點快報」。程式在 `cloudflare/trigger-worker.js`，Worker 需要 `GITHUB_TOKEN`（Secret，只開放本存放庫 Actions 讀寫的細粒度金鑰）。GitHub 自己的排程照常保留當備援；同一整點已做好會自動略過。金鑰到期前要重新產生並更新到 Cloudflare。
 
@@ -179,7 +179,7 @@ cd us-market-watch && python3 -m http.server 8765
 - 週一到週五遇到所有市場都休市，台灣時間 09:00 固定一則（新聞範圍放寬到 24 小時）。
 - 日曆套件出問題時一律照常產生，不讓快報中斷。
 
-`.github/workflows/hourly-report.yml` 每小時 45 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每個整點，預約整點公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
+`.github/workflows/hourly-report.yml` 每小時 45 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每天四個重點時段，預約整點公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
 
 - 影片不放進 git（太大）：每次執行用 Actions 快取保留，快取被清掉時由 `scripts/fetch_videos.py` 從線上網站補回。
 - 需要在存放庫 Settings 設定：

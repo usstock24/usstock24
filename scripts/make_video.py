@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from slots import key_series  # noqa: E402 - 每日重點時段
+from slots import is_us_open_slot, key_series  # noqa: E402 - 每日重點時段
 REPORTS_FILE = ROOT / "data" / "reports.json"
 VIDEO_DIR = ROOT / "video"
 OUT_DIR = ROOT / "videos"
@@ -35,7 +35,7 @@ SPEECH_RATE = 200          # say 的語速（每分鐘字數，macOS 預設約 1
 CAPTION_MAX = 22           # 每行字幕最多字數
 PARTS = ["intro", "market", "news", "watch"]
 DISCLAIMER = "以上內容僅供參考，不構成投資建議。"
-OUTRO = "免費提供即時資訊，幫忙按個愛心加訂閱，支持一下！"  # 每支影片結尾都念
+OUTRO = "免費提供即時資訊，幫忙按個愛心加訂閱，支持一下！"  # 一般整點（只放網站）的結尾
 WEEKDAYS = "一二三四五六日"
 
 
@@ -68,7 +68,7 @@ def spoken_title(title: str) -> str:
 def narration_for(report: dict, slot: datetime) -> dict:
     """有旁白稿就用旁白稿；舊快報沒有旁白時，改用快報文字組成。
     開場固定：重點時段念時段名稱（例如「台灣時間 7 點，美股收盤與台股開盤前重點。」），
-    其他整點念「台灣時間 X 點，市場快報。」，接著念標題；結尾一律加上 OUTRO。"""
+    其他整點念「台灣時間 X 點，市場快報。」，接著念標題；結尾見 outro_for。"""
     # 先念標題抓住注意力，再報時間與時段名稱。
     intro = f"{spoken_title(report['title'])}台灣時間 {slot.hour} 點，{key_series(slot) or report.get('theme') or '市場快報'}。"
     if isinstance(report.get("narration"), dict):
@@ -80,25 +80,60 @@ def narration_for(report: dict, slot: datetime) -> dict:
             "news": report["news"],
             "watch": f"觀察重點，{report['watch']}{DISCLAIMER}",
         }
-    parts["watch"] = parts["watch"].rstrip() + promo_line(slot) + OUTRO
+    parts["watch"] = parts["watch"].rstrip() + outro_for(slot)
     return parts
 
 
-def promo_line(slot: datetime) -> str:
-    """07:00 那支在前一晚美股有開盤時，結尾導流到 07:30 的長影片「美股收盤總整理」。"""
-    if key_series(slot) == "週末重點與台股開盤前重點":
-        return "上週完整回顧，請看頻道的美股一週回顧長影片。"
-    if key_series(slot) not in ("美股收盤與台股開盤前重點", "美股收盤重點"):
-        return ""
+def outro_for(slot: datetime) -> str:
+    """結尾口播：重點時段（上傳 YouTube）告訴觀眾下一支什麼時候、講什麼，給一個訂閱的理由。"""
+    if not key_series(slot):
+        return OUTRO
     try:
-        import exchange_calendars
-        from zoneinfo import ZoneInfo
-        ny_date = slot.astimezone(ZoneInfo("America/New_York")).date().isoformat()
-        if not exchange_calendars.get_calendar("XNYS").is_session(ny_date):
-            return ""
-    except Exception:  # noqa: BLE001 - 判斷不了就不加
-        return ""
-    return "完整分析請看七點半的美股收盤總整理。"
+        return key_outro(slot)
+    except Exception as error:  # noqa: BLE001 - 判斷不了就用一般結尾
+        print(f"警告：結尾口播改用一般版（{error}）。", file=sys.stderr)
+        return OUTRO
+
+
+def key_outro(slot: datetime) -> str:
+    from datetime import timedelta
+
+    import generate_report as g
+
+    local = slot.astimezone(g.TAIPEI)
+    if local.hour == 7:
+        if local.weekday() == 5:
+            return "完整分析七點半上片，明天早上還有一週回顧，訂閱頻道就不會錯過。"
+        if local.weekday() != 0 and g.us_trading_day(slot):  # 前一晚美股有開盤，07:30 才有長影片
+            return "完整分析七點半上片，訂閱頻道就不會錯過。"
+    for ahead in range(1, 97):  # 找下一支會上傳的重點時段（跳過週末與休市）
+        following = local + timedelta(hours=ahead)
+        series = key_series(following)
+        if series and g.slot_plan(following) and not (is_us_open_slot(following) and not g.us_trading_day(following)):
+            break
+    else:
+        return OUTRO
+    if following.hour == 7 and following.weekday() == 5:
+        teaser = "告訴你今晚美股怎麼收盤"
+    elif following.hour == 7 and following.weekday() == 0:
+        teaser = "整理週末大事和台股開盤前重點" if g.taiwan_session(following) else "整理週末大事"
+    elif following.hour == 7:
+        teaser = "告訴你今晚美股怎麼影響台股" if g.taiwan_session(following) else "告訴你今晚美股怎麼收盤"
+    elif following.hour == 14:
+        teaser = "告訴你台股收盤重點" if g.taiwan_session(following) else "告訴你美股期貨動向"
+    elif series == "今日焦點":
+        teaser = "講今天最值得看的一件事"
+    else:
+        teaser = "告訴你美股開盤前重點"
+    days = (following.date() - local.date()).days
+    part = "早上" if following.hour < 12 else "下午" if following.hour < 18 else "晚上"
+    if days == 0:
+        when = "今天下午" if part == "下午" else "今晚"
+    elif days == 1:
+        when = "明天" + part
+    else:
+        when = f"週{WEEKDAYS[following.weekday()]}{part}"
+    return f"訂閱頻道，{when} {following.hour % 12 or 12} 點{teaser}。"
 
 
 def load_env_file() -> None:

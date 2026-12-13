@@ -1,7 +1,9 @@
-"""每天三個重點時段（加長版短影音，彙整前幾個小時的重點，並通知 YouTube 訂閱者）。
+"""每天四個重點時段：只有這四支上傳 YouTube Shorts（約 45 秒、一支只講一件事、從台股影響切入）。
+其他整點的快報與影片只放在網站。
 
 ▸ 07:00 美股收盤與台股開盤前重點（台灣時間固定；週一改為「週末重點與台股開盤前重點」、週六改為「美股收盤重點」）
 ▸ 14:00 台股收盤與美股期貨（台灣時間固定）
+▸ 19:00 今日焦點（台灣時間固定）：當天最值得講的一個故事
 ▸ 美股開盤前重點：紐約當地 09:00，台灣時間夏令 21:00、冬令 22:00（自動依美國夏令時間調整）
 """
 from __future__ import annotations
@@ -13,21 +15,52 @@ TAIPEI = ZoneInfo("Asia/Taipei")
 NEW_YORK = ZoneInfo("America/New_York")
 
 
+# 日曆套件還沒收錄的台股休市日（依證交所公告；2025 年修法新增行憲紀念日等假日）。證交所公布新年度行事曆後要補。
+TAIWAN_EXTRA_CLOSED = {
+    "2026-12-25",
+    "2027-02-02", "2027-02-03", "2027-04-06", "2027-04-30", "2027-09-28", "2027-10-11", "2027-10-25",
+    "2027-12-24", "2027-12-31",
+}
+_taiwan_days: dict = {}
+
+
+def taiwan_session(slot: datetime) -> bool:
+    """這個整點的台灣日期台股有沒有開盤；日曆不能用時就當作週一到週五有開。"""
+    day = slot.astimezone(TAIPEI).date()
+    if day not in _taiwan_days:
+        try:
+            import exchange_calendars
+            is_open = bool(exchange_calendars.get_calendar("XTAI").is_session(day.isoformat()))
+        except Exception:  # noqa: BLE001
+            is_open = day.weekday() < 5
+        _taiwan_days[day] = is_open and day.isoformat() not in TAIWAN_EXTRA_CLOSED
+    return _taiwan_days[day]
+
+
 def key_series(slot: datetime) -> str | None:
     """這個整點是重點時段就回傳系列名稱，否則回傳 None。"""
     if slot.astimezone(TAIPEI).hour == 7:
         # 週一早上前一晚沒有美股，改成整理週末消息；週六台股不開盤，不講台股開盤
         weekday = slot.astimezone(TAIPEI).weekday()
-        return {0: "週末重點與台股開盤前重點", 5: "美股收盤重點"}.get(weekday, "美股收盤與台股開盤前重點")
+        if weekday == 0:
+            return "週末重點與台股開盤前重點" if taiwan_session(slot) else "週末重點"
+        return "美股收盤與台股開盤前重點" if taiwan_session(slot) else "美股收盤重點"
     if slot.astimezone(TAIPEI).hour == 14:
-        return "台股收盤與美股期貨"
+        return "台股收盤與美股期貨" if taiwan_session(slot) else "亞股盤勢與美股期貨"
+    if slot.astimezone(TAIPEI).hour == 19:
+        return "今日焦點"
     if slot.astimezone(NEW_YORK).hour == 9:
         return "美股開盤前重點"
     return None
 
 
+def is_us_open_slot(slot: datetime) -> bool:
+    """是不是「美股開盤前重點」那個整點（美股休市日當晚不上傳）。"""
+    return key_series(slot) == "美股開盤前重點"
+
+
 def previous_key_slot(slot: datetime, max_hours: int = 24) -> datetime | None:
-    """往前找上一個重點時段（不含自己），用來決定加長版要彙整哪段期間。"""
+    """往前找上一個重點時段（不含自己），用來決定重點版要參考哪段期間。"""
     from datetime import timedelta
 
     for back in range(1, max_hours + 1):
@@ -38,6 +71,6 @@ def previous_key_slot(slot: datetime, max_hours: int = 24) -> datetime | None:
 
 
 def key_hours(day: datetime) -> list[str]:
-    """某一天重點時段的台灣時間，例如 ['07:00', '14:00', '22:00']。"""
+    """某一天重點時段的台灣時間，例如 ['07:00', '14:00', '19:00', '22:00']。"""
     base = day.astimezone(TAIPEI).replace(minute=0, second=0, microsecond=0)
     return [f"{hour:02d}:00" for hour in range(24) if key_series(base.replace(hour=hour))]

@@ -30,7 +30,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from slots import key_series, previous_key_slot  # 每日重點時段（同一資料夾）
+from slots import TAIWAN_EXTRA_CLOSED, key_series, previous_key_slot, taiwan_session  # 每日重點時段（同一資料夾）
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS_FILE = ROOT / "data" / "reports.json"
@@ -48,15 +48,17 @@ NARRATION_PARTS = ["intro", "market", "news", "watch"]  # 短影音四段旁白�
 # 旁白字數：提示裡給 Claude 的「目標」比檢查用的「容許範圍」窄，模型算字數常差個幾十字，
 # 留緩衝才不會為了超出幾個字就整則重寫（每次重寫都要再付一次 API 費用）。
 NARRATION_CHARS = (140, 290)       # 一般版容許範圍（約 45～55 秒）
-NARRATION_CHARS_LONG = (400, 720)  # 加長版容許範圍（約 80～140 秒）：重點時段與美股休市日 09:00 那則
+NARRATION_CHARS_LONG = (130, 235)  # 重點版容許範圍（約 45 秒）：上傳 YouTube 的重點時段與休市日 09:00 那則
 PART_TARGETS = {                   # 提示裡各段的目標字數
     "normal": {"intro": (12, 18), "market": (70, 100), "news": (40, 60), "watch": (40, 60)},
-    "long": {"intro": (12, 18), "market": (50, 80), "news": (220, 320), "watch": (140, 220)},
+    "long": {"intro": (12, 18), "market": (35, 50), "news": (65, 90), "watch": (40, 55)},
 }
-LONG_MARKET_MAX = 100              # 加長版的盤勢段只講重點漲跌幅，篇幅留給彙整的新聞與觀察重點
-LONG_PART_MIN = {"news": 170, "watch": 110}
-LONG_NEWS_WINDOW_HOURS = 12        # 加長版的候選新聞範圍
-RECAP_MAX_REPORTS = 10             # 加長版最多彙整前面幾則快報
+LONG_MARKET_MAX = 70               # 重點版的 market 只講這件事的市場反應
+LONG_PART_MIN = {"news": 45}
+TITLE_MAX_KEY = 24                 # 重點版標題字數上限（提示寫 20，留一點緩衝）
+TAIWAN_WORDS = ["台股", "台積電", "台灣", "台幣", "加權指數", "供應鏈"]  # 重點版開頭要帶到台股影響
+LONG_NEWS_WINDOW_HOURS = 12        # 重點版的候選新聞範圍
+RECAP_MAX_REPORTS = 10             # 重點版最多參考前面幾則快報
 SCREEN_POINT_MAX = 36              # 影片新聞畫面每條重點的字數上限（提示寫 28，留一點緩衝）
 # 觀察重點與旁白不得出現的買賣建議用語（避免構成投資建議）。
 BANNED_WORDS = ["買入", "買進", "賣出", "加碼", "減碼", "布局", "進場", "出場", "抄底", "停損", "停利", "目標價", "建議買", "建議賣"]
@@ -108,7 +110,7 @@ SYSTEM_PROMPT = """你是台灣財經網站「美股 24 小時觀測站」的編
 - 使用繁體中文與台灣慣用語（例如「標普 500」「那斯達克」「殖利率」「財測」）。
 - 只能使用使用者提供的新聞與報價資料。不得加入資料裡沒有的數字、公司、事件或推測的原因。
 - 從候選新聞中挑一則對美股投資人最重要、最新的作為本則主題，並在 news_id 填入它的編號。與美股、總經、利率、匯率、原物料或大型企業無關的新聞（例如社會新聞、與市場無關的國際新聞）一律不選；個股評價、選股推薦類文章也盡量不選。
-- title：18 字以內，以最抓人的數字或事件開頭（例如「費半重挫 4.69% 輝達領跌」），影片開場第一句就念標題，要讓人想看下去；不要和前幾小時用同樣的句型。
+- title：18 字以內（重點版依【這一支只講一件事】的寫法），以最抓人的數字或事件開頭（例如「費半重挫 4.69% 輝達領跌」），影片開場第一句就念標題，要讓人想看下去；不要和前幾小時用同樣的句型。
 - market（盤勢追蹤）：一到兩句，依資料開頭的【本時段重點】決定要講哪些市場，不要每次都只講美股前一交易日收盤：
   - 亞洲時段：以台股、日韓、港陸股市為主，再用美股期貨說明美股目前動向。
   - 歐洲開盤時段：以歐股開盤與亞股收盤為主，加上美股期貨。
@@ -128,9 +130,9 @@ SYSTEM_PROMPT = """你是台灣財經網站「美股 24 小時觀測站」的編
   旁白不要重複：標題會在開場念出來，後面每一段都要講新的資訊，不重述前面（含標題）已說過的事件或結論。
   同一個數字（例如 4.85%、39018.97）在標題與旁白中只能出現一次；標題已說過的數字，盤勢段改說其他市場或改用不含該數字的描述。
   news 不要再講 market 已說過的盤勢；watch 直接講接下來要看什麼，不複述前面的新聞或數字。
-- screen_points（影片新聞畫面上的條列文字）：加長版必填 2 到 4 條，依 narration.news 講到的順序，每條是一則新聞的重點，
+- screen_points（影片新聞畫面上的條列文字）：重點版必填 2 到 3 條，依 narration.news 講到的順序，每條是這件事的一個重點，
   不超過 28 字，不要寫消息來源（例如「聯準會升息一碼，暗示還會再升」），數字照抄資料。一般版給空陣列 []。
-- watch_points（影片觀察重點畫面上的條列文字）：加長版必填 2 到 4 條，依 narration.watch 講到的順序，
+- watch_points（影片觀察重點畫面上的條列文字）：重點版必填 1 到 3 條，依 narration.watch 講到的順序，
   旁白提到的每個事件或觀察點都要有一條（含時間點，例如「今晚 21:30 美國 CPI，高於預期恐壓抑科技股」），
   每條不超過 28 字，數字照抄資料。不要放免責聲明。一般版給空陣列 []。
 - 所有百分比保留資料中的小數位數；不要自行換算或四捨五入出新的數字。
@@ -277,6 +279,52 @@ def yahoo_chart(symbol: str) -> dict:
     }
 
 
+def session_day(symbol: str, timestamp: int, tz: ZoneInfo):
+    """這個時間屬於哪個交易日。美股期貨與美元指數從紐約傍晚開始算下一個交易日。"""
+    shift = 6 if symbol.endswith("=F") or symbol == "DX-Y.NYB" else 0
+    return (datetime.fromtimestamp(timestamp, tz) + timedelta(hours=shift)).date()
+
+
+def previous_close(symbol: str, market_time: int) -> float | None:
+    """自己從歷史資料找「前一個交易日收盤」。
+
+    Yahoo 的 previousClose 有時會落後一個交易日（2026/12/8 台股實際漲 0.23%，卻算成跌 4.85%），不能直接用。
+    以日線為準，再用 5 分鐘線確認前一個交易日是哪天；日線還沒更新時改用 5 分鐘線最後一筆。
+    兩種資料對不起來就回傳 None（這個市場這次不報漲跌，寧可不講也不要講錯）。
+    """
+    def closes(span: str, interval: str) -> tuple[dict, ZoneInfo]:
+        query = urllib.parse.urlencode({"range": span, "interval": interval})
+        request = urllib.request.Request(
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{query}",
+            headers={"User-Agent": "Mozilla/5.0 (us-market-watch)"},
+        )
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.load(response)["chart"]["result"][0]
+        tz = ZoneInfo(result["meta"].get("exchangeTimezoneName") or "UTC")
+        rows = (result.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
+        # 日線的時間是交易日當天開盤（期貨是當天零時），不需要位移；5 分鐘線才要換算交易日。
+        by_day = {}
+        for stamp, close in zip(result.get("timestamp") or [], rows):
+            if close:
+                day = session_day(symbol, stamp, tz) if interval != "1d" else datetime.fromtimestamp(stamp, tz).date()
+                by_day[day] = close
+        return by_day, tz
+
+    daily, tz = closes("1mo", "1d")
+    intraday, _ = closes("5d", "5m")
+    today = session_day(symbol, market_time, tz)
+    days = [day for day in {*daily, *intraday} if day < today and day.weekday() < 5 or (symbol == "BTC-USD" and day < today)]
+    if not days:
+        return None
+    last_day = max(days)
+    exact, rough = daily.get(last_day), intraday.get(last_day)
+    if exact and rough:
+        # 期貨的日線是結算價、5 分鐘線是最後成交價，正常就會差一點；現貨指數兩者應該幾乎相同。
+        tolerance = 0.03 if symbol.endswith("=F") else 0.01
+        return exact if abs(exact / rough - 1) < tolerance else None
+    return exact or rough
+
+
 def load_world(mock_dir: Path | None) -> dict:
     """抓全球行情；個別代號失敗就略過，不影響快報。"""
     if mock_dir:
@@ -285,7 +333,14 @@ def load_world(mock_dir: Path | None) -> dict:
     world = {}
     for _, symbol, _ in WORLD:
         try:
-            world[symbol] = yahoo_chart(symbol)
+            quote = yahoo_chart(symbol)
+            if quote.get("time"):
+                stale, quote["prev"] = quote["prev"], previous_close(symbol, quote["time"])
+                if quote["prev"] is None:
+                    print(f"警告：{symbol} 前一交易日收盤對不起來，這次不報漲跌。", file=sys.stderr)
+                elif stale and abs(stale / quote["prev"] - 1) > 0.002:
+                    print(f"注意：{symbol} 的前收 Yahoo 給 {stale:.2f}，改用 {quote['prev']:.2f}。", file=sys.stderr)
+            world[symbol] = quote
         except Exception as error:  # noqa: BLE001 - 單一行情失敗不應中斷
             print(f"警告：{symbol} 行情讀取失敗（{error}）", file=sys.stderr)
     return world
@@ -329,6 +384,8 @@ def other_markets_open(slot: datetime) -> list[str]:
             print(f"警告：{code} 交易日曆無法使用（{str(error)[:80]}），略過這個市場。", file=sys.stderr)
             continue
         for session in sessions:
+            if code == "XTAI" and session.date().isoformat() in TAIWAN_EXTRA_CLOSED:
+                continue
             if cal.session_open(session) <= moment and cal.session_close(session) > moment - pd.Timedelta(hours=1):
                 open_codes.append(code)
                 break
@@ -426,6 +483,9 @@ def session_focus(slot: datetime) -> str:
     # 週末：美股週五收盤後到美股期貨週日晚間（約台灣週一 07 點）重新開盤前。
     if (tw.weekday() == 5 and tw_hour >= 7) or tw.weekday() == 6 or (tw.weekday() == 0 and tw_hour < 7):
         return "週末休市：全球股市與美股期貨休市，回顧上週美股收盤並說明本週焦點。"
+    if tw.weekday() == 0 and tw_hour < 12:  # 紐約還是週日：期貨剛恢復交易，不是美國假日
+        return ("週一早上：美股期貨剛恢復交易、台股與亞股準備開盤或剛開盤。以美股期貨與亞股為主，並回顧上週五美股收盤；"
+                "美股今晚才開盤，不要寫「美股今天休市」。")
     try:
         us_open = us_trading_day(slot)
     except Exception:  # noqa: BLE001
@@ -461,7 +521,8 @@ def describe_world(world: dict, now: datetime) -> list[str]:
                     session = name
             if not (session and last and quote.get("price")):
                 continue
-            base = quote["price"] if session == "盤後" else quote.get("prev")
+            # 盤前與盤後都和「最近一次正式收盤」比。盤前若用 previousClose 會多算前一天的漲跌。
+            base = quote["price"]
             if not base:
                 continue
             price, change = last[1], last[1] - base
@@ -497,7 +558,7 @@ def clip(text: str | None) -> str:
 
 
 def is_long_form(slot: datetime) -> bool:
-    """重點時段（見 scripts/slots.py，依夏令／冬令調整）與美股休市日每天那一則做加長版。"""
+    """重點時段（見 scripts/slots.py，依夏令／冬令調整）與美股休市日每天那一則做重點版。"""
     if key_series(slot):
         return True
     try:
@@ -510,42 +571,70 @@ def narration_range(slot: datetime) -> tuple[int, int]:
     return NARRATION_CHARS_LONG if is_long_form(slot) else NARRATION_CHARS
 
 
+KEY_BRIEFS = {  # 重點時段 → 這一支要講的那一件事
+    "美股收盤與台股開盤前重點": "昨晚美股最重要的一件事，以及它對今天台股（台積電、半導體、相關族群或新台幣）的意義。",
+    "週末重點與台股開盤前重點": "週末最重要的一件消息，以及它對今天台股開盤的意義；不要寫成美股昨晚收盤。",
+    "美股收盤重點": "昨晚美股收盤最重要的一件事與原因。今天台股不開盤，不要講台股開盤或今天台股怎麼走。",
+    "台股收盤與美股期貨": "今天台股收盤最重要的一件事：漲跌多少、資料裡有的原因是什麼，以及今晚美股要看哪一個訊號。",
+    "週末重點": "週末最重要的一件消息，以及它對本週市場的意義；不要寫成美股昨晚收盤。",
+    "亞股盤勢與美股期貨": "今天亞股或美股期貨最重要的一件事與原因，以及今晚美股要看哪一個訊號。",
+    "今日焦點": "今天最值得講的一個故事：一家公司、一個產業或一個事件，說清楚發生什麼事、為什麼重要、和台灣投資人或供應鏈有什麼關係。不要寫成盤勢總覽。",
+    "美股開盤前重點": "今晚美股開盤前最需要知道的一件事，以及明天台股可以觀察什麼。",
+}
+
+
+def needs_taiwan_angle(slot: datetime) -> bool:
+    """重點時段要從台股影響切入；台股當天休市就不硬講。"""
+    return key_series(slot) is not None and taiwan_session(slot)
+
+
+def key_note(slot: datetime) -> str:
+    """重點版（上傳 YouTube 的那幾支）的寫法：一支只講一件事，從台股影響切入。"""
+    brief = KEY_BRIEFS.get(key_series(slot) or "", "過去一天最重要的一件事與它的影響。")
+    note = (f"【這一支只講一件事】{brief}"
+            "先從候選新聞與資料最後的「前幾小時的快報重點」裡選出最重要的一件，整支影片都圍繞它，其他消息一律不提。"
+            "title（20 字以內）：像在回答觀眾「這跟我有什麼關係」，把最重要的事實和影響放在一起，可以用問句"
+            "（例如「費半大漲 4.49% 台積電跟得上嗎」「台股為什麼重挫 4.75%」）；不要只堆兩個數字，也不要誇大或預言漲跌。"
+            "market：一兩句說這件事反映在市場上的漲跌幅，最多講兩個市場，只念百分比，不念點位或價格。"
+            "news：說清楚發生什麼事、為什麼，標明消息來源；原因只能用資料裡有的，資料沒寫原因就不要猜。"
+            "watch：只講一個接下來最該看的訊號，以及不同結果代表什麼；資料有明確時間才說時間。")
+    if needs_taiwan_angle(slot):
+        note += ("title 或 market 的第一句要直接提到台股、台積電、台灣供應鏈或新台幣，讓台灣觀眾馬上知道和自己的關係。"
+                 "對台股的影響要用資料裡的事實連起來（例如台股、費半的漲跌幅，或同產業的關係），"
+                 "用「可以觀察」「市場會關注」這類說法，不要斷言台股會漲或會跌。")
+    elif key_series(slot):
+        note += "台股今天休市，不要描述台股今天的走勢。"
+    try:
+        if slot.astimezone(TAIPEI).hour >= 14 and not us_trading_day(slot):
+            note += "今晚美股休市（美國假日），不要說今晚美股開盤或請觀眾看今晚美股，改講下一個要看的訊號。"
+    except Exception:  # noqa: BLE001
+        pass
+    return note
+
+
 def length_note(slot: datetime) -> str:
     long_form = is_long_form(slot)
     targets = PART_TARGETS["long" if long_form else "normal"]
     total = (sum(low for low, _ in targets.values()), sum(high for _, high in targets.values()))
     parts = "、".join(f"{part} {low}～{high} 字" for part, (low, high) in targets.items())
     series = key_series(slot)
-    theme = f"本則是每日重點時段「{series}」。" if series else ""
-    note = (f"{theme}【旁白長度】{'加長版，約 90 到 130 秒' if long_form else '一般版，約 45 秒'}。"
+    theme = f"本則是每日重點時段「{series}」，會上傳 YouTube。" if series else ""
+    note = (f"{theme}【旁白長度】{'重點版，約 45 秒' if long_form else '一般版，約 45 秒'}。"
             f"各段目標：{parts}，四段合計約 {total[0]}～{total[1]} 字。"
             "字數以字元計算：中文字、標點、空格、數字與英文字母每個都算一字（例如 38556.98 算 8 字）。"
             "寧可短一點也不要超過，內容寫不下就刪掉次要的細節。")
     if not long_form:
         note += ("一般版的旁白只講現在正在交易的市場：行情資料中標示「交易中」的指數與期貨。"
-                 "標示「今日已收盤」「尚未開盤」或「非盤中」的收盤行情不要念，收盤行情留給加長版講。"
+                 "標示「今日已收盤」「尚未開盤」或「非盤中」的收盤行情不要念，收盤行情留給重點版講。"
                  "如果目前沒有任何市場在交易，market 用一兩句帶過即可（例如美股休市、期貨暫停交易），"
                  "篇幅留給新聞與觀察重點。這條只限旁白；網頁文字欄位 market 照常寫。")
     if long_form:
-        note += ("加長版是彙整：資料最後的「前幾小時的快報重點」是上一個重點時段之後每小時發過的快報，"
-                 "請把這段期間最重要的事整理成一則完整的回顧，再加上本時段的最新新聞。"
-                 "market（盤勢）只念重點市場的漲跌幅（例如「台股跌 1.2%、那斯達克期貨漲 0.4%」），"
-                 "不要念指數點位或價格，也不要逐一列出所有市場，挑三到五個最重要的即可。"
-                 "news 是重點：依重要性串起這段期間的兩到四則新聞（可用前幾小時快報與候選新聞的內容，說出各自的消息來源），"
-                 "交代來龍去脈與對市場的影響；"
-                 "watch 說明接下來兩到三個值得注意的事件或數據、各自的時間點，以及不同結果分別代表什麼意義。"
-                 "加長不代表重複，每一句都要是新的資訊；網頁文字欄位（title、market、news、watch）照常只寫選定的那一則新聞。"
-                 "另外三個加強重點（長度不變，用來取代次要的細節，不要因此加長）："
-                 "一、title 要一眼抓住人：以這段期間最大的數字或最重要的事件開頭（例如「費半大漲 3.29% 美光飆 11%」）；"
-                 "二、news 裡加一則「個股焦點」：從資料的「大型股當日漲跌」挑漲跌最大、且新聞或快報有提到原因的一檔，"
-                 "用一兩句說明漲跌幅與原因，沒有原因就不要硬講；"
-                 "三、watch 第一句講「接下來的行事曆」：資料中有提到時間的事件（經濟數據公布、財報、央行會議、美股開盤等），"
-                 "說出台灣時間；資料沒有明確時間就說「今晚」「明天」這類相對時間，不要自己編時間。")
+        note += key_note(slot)
     return note
 
 
 def stock_mover_lines(limit: int = 8) -> list[str]:
-    """加長版的個股焦點用：美國大型股最近一個交易日漲跌最大的幾檔（data/market.json）。"""
+    """重點版的個股焦點用：美國大型股最近一個交易日漲跌最大的幾檔（data/market.json）。"""
     try:
         market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -558,14 +647,14 @@ def stock_mover_lines(limit: int = 8) -> list[str]:
 
 
 def recap_lines(slot: datetime, reports: list[dict]) -> list[str]:
-    """加長版要彙整的前幾小時快報：上一個重點時段（含）之後到這個整點之前；休市日那則看前 24 小時。"""
+    """重點版要彙整的前幾小時快報：上一個重點時段（含）之後到這個整點之前；休市日那則看前 24 小時。"""
     start = previous_key_slot(slot) if key_series(slot) else None
     start = start or slot - timedelta(hours=24)
     picked = [r for r in reports if start.isoformat() <= r["slot"] < slot.isoformat()]
     picked = sorted(picked, key=lambda r: r["slot"])[-RECAP_MAX_REPORTS:]
     if not picked:
         return []
-    lines = [f"### 前幾小時的快報重點（{start.astimezone(TAIPEI):%m/%d %H:%M} 起，加長版請彙整）"]
+    lines = [f"### 前幾小時的快報重點（{start.astimezone(TAIPEI):%m/%d %H:%M} 起，從中挑最重要的一件）"]
     for report in picked:
         at = datetime.fromisoformat(report["slot"]).astimezone(TAIPEI)
         lines.append(f"{at:%m/%d %H:%M}｜{report.get('title', '')}｜新聞（{report.get('source', '')}）：{report.get('news', '')}"
@@ -582,13 +671,15 @@ def set_recent_reports(slot: datetime, reports: list[dict]) -> None:
     """記下這個整點之前最近幾則快報，給提示詞與重複檢查用。"""
     global _recent_reports
     earlier = sorted([r for r in reports if r["slot"] < slot.isoformat()], key=lambda r: r["slot"], reverse=True)
+    if is_long_form(slot):  # 重點版只和前幾支重點版比（YouTube 上看得到的那幾支）
+        earlier = [r for r in earlier if key_series(datetime.fromisoformat(r["slot"]))]
     _recent_reports = earlier[:RECENT_FOR_DEDUP]
 
 
 def recent_note(slot: datetime) -> str:
-    if is_long_form(slot) or not _recent_reports:
+    if not _recent_reports:
         return ""
-    lines = ["## 前幾小時已發布的快報（這一則不要重複）"]
+    lines = [f"## {'前幾支上傳 YouTube 的影片' if is_long_form(slot) else '前幾小時已發布的快報'}（這一則不要重複）"]
     for report in _recent_reports:
         at = datetime.fromisoformat(report["slot"]).astimezone(TAIPEI)
         lines.append(f"{at:%H:%M}｜標題：{report.get('title', '')}｜新聞：{report.get('news', '')}")
@@ -689,7 +780,7 @@ def closed_numbers(quote_lines: list[str], other_text: str) -> set[str]:
 
 def validate(answer: dict, candidates: list[dict], source_text: str,
              chars: tuple[int, int] = NARRATION_CHARS, long_form: bool = False,
-             closed: set[str] | None = None) -> list[str]:
+             closed: set[str] | None = None, taiwan_angle: bool = False) -> list[str]:
     problems = []
     news_id = answer.get("news_id")
     if not isinstance(news_id, int) or not 0 <= news_id < len(candidates):
@@ -733,16 +824,20 @@ def validate(answer: dict, candidates: list[dict], source_text: str,
             spoken_closed = sorted(numbers_in(narration.get(part, "")) & closed)
             if spoken_closed:
                 problems.append(f"一般版的 narration.{part} 念了已收盤或未開盤市場的行情（{'、'.join(spoken_closed)}），"
-                                "收盤行情留給加長版，旁白只講交易中的市場")
-    if not long_form:
-        similar = title_too_similar(answer.get("title", ""))
-        if similar:
-            problems.append(f"title 和前幾小時的「{similar}」太像，請換一則新聞或換一個角度，標題要明顯不同")
+                                "收盤行情留給重點版，旁白只講交易中的市場")
+    similar = title_too_similar(answer.get("title", ""))
+    if similar:
+        problems.append(f"title 和前面的「{similar}」太像，請換一則新聞或換一個角度，標題要明顯不同")
+    if long_form and len(answer.get("title", "")) > TITLE_MAX_KEY:
+        problems.append(f"title 有 {len(answer['title'])} 字，不可超過 {TITLE_MAX_KEY} 字")
+    if taiwan_angle and not any(w in f"{answer.get('title', '')}{narration.get('market', '')}" for w in TAIWAN_WORDS):
+        problems.append("title 或 narration.market 要提到台股、台積電、台灣供應鏈或新台幣，讓台灣觀眾知道和自己的關係")
     if long_form:
         for field, part in (("screen_points", "news"), ("watch_points", "watch")):
             points = answer.get(field) if isinstance(answer.get(field), list) else []
-            if not 2 <= len(points) <= 4:
-                problems.append(f"加長版的 {field} 要有 2 到 4 條（目前 {len(points)} 條），對應旁白 {part} 講到的每個重點")
+            fewest = 1 if field == "watch_points" else 2  # 觀察重點只講一個訊號，一條也可以
+            if not fewest <= len(points) <= 3:
+                problems.append(f"重點版的 {field} 要有 {fewest} 到 3 條（目前 {len(points)} 條），對應旁白 {part} 講到的每個重點")
             for index, point in enumerate(points):
                 if not isinstance(point, str) or not point.strip():
                     problems.append(f"{field} 第 {index + 1} 條是空的")
@@ -753,13 +848,13 @@ def validate(answer: dict, candidates: list[dict], source_text: str,
                         if number not in allowed:
                             problems.append(f"{field} 第 {index + 1} 條的數字「{number}」在原始資料裡找不到")
         if len(narration.get("market", "")) > LONG_MARKET_MAX:
-            problems.append(f"加長版的 narration.market 不可超過 {LONG_MARKET_MAX} 字，只念重點漲跌幅，篇幅移到 news 與 watch")
+            problems.append(f"重點版的 narration.market 不可超過 {LONG_MARKET_MAX} 字，只念重點漲跌幅，篇幅移到 news 與 watch")
         levels = re.findall(r"\d[\d,]*\.\d+(?!\d|%)", narration.get("market", ""))
         if levels:
-            problems.append(f"加長版的 narration.market 只念漲跌幅（%），不要念點位或價格：{'、'.join(levels)}")
+            problems.append(f"重點版的 narration.market 只念漲跌幅（%），不要念點位或價格：{'、'.join(levels)}")
         for part, minimum in LONG_PART_MIN.items():
             if len(narration.get(part, "")) < minimum:
-                problems.append(f"加長版的 narration.{part} 至少要 {minimum} 字")
+                problems.append(f"重點版的 narration.{part} 至少要 {minimum} 字")
     return problems
 
 
@@ -798,7 +893,7 @@ def build_report(slot: datetime, candidates: list[dict], quote_lines: list[str],
     ) + "\n" + slot.strftime("%m/%d %H:%M %Y") + f" {slot.month}/{slot.day} {slot.hour} {slot.hour % 12 or 12}"
     news_text = f"{chosen['headline']}\n{clip(chosen.get('summary'))}" if chosen else ""
     problems = validate(answer, candidates, source_text, narration_range(slot), is_long_form(slot),
-                        closed_numbers(quote_lines, news_text))
+                        closed_numbers(quote_lines, news_text), needs_taiwan_angle(slot))
     if problems:
         return None, problems
     return {
@@ -865,7 +960,7 @@ def update_market() -> None:
 
 
 def upload_youtube(slot: str) -> None:
-    """每個整點的影片都上傳 YouTube（預約整點公開）；尚未授權或失敗都不影響快報。"""
+    """重點時段的影片上傳 YouTube（預約整點公開），其他整點由 upload_youtube.py 略過；尚未授權或失敗都不影響快報。"""
     try:
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "upload_youtube.py"), "--auto", "--slot", slot[:13]],
@@ -963,7 +1058,7 @@ def main() -> int:
     theme = theme_for(slot)
     if long_form or theme in ("個股焦點", "數字看盤", "台股連動"):
         recap = [*stock_mover_lines(), *recap]
-    if theme == "盤前焦點":
+    if theme == "盤前焦點" or (long_form and session_focus(slot).startswith("美股盤前")):
         recap = [*premarket_lines(), *recap]
     quote_lines = [f"【本時段重點】{session_focus(slot)}", *describe_world(load_world(args.mock), now),
                    "### 美股 ETF（Finnhub）", *describe_quotes(quotes, now), *recap]
