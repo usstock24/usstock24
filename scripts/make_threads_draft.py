@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""每天早上寫好兩版 Threads 貼文草稿，存到 data/threads.json，給 threads-draft.html 顯示。
+
+  python scripts/make_threads_draft.py            # 排程用：台灣時間 6～11 點、今天還沒寫過才做
+  python scripts/make_threads_draft.py --force    # 立刻重寫今天的草稿
+
+- 週一到週六：以 07:00 那則重點快報為主題；那天沒有 07:00 快報就不寫。
+- 週日：一週回顧（和 07:30 的長影片同一個主題）。
+- 只寫草稿，不會自動發文；由人加上看法後自己貼到 Threads。
+- 草稿中的數字都要能在資料裡找到，否則請 Claude 修改。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import generate_report as g  # noqa: E402
+import make_longform as lf  # noqa: E402
+from slots import TAIPEI, key_series, taiwan_session  # noqa: E402
+
+DRAFT_FILE = ROOT / "data" / "threads.json"
+KEEP_DAYS = 7
+ATTEMPTS = 4
+BODY_CHARS = (40, 200)
+QUESTION_MAX = 45
+NUMBERS_MAX = 4
+TOPICS = ["美股", "台股", "半導體", "AI", "總經"]
+# 二手快報的數字不拿來寫貼文，只用行情、新聞與當天 07:00 那則。
+SKIP_SECTIONS = ("## 前一晚到現在每小時的快報", "## 上週每天的重點")
+
+SCHEMA = {
+    "type": "object",
+    "properties": {"posts": {"type": "array", "items": {
+        "type": "object",
+        "properties": {"body": {"type": "string"}, "question": {"type": "string"},
+                       "topic": {"type": "string", "enum": TOPICS}},
+        "required": ["body", "question", "topic"], "additionalProperties": False}}},
+    "required": ["posts"], "additionalProperties": False,
+}
+
+SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文草稿。讀者是台灣的上班族投資人，早上滑手機時看到。
+帳號主人會在草稿後面加上自己的一句看法，再自己發布。
+
+寫 2 則，講同一個主題、但寫法明顯不同：
+- 第 1 則「重點版」：先講最重要的事實，再用一兩句說明和台股或台灣投資人的關係。
+- 第 2 則「好奇版」：從一個反差、疑問或容易誤解的地方切入，再給出事實。
+
+每則的欄位：
+- body：60 到 150 字，2 到 4 個短段落，段落之間用一個空行。像真人聊天，句子短，不要新聞稿口吻。
+- question：最後一句，問讀者一個具體、容易回答的問題，30 字以內。不要問「你怎麼看」這種空泛的問題。
+- topic：最適合的主題。
+
+規則：
+- 只能用資料裡的數字、公司、事件與原因；資料沒寫原因就不要猜。漲跌幅照抄，保留小數。每則最多 3 個數字。
+- 說清楚是哪一天的數字（例如「上週五」「昨晚」），依資料中的日期與今天星期幾判斷。
+- 中文與英文、數字之間加一個半形空格。
+- 不要寫網址、主題標籤（#）、條列符號，也不要叫人追蹤或看影片；表情符號每則最多一個。
+- 不要替帳號主人編造個人經驗、持股或預測（不寫「我買了」「我認為會漲」）。
+- 只描述市場，不給買賣建議，不斷言會漲或會跌；不得出現買進、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼。"""
+
+
+def read_drafts() -> list[dict]:
+    try:
+        return json.loads(DRAFT_FILE.read_text(encoding="utf-8"))["drafts"]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
+def morning_report(day: str) -> dict | None:
+    reports = json.loads(g.REPORTS_FILE.read_text(encoding="utf-8"))["reports"]
+    return next((r for r in reports if r["slot"].startswith(f"{day}T07")), None)
+
+
+def source_for(now: datetime, kind: str, report: dict | None) -> str:
+    text, _ = lf.collect(now, kind)
+    sections = re.split(r"(?m)^(?=## )", text)
+    lines = ["".join(s for s in sections if not s.startswith(SKIP_SECTIONS)).strip()]
+    if kind == "weekly":
+        today = next((v for v in lf.read_longform()["videos"] if v["date"] == now.astimezone(TAIPEI).date().isoformat()), None)
+        lines.append("## 這一則的主題\n一週回顧：上週最重要的一件事，以及本週要看什麼。「上週」是剛結束的這一週，「本週」是明天開始的這一週。")
+        if today:
+            lines.append(f"今天的長影片：{today['title']}。{today['summary']}")
+    else:
+        slot = datetime.fromisoformat(report["slot"])
+        lines.append(f"## 這一則的主題（今天 07:00「{key_series(slot)}」）\n標題：{report['title']}\n盤勢：{report['market']}\n"
+                     f"新聞（{report['source']}）：{report['news']}\n觀察：{report['watch']}")
+        if not taiwan_session(now):
+            lines.append("今天台股不開盤，不要寫今天台股開盤或今天台股怎麼走。")
+    return "\n\n".join(lines)
+
+
+def validate(answer: dict, source: str) -> list[str]:
+    problems = []
+    posts = answer.get("posts") or []
+    if len(posts) != 2:
+        problems.append(f"posts 要剛好 2 則（目前 {len(posts)} 則）")
+    allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED
+    for i, post in enumerate(posts, 1):
+        text = f"{post['body']}\n{post['question']}"
+        size = len(post["body"])
+        if not BODY_CHARS[0] <= size <= BODY_CHARS[1]:
+            problems.append(f"第 {i} 則 body 有 {size} 字，要在 60 到 150 字左右")
+        if len(post["question"]) > QUESTION_MAX:
+            problems.append(f"第 {i} 則 question 太長，請縮到 30 字以內")
+        for number in g.numbers_in(text) - allowed:
+            problems.append(f"第 {i} 則的數字「{number}」在資料裡找不到")
+        if len(re.findall(r"\d[\d,]*\.\d+", text)) > NUMBERS_MAX:
+            problems.append(f"第 {i} 則數字太多，最多留 3 個")
+        for word in g.BANNED_WORDS:
+            if word in text:
+                problems.append(f"第 {i} 則出現不可使用的字眼「{word}」")
+        if re.search(r"https?://|www\.|#", text):
+            problems.append(f"第 {i} 則不可有網址或主題標籤")
+    return problems
+
+
+def ask(prompt: str) -> dict:
+    import anthropic
+
+    response = anthropic.Anthropic().beta.messages.create(
+        model=g.MODEL, max_tokens=8000, system=SYSTEM,
+        messages=[{"role": "user", "content": prompt}],
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
+        betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+    )
+    if response.stop_reason in ("refusal", "max_tokens"):
+        raise RuntimeError(f"Claude 未完成草稿（{response.stop_reason}）")
+    return json.loads("".join(b.text for b in response.content if b.type == "text"))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--force", action="store_true", help="不管時間與是否寫過，立刻重寫今天的草稿")
+    args = parser.parse_args()
+    g.load_env_file()
+    now = datetime.now(timezone.utc)
+    local = now.astimezone(TAIPEI)
+    day = local.date().isoformat()
+    drafts = read_drafts()
+    if not args.force:
+        if not 6 <= local.hour <= 11:
+            print("Threads 草稿：不是早上，略過。")
+            return 0
+        if any(d["date"] == day for d in drafts):
+            print("Threads 草稿：今天已經寫過，略過。")
+            return 0
+    kind = "weekly" if local.weekday() == 6 else "daily"
+    report = None if kind == "weekly" else morning_report(day)
+    if kind == "daily" and not report:
+        print("Threads 草稿：今天沒有 07:00 快報，略過。")
+        return 0
+
+    source = source_for(now, kind, report)
+    prompt = source
+    for attempt in range(ATTEMPTS):
+        answer = ask(prompt)
+        problems = validate(answer, source)
+        if not problems:
+            break
+        print(f"第 {attempt + 1} 次草稿未通過：", *problems, sep="\n  - ", file=sys.stderr)
+        prompt = (f"{source}\n\n## 上一版未通過檢查，請只修正這些問題，其他文字不變\n" + "\n".join(f"- {p}" for p in problems)
+                  + "\n\n### 上一版\n" + json.dumps(answer, ensure_ascii=False))
+    else:
+        print("錯誤：Threads 草稿未通過檢查，今天先不更新。", file=sys.stderr)
+        return 1
+
+    cutoff = (local.date() - timedelta(days=KEEP_DAYS)).isoformat()
+    entry = {"date": day, "kind": kind, "title": report["title"] if report else "美股一週回顧",
+             "generatedAt": local.replace(microsecond=0).isoformat(),
+             "posts": [{k: p[k].strip() for k in ("body", "question", "topic")} for p in answer["posts"]]}
+    drafts = [entry, *[d for d in drafts if d["date"] != day and d["date"] > cutoff]]
+    DRAFT_FILE.write_text(json.dumps({"drafts": drafts}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"Threads 草稿：已寫好 {day}（{'一週回顧' if kind == 'weekly' else entry['title']}）")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

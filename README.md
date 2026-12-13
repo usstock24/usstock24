@@ -152,6 +152,10 @@ python3 scripts/update_market.py
 - 每支上傳約用掉 1,600 單位 API 配額（預設每日 10,000），一天 4 支沒問題。
 - 需要：`python3 -m pip install --user google-api-python-client google-auth-oauthlib`。
 
+## Threads 草稿（`scripts/make_threads_draft.py`）
+
+每天早上 07:00 快報做好後，寫兩版貼文草稿存到 `data/threads.json`（保留 7 天），手機開 `threads-draft.html` 加一句看法後複製。週日寫一週回顧；沒有 07:00 快報的日子不寫。只寫草稿，不會自動發文。頁面不放選單、不進 sitemap、設為不索引，但沒有密碼，知道網址就能看。要立刻重寫：Actions 手動執行「整點快報」並勾選 Threads。
+
 ## 即時行情
 
 - 主圖表與「即時報價」分頁使用 TradingView 免費嵌入小工具（報價可能延遲）。

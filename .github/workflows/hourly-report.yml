@@ -12,6 +12,11 @@ on:
     - cron: "53 * * * *"   # 備援：GitHub 排程偶爾會延遲或漏跑；快報已做好時會自動略過
     - cron: "58 * * * *"   # 第二道備援
   workflow_dispatch:        # 也可以在 Actions 頁面手動執行
+    inputs:
+      threads:
+        description: "立刻重寫今天的 Threads 草稿"
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # 把新的快報資料存回存放庫
@@ -103,6 +108,16 @@ jobs:
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
         run: python scripts/make_longform.py --daily
 
+      # 每天早上寫好 Threads 貼文草稿（只寫草稿、不發文），在 threads-draft.html 複製。失敗時備援排程會再試。
+      - name: Threads 草稿
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+        run: python scripts/make_threads_draft.py ${{ inputs.threads && '--force' || '' }}
+
       - name: 刪除授權檔
         if: always()
         run: rm -rf .secrets
@@ -112,7 +127,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/reports.json data/market.json data/longform.json data/archive.json
+          git add data/reports.json data/market.json data/longform.json data/archive.json data/threads.json
           if git diff --cached --quiet; then echo "資料沒有變動"; exit 0; fi
           git commit -m "整點快報 $(TZ=Asia/Taipei date '+%m/%d %H:%M')"
           git pull --rebase
@@ -129,7 +144,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           mkdir _site
-          cp -r index.html privacy.html terms.html google*.html css js data videos _site/
+          cp -r index.html privacy.html terms.html threads-draft.html google*.html css js data videos _site/
           touch _site/.nojekyll
           python scripts/build_sitemap.py _site
       - uses: actions/upload-pages-artifact@v3
