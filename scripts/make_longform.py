@@ -131,10 +131,7 @@ TAIWAN_CLOSED_NOTE = """
 
 
 def taiwan_open(now: datetime) -> bool:
-    try:
-        return bool(g.calendar("XTAI").is_session(now.astimezone(TAIPEI).date().isoformat()))
-    except Exception:  # noqa: BLE001 - 日曆不能用時，只用星期判斷
-        return now.astimezone(TAIPEI).weekday() < 5
+    return g.taiwan_session(now)
 
 
 def system_prompt(kind: str, tw_open: bool = True) -> str:

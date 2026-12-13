@@ -27,8 +27,8 @@ export type ReportProps = {
   source: string;
   tone: string;
   watch: string;
-  screenPoints?: string[]; // 加長版：新聞畫面改列出旁白講到的每則新聞重點
-  watchPoints?: string[]; // 加長版：觀察重點畫面列出旁白講到的每個事件
+  screenPoints?: string[]; // 重點版：新聞畫面改列出旁白講到的每則新聞重點
+  watchPoints?: string[]; // 重點版：觀察重點畫面列出旁白講到的每個事件
   scenes: Scene[];
 };
 
@@ -84,7 +84,7 @@ const ToneBadge: React.FC<{tone: string}> = ({tone}) => (
   </span>
 );
 
-// 加長版的條列：不編號，每條之間用分隔線隔開。
+// 重點版的條列：不編號，每條之間用分隔線隔開。
 const PointList: React.FC<{points: string[]; first: React.CSSProperties; rest: React.CSSProperties}> = ({points, first, rest}) => (
   <>
     {points.map((point, i) => (
