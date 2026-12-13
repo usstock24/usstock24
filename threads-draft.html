@@ -29,6 +29,39 @@ const LIMIT = 500, NAMES = ['重點版', '好奇版'];
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 const label = iso => { const d = new Date(iso + 'T12:00:00+08:00'); return new Intl.DateTimeFormat('zh-TW', {timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'long'}).format(d); };
 
+async function copyText(button, text, source) {
+  try { await navigator.clipboard.writeText(text); button.textContent = '已複製'; }
+  catch { const r = document.createRange(); r.selectNodeContents(source); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    button.textContent = document.execCommand('copy') ? '已複製' : '請長按文字複製'; }
+}
+
+// 週日：發文後貼在自己貼文底下的留言，附當天的一週回顧影片
+function replyCard(video) {
+  const box = el('article'), head = el('div', 'head');
+  head.append(el('b', '', '發文後的留言'), el('span', '', '貼在自己的貼文底下'));
+  const text = `完整的一週回顧在這支影片，本週美股和台股要看什麼也整理在裡面 👇\n${video.youtube.url}`;
+  const preview = el('p', 'text', text), row = el('div', 'row');
+  const copy = el('button', 'btn main', '複製'); copy.type = 'button';
+  copy.addEventListener('click', () => copyText(copy, text, preview));
+  const open = el('a', 'btn', '看影片'); open.href = video.youtube.url; open.target = '_blank'; open.rel = 'noopener';
+  row.append(copy, open);
+  box.append(head, preview, row);
+  return box;
+}
+
+async function addReply(draft) {
+  if (draft.kind !== 'weekly') return;
+  const box = document.getElementById('today');
+  const wait = el('p', 'sub', '今天的一週回顧影片還沒公開，約 7:30 後重新整理，這裡會出現留言文字和連結。');
+  try {
+    const res = await fetch('data/longform.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!res.ok) throw new Error(res.status);
+    const video = (await res.json()).videos.find(v => v.date === draft.date && v.series === '美股一週回顧');
+    const ready = video?.youtube?.url && !(Date.parse(video.publishAt) > Date.now());
+    box.append(ready ? replyCard(video) : wait);
+  } catch { box.append(wait); }
+}
+
 function card(post, i, key) {
   const box = el('article');
   const head = el('div', 'head');
@@ -51,11 +84,7 @@ function card(post, i, key) {
     copy.textContent = '複製';
   };
   view.addEventListener('input', refresh);
-  copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(full()); copy.textContent = '已複製'; }
-    catch { const r = document.createRange(); r.selectNodeContents(preview); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-      copy.textContent = document.execCommand('copy') ? '已複製' : '請長按文字複製'; }
-  });
+  copy.addEventListener('click', () => copyText(copy, full(), preview));
   row.append(copy, open);
   box.append(head, preview, lab, view, count, row);
   refresh();
@@ -78,6 +107,7 @@ function card(post, i, key) {
     }
     sub.textContent = `${label(first.date)}・${first.title}`;
     document.getElementById('today').append(...first.posts.map((p, i) => card(p, i, first.date)));
+    addReply(first);
     for (const d of rest) {
       const box = el('details');
       box.append(el('summary', '', `${label(d.date)}・${d.title}`), ...d.posts.map((p, i) => card(p, i, d.date)));
