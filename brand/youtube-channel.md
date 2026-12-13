@@ -37,6 +37,7 @@ cd video && npx remotion still src/index.ts Avatar ../brand/youtube-avatar.png &
 ▸ 21:00（夏令）／22:00（冬令）美股開盤前重點
 
 📊 想看每小時快報，請到網站：https://usstock24.net/
+🧵 Threads（每天一個重點）：https://www.threads.com/@usstock24h
 
 ⚠️ 本頻道內容僅描述市場狀況與新聞，不構成任何投資建議，也不推薦買賣特定有價證券。投資前請自行判斷風險。影片旁白使用合成語音，行情資料可能延遲。
 

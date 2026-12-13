@@ -77,6 +77,7 @@ def should_upload(slot: datetime) -> bool:
 UPLOAD_HOURS = parse_upload_hours(os.environ.get("YOUTUBE_UPLOAD_HOURS", "main"))
 PUBLISH_AT_SLOT = True   # 整點還沒到：先設私人，預約整點自動公開；False 則一律私人、手動公開
 CATEGORY_NEWS = "25"     # YouTube 類別：新聞與政治
+THREADS_URL = "https://www.threads.com/@usstock24h"  # 會加到說明欄
 SITE_URL = os.environ.get("SITE_URL", "")  # 網站網址（雲端排程由 GitHub 設定帶入），會加到說明欄
 TAGS = ["美股", "美股快報", "美股盤勢", "台股", "美股期貨", "財經新聞", "Shorts"]
 
@@ -112,6 +113,7 @@ def metadata(report: dict) -> dict:
     ]
     if SITE_URL:
         lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
+    lines.append(f"🧵 Threads（每天一個重點）：{THREADS_URL}")
     lines += [
         "",
         "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。旁白為合成語音，行情資料可能延遲。",
@@ -198,6 +200,7 @@ def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day:
               "每天另有四支 1 分鐘以內的 Shorts。"]
     if SITE_URL:
         lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
+    lines.append(f"🧵 Threads（每天一個重點）：{THREADS_URL}")
     lines += ["", "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。旁白為合成語音，行情資料可能延遲。",
               "", "#美股 #美股收盤 #台股"]
     status = {"privacyStatus": "public", "selfDeclaredMadeForKids": False}
