@@ -103,7 +103,7 @@ function card(post, i, key) {
     if (first.date !== today) {
       document.getElementById('title').textContent = '最近一次的 Threads 草稿';
       notice.hidden = false;
-      notice.textContent = `今天的草稿還沒好，下面是 ${label(first.date)} 的，數字可能過時。每天約早上 7 點更新。`;
+      notice.textContent = `今天的草稿還沒好，下面是 ${label(first.date)} 的，數字可能過時。每天約早上 7 點更新（週一約 7:25）。`;
     }
     sub.textContent = `${label(first.date)}・${first.title}`;
     document.getElementById('today').append(...first.posts.map((p, i) => card(p, i, first.date)));

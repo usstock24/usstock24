@@ -242,8 +242,8 @@ const hourFormat = new Intl.DateTimeFormat('zh-TW', {
   timeZone:'Asia/Taipei', month:'2-digit', day:'2-digit',
   hour:'2-digit', minute:'2-digit', hourCycle:'h23'
 });
-// 整點快報由 data/reports.json 提供（每小時排程會覆寫這個檔案）。
-// 每則有 slot（所屬整點，台灣時間）與 published（來源發布時間，UTC）；發布時間晚於整點的會被略過。
+// 每日三報由 data/reports.json 提供。
+// 每則有 slot（公開時間，台灣時間）與 published（來源發布時間，UTC）；發布時間晚於公開時間的會被略過。
 let reports = [];
 let reportTimes = [];
 const publishedLabel = report => (report.approx ? '約 ' : '')+hourFormat.format(new Date(report.published));
@@ -277,13 +277,13 @@ function showReport(index) {
   showPreviousReports(index);
 }
 reportSelect.onchange = () => showReport(Number(reportSelect.value));
-// 排程會提前寫好下一個整點的快報；網頁只顯示「整點已到」的快報，並在整點自動切換。
+// 排程會提前寫好下一則快報；網頁只顯示公開時間已到的快報，並自動切換。
 let reportData = null;
 function renderReports() {
   const now = Date.now();
   const previousSlot = reports.length && Number(reportSelect.value) > 0 ? reports[Number(reportSelect.value)].slot : null;
   const visible = reportData.reports
-    .filter(report => Date.parse(report.slot) <= now && Date.parse(report.published) <= Date.parse(report.slot))
+    .filter(report => Date.parse(report.slot) <= now && Date.parse(report.slot) > now-7*86400000 && Date.parse(report.published) <= Date.parse(report.slot))
     .sort((a,b) => Date.parse(b.slot)-Date.parse(a.slot))
     .slice(0,24);
   if (!visible.length) throw new Error('empty');
@@ -449,10 +449,10 @@ addEventListener('resize',updateShelfArrows);
 query('#shelf-left').onclick = () => shelf.scrollBy({left:-shelf.clientWidth*0.8,behavior:'smooth'});
 query('#shelf-right').onclick = () => shelf.scrollBy({left:shelf.clientWidth*0.8,behavior:'smooth'});
 function showPreviousReports(selectedIndex) {
-  // 前 23 個整點的 Shorts（左右捲動）：封面和上方播放器一樣，停在影片開場的標題畫面；點了就在上方播放。
+  // 前幾則快報的 Shorts（左右捲動）：封面和上方播放器一樣，停在影片開場的標題畫面；點了就在上方播放。
   const previous = reports.slice(selectedIndex+1,selectedIndex+24);
   query('#previous-reports').hidden = previous.length === 0;
-  query('#previous-label').textContent = '前 '+previous.length+' 個整點快報';
+  query('#previous-label').textContent = '前 '+previous.length+' 則快報';
   shelf.replaceChildren(...previous.map((report,offset) => {
     const index = selectedIndex+1+offset;
     const label = hourFormat.format(reportTimes[index]);
@@ -604,17 +604,17 @@ function loadDaily() {
 }
 query('#daily-details').open = innerWidth > 850;
 loadDaily();
-// 快報停更時說明原因：週六 08:00 到週一 07:00（台灣時間），以及美國假日（日期在部署時填入）
+// 快報停更時說明原因：週六 08:00 到週一 07:30（台灣時間），以及美國假日（日期在部署時填入）
 function renderNotice() {
-  const at = zone => Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(part => [part.type,part.value]));
+  const at = zone => Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(part => [part.type,part.value]));
   const here = at('Asia/Taipei'), us = at('America/New_York');
   const hour = Number(here.hour), holiday = us.year+'-'+us.month+'-'+us.day;
   const notice = query('#market-notice');
-  const weekend = here.weekday === 'Sun' || (here.weekday === 'Sat' && hour >= 8) || (here.weekday === 'Mon' && hour < 7);
+  const weekend = here.weekday === 'Sun' || (here.weekday === 'Sat' && hour >= 8) || (here.weekday === 'Mon' && (hour < 7 || (hour === 7 && Number(here.minute) < 30)));
   const closed = notice.dataset.holidays.split(',').includes(holiday);
   notice.hidden = !weekend && !closed;
-  if (weekend) notice.textContent = '美股週末休市，整點快報週一早上 7 點恢復更新。';
-  else if (closed) notice.textContent = '美股 '+Number(us.month)+'/'+Number(us.day)+' 休市（美國假日），這段期間只在其他市場交易時更新快報。';
+  if (weekend) notice.textContent = '美股週末休市，每日三報週一早上 7:30 恢復更新。';
+  else if (closed) notice.textContent = '美股 '+Number(us.month)+'/'+Number(us.day)+' 休市（美國假日），今晚沒有美股開盤前快報。';
 }
 renderNotice();
 setInterval(renderNotice,60*1000);

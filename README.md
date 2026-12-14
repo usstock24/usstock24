@@ -1,6 +1,6 @@
 # 美股 24 小時觀測站
 
-用台灣時間追蹤四大指數、市值前 20 大個股與整點快報的靜態網站。
+用台灣時間追蹤四大指數、市值前 20 大個股與每日三報的靜態網站。
 
 網站：https://usstock24.net/（GitHub Pages 自訂網域；DNS 在 Cloudflare，A 紀錄指向 GitHub Pages 的 185.199.108–111.153、`www` CNAME 到 `usstock24.github.io`，皆為 DNS only。舊網址 usstock24.github.io/usstock24 會自動轉址）
 
@@ -11,11 +11,11 @@
 | `index.html` | 頁面結構 |
 | `css/styles.css` | 樣式 |
 | `js/data.js` | 行情快照：快照日期、四大指數日 K、市值前 20、TradingView 代號 |
-| `data/reports.json` | **整點快報**（每小時排程只需覆寫這個檔案） |
+| `data/reports.json` | **每日三報**（排程會寫入這個檔案） |
 | `data/market.json` | **指數卡片與個股表的最新行情**（`scripts/update_market.py` 每小時更新；讀不到時網頁改用 `js/data.js` 快照） |
 | `js/app.js` | 圖表、表格、快報播放與 TradingView 小工具 |
 
-## 整點快報格式（`data/reports.json`）
+## 快報格式（`data/reports.json`）
 
 ```json
 {
@@ -46,7 +46,7 @@
 - `narration`：短影音旁白稿，四段對應影片四個畫面，合計 140–260 字（約 45 秒），數字同樣會檢查。舊快報沒有這個欄位，網頁播放時改念快報文字。
 - 網頁以 `fetch` 讀取這個檔案，所以必須透過網站伺服器開啟（本機請用下方指令），直接雙擊 `index.html` 會讀不到快報。
 
-## 自動產生整點快報（`scripts/generate_report.py`）
+## 自動產生快報（`scripts/generate_report.py`）
 
 每小時執行一次，流程：
 
@@ -128,7 +128,7 @@ python3 scripts/make_video.py
 試做指定類型：`python scripts/make_longform.py --kind weekly --now 2026-12-13T06:45:00+08:00`。
 
 - 內容：開場 → 四大指數（近 2 個月走勢）→ 大型股漲跌 → 3～5 則重點新聞 → 今天美股及台股看什麼 → 總結、免責聲明與訂閱口播。
-- 資料：data/market.json、前 12 小時的整點快報、最近 12 小時的新聞與全球行情；數字都要能在資料裡找到，否則請 Claude 修改（最多 5 次）。
+- 資料：data/market.json、前一天的快報、最近 12 小時的新聞與全球行情；數字都要能在資料裡找到，否則請 Claude 修改（最多 5 次）。
 - 上傳 YouTube：預約 07:30 公開、通知訂閱者、附章節與自動產生的縮圖（Remotion 的 LongThumb）。
 - 網站：紀錄寫進 `data/longform.json`（含 `series`），網站「每日長影片」區塊顯示已公開的最新一支，按下播放才載入 YouTube。
 - 試做（不上傳）：Actions 的「試做長影片（不上傳）」。
@@ -154,7 +154,7 @@ python3 scripts/update_market.py
 
 ## Threads 草稿（`scripts/make_threads_draft.py`）
 
-每天早上 07:00 快報做好後，寫兩版貼文草稿存到 `data/threads.json`（保留 7 天），手機開 `threads-draft.html` 加一句看法後複製。週日寫一週回顧；沒有 07:00 快報的日子不寫。只寫草稿，不會自動發文。頁面不放選單、不進 sitemap、設為不索引，但沒有密碼，知道網址就能看。要立刻重寫：Actions 手動執行「整點快報」並勾選 Threads。
+每天早上的快報做好後，寫兩版貼文草稿存到 `data/threads.json`（保留 7 天），手機開 `threads-draft.html` 加一句看法後複製。週日寫一週回顧；沒有 07:00 快報的日子不寫。只寫草稿，不會自動發文。頁面不放選單、不進 sitemap、設為不索引，但沒有密碼，知道網址就能看。要立刻重寫：Actions 手動執行「整點快報」並勾選 Threads。
 
 ## 即時行情
 
@@ -172,18 +172,19 @@ cd us-market-watch && python3 -m http.server 8765
 
 ## 雲端自動執行（GitHub Actions ＋ GitHub Pages）
 
-**短影音長度**：都約 45 秒。每天四個重點時段（`scripts/slots.py`）做「重點版」並上傳 YouTube：07:00 美股收盤與台股開盤前重點（週一為週末重點、週六與台股休市日為美股收盤重點）、14:00 台股收盤與美股期貨、19:00 今日焦點、21:00（夏令）／22:00（冬令）美股開盤前重點（美股休市日當晚不上傳）。重點版一支只講一件事、從台股影響切入，結尾預告下一支的時間。其他整點是「一般版」，只放網站。台股休市日若日曆套件沒收錄，補在 `slots.py` 的 `TAIWAN_EXTRA_CLOSED`（證交所公布新年度行事曆後要更新）。
+**每日三報**（`scripts/slots.py`）：早上 07:00（週一 07:30，等美股期貨恢復交易）、下午 14:00、美股開盤前（夏令 21:00／冬令 22:00），每支約 25～35 秒、只回答一個問題，同時上傳 YouTube 與放在網站。其他整點只更新行情，不寫快報。
+- `scripts/quick_short.py`：Claude 選題、寫標題與旁白，並指定畫面要放的行情代號；畫面上的數字、走勢與時間由程式填入。旁白數字要能在資料中找到，漲跌方向也會核對。
+- 畫面：`video/src/QuickShort.tsx`（對比卡片、走勢線、漲跌長條三種）。
+- 台股收盤價用證交所報價（Yahoo 約慢 20 分鐘）；拿不到收盤價就先不做，下一次排程補做。
+- 前一個時段漏做時，下一次排程會自動補。
+- 試做：Actions 的「試做快報（不上傳）」，`now` 可填最近 5 天內的時間，會用當時的行情。
+- 台股休市日若日曆套件沒收錄，補在 `slots.py` 的 `TAIWAN_EXTRA_CLOSED`（證交所公布新年度行事曆後要更新）。
 
 **準時觸發（Cloudflare Worker）**：GitHub 的定時排程在忙碌時可能延遲或整段沒觸發，所以另外用 Cloudflare Workers 的 Cron Triggers，每小時 45、53 分呼叫 GitHub API 啟動「整點快報」。程式在 `cloudflare/trigger-worker.js`，Worker 需要 `GITHUB_TOKEN`（Secret，只開放本存放庫 Actions 讀寫的細粒度金鑰）。GitHub 自己的排程照常保留當備援；同一整點已做好會自動略過。金鑰到期前要重新產生並更新到 Cloudflare。
 
-**休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷各交易所的開盤日與時段）：
-- 美股有開盤的日子（以紐約日期計）從台灣時間當天 13:00 到隔天 07:00 每小時產生快報；隔天 08:00～12:00 美股已收盤，只有其他市場在交易才產生（所以週六 08:00 起停止）。
-- 美股休市時段只在台股、日韓、港陸、英德股市交易時段（含收盤後第一個整點）每小時產生。
-- 週日整天不產生；週一 07:00 固定一則「週末重點與台股開盤前重點」（新聞範圍 60 小時），之後照常。
-- 週一到週五遇到所有市場都休市，台灣時間 09:00 固定一則（新聞範圍放寬到 24 小時）。
-- 日曆套件出問題時一律照常產生，不讓快報中斷。
+**休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷）：早上與下午只要美股或其他主要市場有交易就做；美股開盤前那則只在今晚美股有開盤時做；週六 14:00 到週日不做；週一 07:30 固定一則（新聞範圍 60 小時）。日曆套件出問題時照常產生。
 
-`.github/workflows/hourly-report.yml` 每小時 45 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每天四個重點時段，預約整點公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
+`.github/workflows/hourly-report.yml` 每小時 45 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每日三報，預約時間公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
 
 - 影片不放進 git（太大）：每次執行用 Actions 快取保留，快取被清掉時由 `scripts/fetch_videos.py` 從線上網站補回。
 - 需要在存放庫 Settings 設定：

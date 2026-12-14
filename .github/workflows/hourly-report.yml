@@ -1,4 +1,4 @@
-# 每小時在雲端產生整點快報與短影音，上傳 YouTube（每天四個重點時段，預約整點公開），並部署網站到 GitHub Pages。
+# 每小時在雲端更新行情，並部署網站到 GitHub Pages；每日三報的時段另外產生快報與短影音、上傳 YouTube（預約時間公開）。
 # 需要的設定（GitHub 存放庫 → Settings）：
 #   Secrets：ANTHROPIC_API_KEY、FINNHUB_API_KEY、ELEVENLABS_API_KEY、ELEVENLABS_VOICE_ID、
 #            YOUTUBE_CLIENT_JSON、YOUTUBE_TOKEN_JSON
@@ -8,7 +8,7 @@ name: 整點快報
 
 on:
   schedule:
-    - cron: "45 * * * *"   # 每小時 45 分（台灣與 UTC 分鐘相同），先寫好下一個整點的快報
+    - cron: "45 * * * *"   # 每小時 45 分（台灣與 UTC 分鐘相同），先寫好下一個時段的快報
     - cron: "53 * * * *"   # 備援：GitHub 排程偶爾會延遲或漏跑；快報已做好時會自動略過
     - cron: "58 * * * *"   # 第二道備援
   workflow_dispatch:        # 也可以在 Actions 頁面手動執行
@@ -129,7 +129,7 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add data/reports.json data/market.json data/longform.json data/archive.json data/threads.json data/articles
           if git diff --cached --quiet; then echo "資料沒有變動"; exit 0; fi
-          git commit -m "整點快報 $(TZ=Asia/Taipei date '+%m/%d %H:%M')"
+          git commit -m "更新行情與快報 $(TZ=Asia/Taipei date '+%m/%d %H:%M')"
           git pull --rebase
           git push
 

@@ -92,6 +92,9 @@ SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇�
 - 日期用語依每檔行情標示的時間（例如「上週五收盤」「昨晚收盤」「今早 07:13」），不要把昨天的數字說成今天。
 - 用「漲」「跌」表示方向時，數字前不加正負號。
 - 只描述市場，不給買賣建議，不斷言會漲或會跌；不得出現買進、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼。
+- 名稱寫清楚：寫「美股期貨」「那斯達克期貨」「聯準會」，不要寫「美期」「那指」「Fed」。
+- 不要用「翻紅」「翻黑」「收紅」「收綠」這類顏色說法（台灣和美國的漲跌顏色相反），改說「轉漲」「收漲」「收跌」。
+- 星期六、日說的「下週」是即將開始的那一週；星期一到五說的「本週」是當週，各欄位用法要一致。
 - 使用繁體中文與台灣用語；中文與英文、數字之間加一個半形空格。"""
 
 _CARD = {
@@ -410,7 +413,7 @@ def resolve_visual(visual: dict, catalog: dict) -> dict:
         for card in visual["cards"]:
             item = catalog.get(card["symbol"]) if card["symbol"] else None
             cards.append({"label": card["label"].strip(), "value": f"{item['change']:+.2f}%", "change": item["change"],
-                          "note": f"{item['name']} · {item['when']}"} if item else
+                          "note": item["when"] if card["label"].strip() == item["name"] else f"{item['name']} · {item['when']}"} if item else
                          {"label": card["label"].strip(), "value": card["value"].strip(), "note": card["note"].strip()})
         return {"kind": "contrast", "cards": cards}
     items = [catalog[symbol] for symbol in visual["symbols"]]

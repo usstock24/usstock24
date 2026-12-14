@@ -151,7 +151,7 @@ const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props,
         {closing ? '免費提供即時資訊，按讚加訂閱支持一下！' : props.title}
       </div>
       <div style={{...c, fontSize: 40, color: C.muted}}>
-        {closing ? '網站每小時更新 · usstock24.net' : `${props.dateLabel} · 台灣時間早上 7:30`}
+        {closing ? '行情每小時更新 · usstock24.net' : `${props.dateLabel} · 台灣時間早上 7:30`}
       </div>
     </div>
   );
