@@ -48,8 +48,9 @@ WORLD_UNITS = {"TWD=X": "元", "GC=F": "美元", "CL=F": "美元", "BTC-USD": "�
 BRIEFS = {
     "morning": "昨晚美股發生什麼事，可能怎麼影響今天的台股？（開場只講美股）",
     "morning_closed": "昨晚美股發生什麼事？（今天台股不開盤，不要講今天台股怎麼走）",
-    "monday": "週末發生什麼事，可能怎麼影響今天的台股？（美股期貨今早剛恢復交易，優先看市場對週末消息的第一個反應；期貨只和期貨比；上一個美股交易日是上週五，不要寫成昨晚）",
-    "monday_closed": "週末發生什麼事，本週市場要注意什麼？（今天台股不開盤；上一個美股交易日是上週五，不要寫成昨晚）",
+    "monday": "上週五美股怎麼收盤，今天台股可能怎麼反應？（台股上週五收盤後美股才開盤，所以今天是台股第一次反應上週五美股的盤勢，通常會延續。"
+              "主角是上週五美股收盤；週末有重大事件時才改以事件為主角。上一個美股交易日不是昨晚，要寫「上週五」）",
+    "monday_closed": "上週五美股怎麼收盤，本週市場要注意什麼？（今天台股不開盤；週末有重大事件時才改以事件為主角。上一個美股交易日不是昨晚，要寫「上週五」）",
     "afternoon": "台股今天為什麼漲或跌，哪個指標或權值股最能說明？接著今晚美股看什麼？（昨晚美股的漲跌可以當作背景，說「可能影響」；原因只用資料裡有的；資料沒有原因就講清楚表現，不要猜）",
     "afternoon_closed": "今天亞股或美股期貨最重要的一件事是什麼？（今天台股休市，不要講台股今天的走勢）",
     "evening": "美股快開盤了，今晚的主角是誰？明天台股可以觀察什麼？（美股還沒開盤，只能講盤前與期貨，不要寫成已經開盤）",
@@ -280,12 +281,27 @@ def brief(slot: datetime) -> str:
     return BRIEFS[key if tw_open or key == "evening" else f"{key}_closed"]
 
 
+US_FUTURES = ("ES=F", "NQ=F", "YM=F")
+FUTURES_BIG_MOVE = 1.0  # 週一早上美股期貨漲跌達到這個百分比，才算有重大變化
+
+
+def quiet_monday(slot: datetime, catalog: dict) -> bool:
+    """週一早上期貨沒有大波動（平常都是這樣）：以上週五美股收盤為主，期貨最多帶一句。"""
+    local = slot.astimezone(TAIPEI)
+    return local.weekday() == 0 and local.hour == 7 and not any(
+        abs(catalog[symbol]["change"]) >= FUTURES_BIG_MOVE for symbol in US_FUTURES if symbol in catalog)
+
+
 def build_prompt(slot: datetime, now: datetime, candidates: list[dict], catalog: dict, extra: list[str], recent: list[dict]) -> str:
     local = now.astimezone(TAIPEI)
     lines = [f"現在是 {local:%Y/%m/%d %H:%M}（台灣時間，星期{'一二三四五六日'[local.weekday()]}），影片在 {slot.astimezone(TAIPEI):%H:%M} 公開。",
              f"這一支要回答的問題：{brief(slot)}", f"時段說明：{g.session_focus(slot)}"]
     if local.hour >= 12 and not g.us_trading_day(slot):
         lines.append("今晚美股休市（美國假日），不要請觀眾看今晚美股。")
+    if local.weekday() == 0 and local.hour == 7:
+        lines.append("美股期貨今早波動不大，代表週末沒有明顯改變市場看法：title 和 intro 不要講期貨，其他段落最多用一句帶過，可以不提。"
+                     if quiet_monday(slot, catalog) else
+                     f"美股期貨今早漲跌超過 {FUTURES_BIG_MOVE:g}%，幅度比平常大：請說明幅度，並從新聞找週末的重大事件；資料沒有原因就不要猜。")
     tomorrow = slot + timedelta(days=1)
     if local.hour >= 18 and not taiwan_session(tomorrow):
         lines.append("明天台股不開盤，不要寫明天台股。")
@@ -397,6 +413,11 @@ def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market:
     if taiwan_session(slot) and not any(word in parts["news"]["narration"] + parts["watch"]["narration"] for word in g.TAIWAN_WORDS):
         problems.append("news 或 watch 旁白要連到台股、台積電、台灣供應鏈或新台幣")
 
+    if quiet_monday(slot, catalog):
+        opening = [answer["title"], parts["intro"]["narration"], parts["intro"]["headline"]]
+        shown = [*parts["intro"]["visual"]["symbols"], *(card["symbol"] for card in parts["intro"]["visual"]["cards"])]
+        if any("期貨" in text for text in opening) or set(shown) & set(US_FUTURES):
+            problems.append("今早期貨波動不大，title 和 intro（旁白、headline、畫面）不要以期貨為主，請改講上週五美股收盤或週末重大事件")
     if len({parts[part]["visual"]["kind"] for part in PARTS}) < 2:
         problems.append("四個畫面至少要用兩種不同的 visual")
     for part in [*PARTS, END]:
