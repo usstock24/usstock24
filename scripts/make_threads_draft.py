@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import compare  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_longform as lf  # noqa: E402
 from slots import TAIPEI, key_series, taiwan_session  # noqa: E402
@@ -62,7 +63,9 @@ SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文�
 - 中文與英文、數字之間加一個半形空格。
 - 不要寫網址、主題標籤（#）、條列符號，也不要叫人追蹤或看影片；表情符號每則最多一個。
 - 不要替帳號主人編造個人經驗、持股或預測（不寫「我買了」「我認為會漲」）。
-- 只描述市場，不給買賣建議，不斷言會漲或會跌；不得出現買進、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼。"""
+- 只描述市場，不給買賣建議，不斷言會漲或會跌；不得出現買進、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼。
+
+""" + compare.RULES
 
 
 def read_drafts() -> list[dict]:
@@ -112,6 +115,9 @@ def validate(answer: dict, source: str) -> list[str]:
             problems.append(f"第 {i} 則的數字「{number}」在資料裡找不到")
         if len(re.findall(r"\d[\d,]*\.\d+", text)) > NUMBERS_MAX:
             problems.append(f"第 {i} 則數字太多，最多留 3 個")
+        mix = compare.mixed(text)
+        if mix:
+            problems.append(f"第 {i} 則的{mix}")
         for word in g.BANNED_WORDS:
             if word in text:
                 problems.append(f"第 {i} 則出現不可使用的字眼「{word}」")

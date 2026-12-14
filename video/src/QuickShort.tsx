@@ -9,7 +9,7 @@ type Caption = {text: string; from: number; to: number};
 type Line = {values: number[]; note: string; level?: number};
 type Card = {label: string; value: string; note: string; change?: number};
 type Visual =
-  | {kind: 'contrast'; cards: Card[]}
+  | {kind: 'contrast'; cards: Card[]; link?: string}
   | {kind: 'line'; label: string; value: number; digits: number; unit: string; change?: number; chart: Line}
   | {kind: 'end'; label: string; title: string; when: string}
   | {kind: 'bars'; items: {name: string; when: string; change: number}[]};
@@ -73,13 +73,16 @@ const VisualBody: React.FC<{visual: Visual}> = ({visual}) => {
     return (
       <div style={{display: 'flex', flexDirection: 'column', gap: 30}}>
         {visual.cards.map((card, i) => (
-          <div key={i} style={{background: C.panel, border: `3px solid ${i ? C.blue : C.line}`, borderRadius: 36, padding: '34px 48px'}}>
+          <React.Fragment key={i}>
+          {i === 1 && visual.link && <div style={{fontSize: 38, fontWeight: 800, color: C.blue, textAlign: 'center', margin: '-8px 0'}}>↓ {visual.link}</div>}
+          <div style={{background: C.panel, border: `3px solid ${i ? C.blue : C.line}`, borderRadius: 36, padding: '34px 48px'}}>
             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
               <span style={{fontSize: 52, fontWeight: 800}}>{card.label}</span>
               <span style={{fontSize: card.value.length >= 7 || card.label.length >= 6 ? 112 : 136, fontWeight: 900, lineHeight: 1.1, color: card.change === undefined ? C.ink : tint(card.change), whiteSpace: 'nowrap', transform: `scale(${i ? pop : 1})`, transformOrigin: 'right center'}}>{card.value}</span>
             </div>
             <div style={{fontSize: 34, color: C.muted, marginTop: 8}}>{card.note}</div>
           </div>
+          </React.Fragment>
         ))}
       </div>
     );

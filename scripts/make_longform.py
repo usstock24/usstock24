@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_articles  # noqa: E402
+import compare  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_video as mv  # noqa: E402
 from slots import TAIPEI  # noqa: E402
@@ -139,7 +140,7 @@ def taiwan_open(now: datetime) -> bool:
 def system_prompt(kind: str, tw_open: bool = True) -> str:
     note = TAIWAN_CLOSED_NOTE if kind == "daily" and not tw_open else ""
     return (f"你是台灣財經 YouTube 頻道「美股觀測站 24H」的主編，負責早上 7:30 的橫式長影片「{KINDS[kind]}」。\n"
-            f"這是一支 5 到 8 分鐘的影片，觀眾是台灣的上班族投資人，{AUDIENCE[kind]}。\n\n" + RULES + FIELDS[kind] + note)
+            f"這是一支 5 到 8 分鐘的影片，觀眾是台灣的上班族投資人，{AUDIENCE[kind]}。\n\n" + RULES + compare.RULES + "\n\n" + FIELDS[kind] + note)
 
 
 def kind_for(now: datetime) -> str:

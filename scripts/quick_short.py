@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import compare
 import generate_report as g
 from slots import TAIPEI, key_series, taiwan_session
 
@@ -45,11 +46,11 @@ WORLD_NAMES = {"TWD=X": "美元兌新台幣", "GC=F": "黃金期貨", "CL=F": "�
 WORLD_UNITS = {"TWD=X": "元", "GC=F": "美元", "CL=F": "美元", "BTC-USD": "美元"}
 
 BRIEFS = {
-    "morning": "昨晚美股發生什麼事，今天台股要注意什麼？",
+    "morning": "昨晚美股發生什麼事，可能怎麼影響今天的台股？（開場只講美股）",
     "morning_closed": "昨晚美股發生什麼事？（今天台股不開盤，不要講今天台股怎麼走）",
-    "monday": "週末發生什麼事，今天台股要注意什麼？（美股期貨今早剛恢復交易，優先看市場對週末消息的第一個反應；上一個美股交易日是上週五，不要寫成昨晚）",
+    "monday": "週末發生什麼事，可能怎麼影響今天的台股？（美股期貨今早剛恢復交易，優先看市場對週末消息的第一個反應；期貨只和期貨比；上一個美股交易日是上週五，不要寫成昨晚）",
     "monday_closed": "週末發生什麼事，本週市場要注意什麼？（今天台股不開盤；上一個美股交易日是上週五，不要寫成昨晚）",
-    "afternoon": "台股今天為什麼漲或跌，哪個指標或權值股最能說明？接著今晚美股看什麼？（原因只用資料裡有的；資料沒有原因就講清楚表現，不要猜）",
+    "afternoon": "台股今天為什麼漲或跌，哪個指標或權值股最能說明？接著今晚美股看什麼？（昨晚美股的漲跌可以當作背景，說「可能影響」；原因只用資料裡有的；資料沒有原因就講清楚表現，不要猜）",
     "afternoon_closed": "今天亞股或美股期貨最重要的一件事是什麼？（今天台股休市，不要講台股今天的走勢）",
     "evening": "美股快開盤了，今晚的主角是誰？明天台股可以觀察什麼？（美股還沒開盤，只能講盤前與期貨，不要寫成已經開盤）",
 }
@@ -58,7 +59,7 @@ SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇�
 請依資料寫一支 35 到 40 秒的直式短影音，整支只回答一個問題、只講一件事。
 
 ## 選題
-- 從候選新聞挑一則當主角（news_id），要和行情資料接得起來：最好的題目是「事件和市場反應有反差」、「一個數字很突出」，或「直接影響台灣投資人」。
+- 從候選新聞挑一則當主角（news_id），要和行情資料接得起來：最好的題目是「一個數字很突出」、「同一個市場、同一天裡的反差」（例如博通大漲但道瓊收跌）、「事件和市場反應有反差」，或「直接影響台灣投資人」。
 - 不選社會新聞、選股推薦、個股評等，以及和市場無關的國際新聞。
 - 資料中的「前幾支影片」已講過的事不要再當主角，除非有新數字或新發展。
 
@@ -73,6 +74,8 @@ SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇�
    前面不要寫「結論」「總結」；也不要寫訂閱、長影片或免責聲明，這些由程式加在最後。
 五段合計 95 到 130 字（標點、數字、英文字母都算一字）。句子要短，像跟朋友講話，不要新聞稿口吻；後面不重複前面講過的內容。
 
+{COMPARE_RULES}
+
 ## 每段的畫面
 - headline：兩行大字，換行用 \\n。intro 每行最多 8 個字，其他每行最多 10 個字。寫重點或疑問，不要寫「盤勢追蹤」這種分類名稱。
   英文與數字約算半個字；不要在一個詞中間換行。headline 要和旁白互補，四段都不一樣。
@@ -83,6 +86,8 @@ SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇�
   - line：一檔行情的大數字加近 15 日走勢，symbols 剛好 1 個。
   - bars：2 到 3 檔行情的漲跌長條，symbols 依重要性排列。適合比較；匯率不要和股票指數放在一起（美元兌新台幣上漲代表新台幣貶值，觀眾會看反）。
 - symbols 與 symbol 只能用「行情」裡列出的代號（例如 CL=F、2330.TW）。用不到的欄位給空陣列。
+- 同一個畫面（contrast 或 bars）裡的代號，「比較組」必須相同。唯一例外：contrast 第一張放昨晚收盤的美股、第二張放今天的台股，
+  畫面會用箭頭表示先後順序；旁白只能說可能影響，不能比幅度。
 - 畫面上的行情要和那段旁白講的是同一件事。
 - conclusion 只需要 narration 和 headline（兩行，每行最多 10 個字，是結論的精簡版），沒有 visual。
 
@@ -103,7 +108,7 @@ SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇�
 - 名稱寫清楚：寫「美股期貨」「那斯達克期貨」「聯準會」，不要寫「美期」「那指」「Fed」。
 - 不要用「翻紅」「翻黑」「收紅」「收綠」這類顏色說法（台灣和美國的漲跌顏色相反），改說「轉漲」「收漲」「收跌」。
 - 星期六、日說的「下週」是即將開始的那一週；星期一到五說的「本週」是當週，各欄位用法要一致。
-- 使用繁體中文與台灣用語；中文與英文、數字之間加一個半形空格。"""
+- 使用繁體中文與台灣用語；中文與英文、數字之間加一個半形空格。""".replace("{COMPARE_RULES}", compare.RULES)
 
 _CARD = {
     "type": "object",
@@ -252,7 +257,7 @@ def catalog_lines(catalog: dict[str, dict]) -> list[str]:
         change = item["change"]
         move = "平盤" if change == 0 else f"{'漲' if change > 0 else '跌'} {abs(change):.2f}%"
         lines.append(f"{item['symbol']}｜{item['name']}｜{number(item)} {item['unit']}｜{move}｜前收 {number(item, item['prev'])}"
-                     f"｜{item['when']}（{names[item['status']]}）")
+                     f"｜{item['when']}（{names[item['status']]}）｜{compare.basis(item)}")
     return lines
 
 
@@ -287,7 +292,7 @@ def build_prompt(slot: datetime, now: datetime, candidates: list[dict], catalog:
     if recent:
         lines += ["", "## 前幾支影片（主角不要重複）"]
         lines += [f"{datetime.fromisoformat(r['slot']).astimezone(TAIPEI):%m/%d %H:%M}｜{r.get('title', '')}｜{r.get('news', '')}" for r in recent]
-    lines += ["", "## 行情（代號｜名稱｜價格｜漲跌幅｜前收｜時間）", *catalog_lines(catalog), *extra, "", "## 候選新聞（編號在方括號內）"]
+    lines += ["", "## 行情（代號｜名稱｜價格｜漲跌幅｜前收｜時間｜比較組）", *catalog_lines(catalog), *extra, "", "## 候選新聞（編號在方括號內）"]
     for index, item in enumerate(candidates):
         lines.append(f"[{index}] {item.get('source', '未知來源')}｜{g.taipei_label(item['datetime'])}（台灣時間）\n"
                      f"標題：{item['headline']}\n摘要：{g.clip(item.get('summary')) or '（無摘要）'}")
@@ -357,6 +362,9 @@ def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market:
     end = answer["conclusion"]
     texts["conclusion.narration"], texts["conclusion.headline"] = end["narration"], end["headline"]
     for field, text in texts.items():
+        mix = compare.mixed(text, strict=field in ("title", "parts.intro.narration") or field.endswith("headline"))
+        if mix:
+            problems.append(f"{field} 的{mix}；請改成只講同一個市場，或照先後順序說前一晚美股可能影響台股")
         if LEAK.search(text):
             problems.append(f"{field} 寫了「{LEAK.search(text).group(0)}」，這是給編輯看的話，請刪掉，直接講表現就好")
         if not text.strip():
@@ -407,6 +415,13 @@ def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market:
         for symbol in symbols:
             if symbol not in catalog:
                 problems.append(f"parts.{part} 的代號「{symbol}」不在行情清單裡")
+        items = [catalog[symbol] for symbol in symbols if symbol in catalog]
+        groups = {compare.basis(item) for item in items}
+        if len(groups) > 1 and not (visual["kind"] == "contrast" and len(items) == 2 and compare.us_then_taiwan(*items)):
+            problems.append(f"parts.{part} 的畫面把不同比較組放在一起（{'、'.join(sorted(groups))}），請只用同一組的代號")
+        for card in visual["cards"] if visual["kind"] == "contrast" else []:
+            if not card["symbol"] and "%" in card["value"]:
+                problems.append(f"parts.{part} 卡片 value「{card['value']}」是漲跌幅，請改填 symbol 讓程式帶入")
         if visual["kind"] == "line" and len(symbols) != 1:
             problems.append(f"parts.{part} 的 line 要剛好 1 個 symbols")
         if visual["kind"] == "bars" and not (2 <= len(symbols) <= 3 and len(set(symbols)) == len(symbols)):
@@ -437,7 +452,9 @@ def resolve_visual(visual: dict, catalog: dict) -> dict:
             cards.append({"label": card["label"].strip(), "value": f"{item['change']:+.2f}%", "change": item["change"],
                           "note": item["when"] if card["label"].strip() == item["name"] else f"{item['name']} · {item['when']}"} if item else
                          {"label": card["label"].strip(), "value": card["value"].strip(), "note": card["note"].strip()})
-        return {"kind": "contrast", "cards": cards}
+        shown = [catalog[card["symbol"]] for card in visual["cards"] if card["symbol"]]
+        sequence = len(shown) == 2 and compare.us_then_taiwan(*shown)
+        return {"kind": "contrast", "cards": cards, **({"link": "接著開盤的台股"} if sequence else {})}
     items = [catalog[symbol] for symbol in visual["symbols"]]
     if visual["kind"] == "bars":
         return {"kind": "bars", "items": [{"name": i["name"], "when": i["when"], "change": i["change"]} for i in items]}
@@ -524,7 +541,7 @@ def generate(slot: datetime, now: datetime, candidates: list[dict], world: dict,
         return None
     market_text = "\n".join([*catalog_lines(catalog), *extra])
     answer, problems = None, []
-    for attempt in range(4):
+    for attempt in range(5):
         answer = ask(prompt, answer, problems)
         problems = validate(answer, candidates, catalog, market_text, slot)
         if not problems:
