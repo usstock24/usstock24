@@ -137,3 +137,4 @@ progress{width:100%;accent-color:#4d84ff;margin:10px 0}
 .chart-panel{margin-top:18px}
 .yt-btn,.panel-head h2{white-space:nowrap}
 @media(max-width:540px){.daily-cover .play-icon{width:56px;height:56px;font-size:23px}}
+#report-conclusion-row[hidden]{display:none}
