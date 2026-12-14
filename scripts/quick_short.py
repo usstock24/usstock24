@@ -21,7 +21,7 @@ from slots import TAIPEI, key_series, taiwan_session
 PARTS = ["intro", "market", "news", "watch"]  # 沿用快報原本的旁白欄位名稱，網站沒有影片時也能朗讀
 END = "conclusion"        # 最後一個畫面：一句話結論（Claude 寫）＋長影片與訂閱引導、免責聲明（程式固定產生）
 PART_NAMES = {"intro": "開場", "market": "發生什麼事", "news": "跟你有什麼關係", "watch": "接下來看什麼"}
-CHARS = (95, 185)         # 四段旁白加結論（不含程式加的片尾約 45 字）；提示寫 110～155
+CHARS = (85, 155)         # 四段旁白加結論（不含程式加的片尾約 40 字）；提示寫 95～130
 CONCLUSION_MAX = 34
 INTRO_MAX = 30            # 開場要在 5 秒內講完
 TITLE_MAX = 24
@@ -71,7 +71,7 @@ SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇�
 5. conclusion 結論：一句話回答這支影片的問題，28 字以內，讓觀眾看完有收穫，例如「今天是台積電撐住大盤，多數個股其實沒跟上。」
    要把前面的事實收成一個判斷，不要只重複數字，也不要加入前面沒講過的事；只總結已經發生的事，不預測漲跌、不給建議。
    前面不要寫「結論」「總結」；也不要寫訂閱、長影片或免責聲明，這些由程式加在最後。
-五段合計 110 到 155 字（標點、數字、英文字母都算一字）。句子要短，像跟朋友講話，不要新聞稿口吻；後面不重複前面講過的內容。
+五段合計 95 到 130 字（標點、數字、英文字母都算一字）。句子要短，像跟朋友講話，不要新聞稿口吻；後面不重複前面講過的內容。
 
 ## 每段的畫面
 - headline：兩行大字，換行用 \\n。intro 每行最多 8 個字，其他每行最多 10 個字。寫重點或疑問，不要寫「盤勢追蹤」這種分類名稱。
@@ -81,7 +81,7 @@ SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇�
     (a) symbol 填行情代號，程式會自動填入漲跌幅與時間；label 寫名稱（6 字內），value 與 note 留空字串。
     (b) symbol 留空字串，value 寫很短的事實（4 字內，例如「5 艘」「升 1 碼」），label 說明它是什麼（6 字內），note 寫補充或消息來源（20 字內）。
   - line：一檔行情的大數字加近 15 日走勢，symbols 剛好 1 個。
-  - bars：2 到 3 檔行情的漲跌長條，symbols 依重要性排列。適合比較。
+  - bars：2 到 3 檔行情的漲跌長條，symbols 依重要性排列。適合比較；匯率不要和股票指數放在一起（美元兌新台幣上漲代表新台幣貶值，觀眾會看反）。
 - symbols 與 symbol 只能用「行情」裡列出的代號（例如 CL=F、2330.TW）。用不到的欄位給空陣列。
 - 畫面上的行情要和那段旁白講的是同一件事。
 - conclusion 只需要 narration 和 headline（兩行，每行最多 10 個字，是結論的精簡版），沒有 visual。
@@ -377,7 +377,7 @@ def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market:
     sizes[END] = len(end["narration"])
     total = sum(sizes.values())
     if not CHARS[0] <= total <= CHARS[1]:
-        problems.append(f"五段旁白共 {total} 字（{'、'.join(f'{k} {v}' for k, v in sizes.items())}），要在 110 到 155 字之間")
+        problems.append(f"五段旁白共 {total} 字（{'、'.join(f'{k} {v}' for k, v in sizes.items())}），要在 95 到 130 字之間")
     if sizes[END] > CONCLUSION_MAX:
         problems.append(f"conclusion 旁白有 {sizes[END]} 字，請縮到 28 字以內")
     if sizes["intro"] > INTRO_MAX:
@@ -476,7 +476,7 @@ def ending(slot: datetime) -> tuple[str, dict]:
     if not coming:
         return "想看更完整的分析，歡迎訂閱頻道。", {"kind": "end", "label": "完整分析", "title": "看頻道長影片", "when": ""}
     when, series = coming
-    return (f"想看完整分析，{when}七點半有長影片，訂閱就不會錯過。",
+    return (f"完整分析看{when}七點半的長影片，記得訂閱。",
             {"kind": "end", "label": "完整分析看長影片", "title": series, "when": f"{when} 7:30"})
 
 

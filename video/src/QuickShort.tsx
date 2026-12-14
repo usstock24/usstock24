@@ -25,7 +25,7 @@ const ease = (frame: number, from: number, length: number) => interpolate(frame,
 // 依詞語折行，不把「甲骨文」這種詞拆成兩行；標點跟著前一個詞。
 const segmenter = new (Intl as any).Segmenter('zh-Hant', {granularity: 'word'});
 // 斷詞字典不一定認得的公司與專有名詞
-const NAMES = /(甲骨文|台積電|聯發科|南亞科|台塑化|日月光|富邦金|台達電|輝達|博通|美光|特斯拉|費半|費城半導體|那斯達克|道瓊|標普|聯準會|殖利率|長影片|七點半|\d[\d,.]*\s?%?)/;
+const NAMES = /(甲骨文|台積電|聯發科|南亞科|台塑化|日月光|富邦金|台達電|輝達|博通|美光|特斯拉|費半|費城半導體|那斯達克|道瓊|標普|聯準會|殖利率|長影片|七點半|能不能|站回|站上|跌破|突破|收漲|收跌|\d[\d,.]*\s?%?)/;
 const phrases = (text: string): string[] => {
   const words: string[] = text.split(NAMES).filter(Boolean).flatMap((chunk) => (
     NAMES.test(chunk) ? [chunk] : Array.from(segmenter.segment(chunk), (s: any) => s.segment as string)));
@@ -76,7 +76,7 @@ const VisualBody: React.FC<{visual: Visual}> = ({visual}) => {
           <div key={i} style={{background: C.panel, border: `3px solid ${i ? C.blue : C.line}`, borderRadius: 36, padding: '34px 48px'}}>
             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
               <span style={{fontSize: 52, fontWeight: 800}}>{card.label}</span>
-              <span style={{fontSize: card.value.length >= 7 ? 112 : 136, fontWeight: 900, lineHeight: 1.1, color: card.change === undefined ? C.ink : tint(card.change), whiteSpace: 'nowrap', transform: `scale(${i ? pop : 1})`, transformOrigin: 'right center'}}>{card.value}</span>
+              <span style={{fontSize: card.value.length >= 7 || card.label.length >= 6 ? 112 : 136, fontWeight: 900, lineHeight: 1.1, color: card.change === undefined ? C.ink : tint(card.change), whiteSpace: 'nowrap', transform: `scale(${i ? pop : 1})`, transformOrigin: 'right center'}}>{card.value}</span>
             </div>
             <div style={{fontSize: 34, color: C.muted, marginTop: 8}}>{card.note}</div>
           </div>
