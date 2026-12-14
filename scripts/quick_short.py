@@ -1,0 +1,469 @@
+"""每日三報的 Shorts（約 25～35 秒）：一支只回答一個問題，畫面以大數字、走勢線與漲跌長條為主。
+
+- Claude 只負責選題、寫標題與旁白，並指定每個畫面要放哪個行情「代號」。
+- 畫面上的價格、漲跌幅、走勢與資料時間都由程式依代號填入，Claude 不能自己寫，避免圖表數字出錯。
+- 旁白裡的每個數字都要能在資料中找到；寫漲跌幅時方向也要和行情一致。
+
+由 generate_report.py 呼叫；影片由 make_video.py 用 video/src/QuickShort.tsx 輸出。
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import generate_report as g
+from slots import TAIPEI, key_series, taiwan_session
+
+PARTS = ["intro", "market", "news", "watch"]  # 沿用快報原本的旁白欄位名稱，網站沒有影片時也能朗讀
+PART_NAMES = {"intro": "開場", "market": "發生什麼事", "news": "跟你有什麼關係", "watch": "接下來看什麼"}
+CHARS = (105, 200)        # 四段旁白合計（約 25～37 秒）；提示寫 120～170
+INTRO_MAX = 30            # 開場要在 5 秒內講完
+TITLE_MAX = 24
+HOOK_WIDTH = 8.3          # 開場大標每行最多幾個全形字寬（英數字算 0.6）
+HEAD_WIDTH = 10.5         # 其他畫面標題每行寬度
+CARD_LABEL_WIDTH = 6.0
+CARD_VALUE_WIDTH = 4.0
+CARD_NOTE_WIDTH = 21.0
+HISTORY_DAYS = 15
+KINDS = ["contrast", "line", "bars"]
+DISCLAIMER = "內容僅供參考，不構成投資建議。"
+
+# 台股權值股與常被美股消息帶動的個股（名稱、Yahoo 代號）
+TAIWAN_STOCKS = [
+    ("2330.TW", "台積電"), ("2454.TW", "聯發科"), ("2317.TW", "鴻海"), ("2308.TW", "台達電"), ("2382.TW", "廣達"),
+    ("3711.TW", "日月光投控"), ("2303.TW", "聯電"), ("2408.TW", "南亞科"), ("2881.TW", "富邦金"), ("6505.TW", "台塑化"),
+]
+SKIP_WORLD = {"^TNX", "SPY", "QQQ"}  # 殖利率的漲跌幅容易誤解、ETF 和指數重複，不放進圖表
+WORLD_NAMES = {"TWD=X": "美元兌新台幣", "GC=F": "黃金期貨", "CL=F": "西德州原油", "BTC-USD": "比特幣", "^VIX": "VIX 恐慌指數",
+               "^GSPC": "標普 500", "^IXIC": "那斯達克", "^DJI": "道瓊工業", "^SOX": "費城半導體", "^TWII": "台股加權"}
+WORLD_UNITS = {"TWD=X": "元", "GC=F": "美元", "CL=F": "美元", "BTC-USD": "美元"}
+
+BRIEFS = {
+    "morning": "昨晚美股發生什麼事，今天台股要注意什麼？",
+    "morning_closed": "昨晚美股發生什麼事？（今天台股不開盤，不要講今天台股怎麼走）",
+    "monday": "週末發生什麼事，今天台股要注意什麼？（美股期貨今早剛恢復交易，優先看市場對週末消息的第一個反應；上一個美股交易日是上週五，不要寫成昨晚）",
+    "monday_closed": "週末發生什麼事，本週市場要注意什麼？（今天台股不開盤；上一個美股交易日是上週五，不要寫成昨晚）",
+    "afternoon": "台股今天為什麼漲或跌，哪個指標或權值股最能說明？接著今晚美股看什麼？（原因只用資料裡有的；資料沒有原因就講清楚表現，不要猜）",
+    "afternoon_closed": "今天亞股或美股期貨最重要的一件事是什麼？（今天台股休市，不要講台股今天的走勢）",
+    "evening": "美股快開盤了，今晚的主角是誰？明天台股可以觀察什麼？（美股還沒開盤，只能講盤前與期貨，不要寫成已經開盤）",
+}
+
+SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇。觀眾是台灣的上班族投資人，正在滑手機，前 2 秒決定要不要看下去。
+請依資料寫一支 25 到 35 秒的直式短影音，整支只回答一個問題、只講一件事。
+
+## 選題
+- 從候選新聞挑一則當主角（news_id），要和行情資料接得起來：最好的題目是「事件和市場反應有反差」、「一個數字很突出」，或「直接影響台灣投資人」。
+- 不選社會新聞、選股推薦、個股評等，以及和市場無關的國際新聞。
+- 資料中的「前幾支影片」已講過的事不要再當主角，除非有新數字或新發展。
+
+## 四段結構（parts 依序為 intro、market、news、watch）
+1. intro 開場：一句話直接講結果或反差，25 字以內。不要報時間、不要打招呼、不要說「市場快報」「帶你看」。
+   好的例子：「伊朗說五艘油輪觸雷，油價卻幾乎沒動。」「台積電財報創高，股價卻跌了。」
+2. market 發生什麼事：一到兩句，講最關鍵的數字和資料裡有的原因。
+3. news 跟你有什麼關係：一到兩句，把這件事連到台股、台積電、相關族群或新台幣（台股當天休市時，改成連到本週市場）。
+4. watch 接下來看什麼：給一個明確、看得到結果的觀察點（哪個價位、哪個數據、哪家公司），最後一句固定是「內容僅供參考，不構成投資建議。」
+四段合計 120 到 170 字（標點、數字、英文字母都算一字）。句子要短，像跟朋友講話，不要新聞稿口吻；後面不重複前面講過的內容。
+
+## 每段的畫面
+- headline：兩行大字，換行用 \\n。intro 每行最多 8 個字，其他每行最多 10 個字。寫重點或疑問，不要寫「盤勢追蹤」這種分類名稱。
+  英文與數字約算半個字；不要在一個詞中間換行。headline 要和旁白互補，四段都不一樣。
+- visual：選一種最能說明這段的畫面，至少要用兩種不同的畫面。
+  - contrast：上下兩張對比卡片（cards 剛好 2 張），適合 intro。卡片有兩種寫法：
+    (a) symbol 填行情代號，程式會自動填入漲跌幅與時間；label 寫名稱（6 字內），value 與 note 留空字串。
+    (b) symbol 留空字串，value 寫很短的事實（4 字內，例如「5 艘」「升 1 碼」），label 說明它是什麼（6 字內），note 寫補充或消息來源（20 字內）。
+  - line：一檔行情的大數字加近 15 日走勢，symbols 剛好 1 個。
+  - bars：2 到 3 檔行情的漲跌長條，symbols 依重要性排列。適合比較。
+- symbols 與 symbol 只能用「行情」裡列出的代號（例如 CL=F、2330.TW）。用不到的欄位給空陣列。
+- 畫面上的行情要和那段旁白講的是同一件事。
+
+## 其他欄位（網站與 YouTube 說明用）
+- title：20 字以內，當作 YouTube 標題。把事實和懸念放一起，不要誇大（例如「傳五艘油輪觸雷 油價卻沒動？」）。
+- market、news、watch：各一到兩句完整的書面文字，分別是盤勢、新聞摘要（標明消息來源）、觀察重點。
+- tone：「偏多」「中性」「偏空」，描述市場氣氛；沒有明確依據用「中性」。
+
+## 正確性（最重要）
+- 只能用資料裡的數字、公司、事件與原因。資料沒寫原因就不要猜，也不要把同時發生的兩件事說成因果。
+- 說法有爭議或只有單方說法時，要說明是誰說的。
+- 漲跌幅照抄資料，保留小數，不要自行計算。指數不要念點位，只講漲跌幅；個股、原油、黃金、匯率可以講價格。
+- 日期用語依每檔行情標示的時間（例如「上週五收盤」「昨晚收盤」「今早 07:13」），不要把昨天的數字說成今天。
+- 用「漲」「跌」表示方向時，數字前不加正負號。
+- 只描述市場，不給買賣建議，不斷言會漲或會跌；不得出現買進、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼。
+- 使用繁體中文與台灣用語；中文與英文、數字之間加一個半形空格。"""
+
+_CARD = {
+    "type": "object",
+    "properties": {key: {"type": "string"} for key in ("symbol", "label", "value", "note")},
+    "required": ["symbol", "label", "value", "note"], "additionalProperties": False,
+}
+_PART = {
+    "type": "object",
+    "properties": {
+        "narration": {"type": "string"},
+        "headline": {"type": "string"},
+        "visual": {
+            "type": "object",
+            "properties": {"kind": {"type": "string", "enum": KINDS},
+                           "symbols": {"type": "array", "items": {"type": "string"}},
+                           "cards": {"type": "array", "items": _CARD}},
+            "required": ["kind", "symbols", "cards"], "additionalProperties": False,
+        },
+    },
+    "required": ["narration", "headline", "visual"], "additionalProperties": False,
+}
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "news_id": {"type": "integer"},
+        "title": {"type": "string"},
+        "parts": {"type": "object", "properties": {part: _PART for part in PARTS}, "required": PARTS, "additionalProperties": False},
+        "market": {"type": "string"},
+        "news": {"type": "string"},
+        "watch": {"type": "string"},
+        "tone": {"type": "string", "enum": g.TONES},
+    },
+    "required": ["news_id", "title", "parts", "market", "news", "watch", "tone"],
+    "additionalProperties": False,
+}
+
+
+# ---------- 行情 ----------
+
+def when_label(symbol: str, stamp: int, status: str, now: datetime) -> str:
+    """這個報價是什麼時候的，用台灣觀眾看得懂的說法。"""
+    local, at = now.astimezone(TAIPEI), datetime.fromtimestamp(stamp, TAIPEI)
+    if status == "open":
+        part = "今早" if at.hour < 12 else "今天" if at.hour < 18 else "今晚"
+        return f"{part if at.date() == local.date() else f'{at:%m/%d}'} {at:%H:%M}"
+    if status == "pre":
+        return f"盤前 {at:%H:%M}"
+    day = at.date()
+    if at.hour < 9:  # 美股收盤是台灣清晨，算前一天的交易日
+        day -= timedelta(days=1)
+    gap = (local.date() - day).days
+    if gap == 0:
+        return "今天收盤"
+    if gap == 1:
+        return "昨晚收盤" if at.hour < 9 else "昨天收盤"
+    weekday = "一二三四五六日"[day.weekday()]
+    monday = local.date() - timedelta(days=local.weekday())
+    return f"{'上' if day < monday else ''}週{weekday}收盤"
+
+
+def in_session(quote: dict, key: str, now: datetime) -> bool:
+    span = (quote.get("period") or {}).get(key) or {}
+    return span.get("start", 0) <= now.timestamp() < span.get("end", 0)
+
+
+def make_item(symbol: str, name: str, unit: str, quote: dict, now: datetime) -> dict | None:
+    """整理成圖表用的一檔行情；前收對不起來或資料不全就不用。"""
+    price, prev, stamp = quote.get("price"), quote.get("prev"), quote.get("time")
+    if not (price and prev and stamp):
+        return None
+    status = "closed"
+    fresh = now.timestamp() - stamp < 45 * 60
+    last = quote.get("last")
+    if in_session(quote, "regular", now) and fresh:
+        status = "open"
+    elif in_session(quote, "pre", now) and last and last[0] > stamp:
+        status, stamp, price, prev = "pre", int(last[0]), last[1], price  # 盤前和最近一次收盤比
+    digits = 0 if price >= 10000 or (symbol.endswith(".TW") and price >= 100 and float(price).is_integer()) else 2
+    return {"symbol": symbol, "name": name, "unit": unit, "digits": digits, "price": round(price, 2),
+            "change": round((price / prev - 1) * 100, 2), "prev": round(prev, 2), "time": stamp, "status": status,
+            "when": when_label(symbol, stamp, status, now)}
+
+
+def load_catalog(world: dict, now: datetime) -> dict[str, dict]:
+    """可以放上畫面的行情：全球指數與期貨、美國大型股、台股權值股。"""
+    from update_market import SHARES
+
+    catalog = {}
+    for _, symbol, label in g.WORLD:
+        if symbol in SKIP_WORLD:
+            continue
+        name = WORLD_NAMES.get(symbol) or re.sub(r"（.*?）", "", label)
+        item = make_item(symbol, name, WORLD_UNITS.get(symbol, "點"), world.get(symbol) or {}, now)
+        if item:
+            catalog[symbol] = item
+
+    stocks = [(yahoo, name, "美元") for _, name, _, yahoo in SHARES] + [(code, name, "元") for code, name in TAIWAN_STOCKS]
+
+    def fetch(entry: tuple[str, str, str]) -> dict | None:
+        symbol, name, unit = entry
+        try:
+            quote = g.yahoo_chart(symbol)
+            if quote.get("time"):
+                quote["prev"] = g.previous_close(symbol, quote["time"])
+            return make_item(symbol, name, unit, quote, now)
+        except Exception as error:  # noqa: BLE001 - 個別股票讀不到就不放進清單
+            print(f"警告：{symbol} 行情讀取失敗（{error}）", file=sys.stderr)
+            return None
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for item in pool.map(fetch, stocks):
+            if item:
+                catalog[item["symbol"]] = item
+    return with_taiwan_close(catalog, now)
+
+
+def with_taiwan_close(catalog: dict[str, dict], now: datetime) -> dict[str, dict]:
+    """台股收盤後一律用證交所公布的收盤價；拿不到而 Yahoo 又還沒更新到收盤的，就不列出來（寧可不講也不要講錯）。"""
+    local = now.astimezone(TAIPEI)
+    if not taiwan_session(now) or f"{local:%H:%M}" < "13:30":
+        return catalog
+    symbols = [symbol for symbol in ["^TWII", *[code for code, _ in TAIWAN_STOCKS]] if symbol in catalog]
+    official = {} if g.AS_OF else g.taiwan_closes(symbols, f"{local:%Y%m%d}")
+    closing = local.replace(hour=13, minute=30, second=0, microsecond=0).timestamp()
+    for symbol in symbols:
+        if symbol in official:
+            item, quote = catalog[symbol], official[symbol]
+            item.update(price=round(quote["price"], 2), prev=round(quote["prev"], 2), time=quote["time"], status="closed",
+                        change=round((quote["price"] / quote["prev"] - 1) * 100, 2), when=when_label(symbol, quote["time"], "closed", now))
+        elif catalog[symbol]["time"] < closing - (600 if g.AS_OF else 60):
+            print(f"警告：{symbol} 還沒有今天的收盤價，這次不列出。", file=sys.stderr)
+            del catalog[symbol]
+    return catalog
+
+
+def number(item: dict, value: float | None = None) -> str:
+    return f"{item['price'] if value is None else value:.{0 if item['digits'] == 0 and item['price'] < 10000 else 2}f}"
+
+
+def catalog_lines(catalog: dict[str, dict]) -> list[str]:
+    names = {"open": "交易中", "pre": "盤前", "closed": "已收盤"}
+    lines = []
+    for item in catalog.values():
+        change = item["change"]
+        move = "平盤" if change == 0 else f"{'漲' if change > 0 else '跌'} {abs(change):.2f}%"
+        lines.append(f"{item['symbol']}｜{item['name']}｜{number(item)} {item['unit']}｜{move}｜前收 {number(item, item['prev'])}"
+                     f"｜{item['when']}（{names[item['status']]}）")
+    return lines
+
+
+def history(item: dict) -> list[float]:
+    """近 15 個交易日收盤，最後一點是目前價格。"""
+    tz, rows = g.daily_closes(item["symbol"])
+    today = g.session_day(item["symbol"], item["time"], tz)
+    closes = [close for day, close in sorted(rows.items()) if day < today]
+    return [round(value, 4) for value in [*closes[-(HISTORY_DAYS - 1):], item["price"]]]
+
+
+# ---------- 提示詞 ----------
+
+def brief(slot: datetime) -> str:
+    local, tw_open = slot.astimezone(TAIPEI), taiwan_session(slot)
+    if local.hour == 7:
+        key = "monday" if local.weekday() == 0 else "morning"
+    else:
+        key = "afternoon" if local.hour == 14 else "evening"
+    return BRIEFS[key if tw_open or key == "evening" else f"{key}_closed"]
+
+
+def build_prompt(slot: datetime, now: datetime, candidates: list[dict], catalog: dict, extra: list[str], recent: list[dict]) -> str:
+    local = now.astimezone(TAIPEI)
+    lines = [f"現在是 {local:%Y/%m/%d %H:%M}（台灣時間，星期{'一二三四五六日'[local.weekday()]}），影片在 {slot.astimezone(TAIPEI):%H:%M} 公開。",
+             f"這一支要回答的問題：{brief(slot)}", f"時段說明：{g.session_focus(slot)}"]
+    if local.hour >= 12 and not g.us_trading_day(slot):
+        lines.append("今晚美股休市（美國假日），不要請觀眾看今晚美股。")
+    tomorrow = slot + timedelta(days=1)
+    if local.hour >= 18 and not taiwan_session(tomorrow):
+        lines.append("明天台股不開盤，不要寫明天台股。")
+    if recent:
+        lines += ["", "## 前幾支影片（主角不要重複）"]
+        lines += [f"{datetime.fromisoformat(r['slot']).astimezone(TAIPEI):%m/%d %H:%M}｜{r.get('title', '')}｜{r.get('news', '')}" for r in recent]
+    lines += ["", "## 行情（代號｜名稱｜價格｜漲跌幅｜前收｜時間）", *catalog_lines(catalog), *extra, "", "## 候選新聞（編號在方括號內）"]
+    for index, item in enumerate(candidates):
+        lines.append(f"[{index}] {item.get('source', '未知來源')}｜{g.taipei_label(item['datetime'])}（台灣時間）\n"
+                     f"標題：{item['headline']}\n摘要：{g.clip(item.get('summary')) or '（無摘要）'}")
+    return "\n".join(lines)
+
+
+def ask(prompt: str, previous: dict | None, problems: list[str]) -> dict:
+    import anthropic
+
+    if previous:
+        prompt += ("\n\n## 上一版未通過檢查，請只修正這些問題，其他內容不變\n" + "\n".join(f"- {p}" for p in problems)
+                   + "\n\n### 上一版\n" + json.dumps(previous, ensure_ascii=False))
+    response = anthropic.Anthropic().beta.messages.create(
+        model=g.MODEL, max_tokens=12000, system=SYSTEM,
+        messages=[{"role": "user", "content": prompt}],
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
+        betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+    )
+    if response.stop_reason in ("refusal", "max_tokens"):
+        raise g.ReportError(f"Claude 未完成腳本（{response.stop_reason}）")
+    return json.loads("".join(block.text for block in response.content if block.type == "text"))
+
+
+# ---------- 檢查 ----------
+
+def width(text: str) -> float:
+    return sum(0.6 if ord(char) < 0x2E80 else 1 for char in text)
+
+
+UP, DOWN = r"(?:漲|揚|走高|反彈|上升)", r"(?:跌|挫|走低|下滑|下跌)"
+
+
+def direction_problems(field: str, text: str, catalog: dict) -> list[str]:
+    """寫「漲 X%」時，行情裡至少要有一檔真的是漲 X%（只檢查數字完全來自行情、方向卻相反的情形）。"""
+    signs: dict[str, set[bool]] = {}
+    for item in catalog.values():
+        signs.setdefault(f"{abs(item['change']):.2f}", set()).add(item["change"] >= 0)
+    found = []
+    for pattern, positive in ((UP, True), (DOWN, False)):
+        for value in re.findall(pattern + r"(?:了|幅|約|逾)?\s?(\d+\.\d+)%", text):
+            if value in signs and positive not in signs[value]:
+                found.append(f"{field} 的「{value}%」方向和行情相反，請改成{'跌' if positive else '漲'}")
+    return found
+
+
+def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market: str, slot: datetime) -> list[str]:
+    problems = []
+    news_id = answer.get("news_id")
+    chosen = candidates[news_id] if isinstance(news_id, int) and 0 <= news_id < len(candidates) else None
+    if not chosen:
+        problems.append(f"news_id {news_id!r} 不在候選新聞編號範圍內")
+    local = slot.astimezone(TAIPEI)
+    source = "\n".join([prompt_market, f"{local:%m/%d %H:%M %Y} {local.month}/{local.day}",
+                        f"{chosen['headline']}\n{g.clip(chosen.get('summary'))}" if chosen else ""])
+    allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED | {str(n) for n in range(1, 13)}
+    parts = answer["parts"]
+    texts = {"title": answer["title"], **{key: answer[key] for key in ("market", "news", "watch")}}
+    for part in PARTS:
+        texts[f"parts.{part}.narration"] = parts[part]["narration"]
+        texts[f"parts.{part}.headline"] = parts[part]["headline"]
+        for index, card in enumerate(parts[part]["visual"]["cards"]):
+            if parts[part]["visual"]["kind"] == "contrast" and not card["symbol"]:
+                texts[f"parts.{part} 第 {index + 1} 張卡片"] = f"{card['label']} {card['value']} {card['note']}"
+    for field, text in texts.items():
+        if not text.strip():
+            problems.append(f"{field} 是空的")
+        for value in sorted(g.numbers_in(text) - allowed):
+            problems.append(f"{field} 的數字「{value}」在資料裡找不到")
+        for word in g.BANNED_WORDS:
+            if word in text:
+                problems.append(f"{field} 出現買賣建議用語「{word}」，請改成只描述市場")
+        problems += direction_problems(field, text, catalog)
+
+    if len(answer["title"]) > TITLE_MAX:
+        problems.append(f"title 有 {len(answer['title'])} 字，請縮到 20 字以內")
+    similar = g.title_too_similar(answer["title"])
+    if similar:
+        problems.append(f"title 和前面的「{similar}」太像，請換角度或換主角")
+    sizes = {part: len(parts[part]["narration"]) for part in PARTS}
+    total = sum(sizes.values())
+    if not CHARS[0] <= total <= CHARS[1]:
+        problems.append(f"四段旁白共 {total} 字（{'、'.join(f'{k} {v}' for k, v in sizes.items())}），要在 120 到 170 字之間")
+    if sizes["intro"] > INTRO_MAX:
+        problems.append(f"intro 旁白有 {sizes['intro']} 字，請縮到 25 字以內")
+    if re.search(r"台灣時間|市場快報|大家好|早安|帶你看", parts["intro"]["narration"]):
+        problems.append("intro 旁白不要報時間或打招呼，直接講結果")
+    if not parts["watch"]["narration"].rstrip().endswith(DISCLAIMER):
+        problems.append(f"watch 旁白最後一句要是「{DISCLAIMER}」")
+    if taiwan_session(slot) and not any(word in parts["news"]["narration"] + parts["watch"]["narration"] for word in g.TAIWAN_WORDS):
+        problems.append("news 或 watch 旁白要連到台股、台積電、台灣供應鏈或新台幣")
+
+    if len({parts[part]["visual"]["kind"] for part in PARTS}) < 2:
+        problems.append("四個畫面至少要用兩種不同的 visual")
+    for part in PARTS:
+        scene = parts[part]
+        limit = HOOK_WIDTH if part == "intro" else HEAD_WIDTH
+        rows = [row.strip() for row in scene["headline"].split("\n") if row.strip()]
+        if not 1 <= len(rows) <= 2:
+            problems.append(f"parts.{part}.headline 要是一到兩行")
+        for row in rows:
+            if width(row) > limit:
+                problems.append(f"parts.{part}.headline 的「{row}」太長，每行最多 {int(limit)} 個字")
+        visual = scene["visual"]
+        symbols = visual["symbols"] if visual["kind"] != "contrast" else [c["symbol"] for c in visual["cards"] if c["symbol"]]
+        for symbol in symbols:
+            if symbol not in catalog:
+                problems.append(f"parts.{part} 的代號「{symbol}」不在行情清單裡")
+        if visual["kind"] == "line" and len(symbols) != 1:
+            problems.append(f"parts.{part} 的 line 要剛好 1 個 symbols")
+        if visual["kind"] == "bars" and not (2 <= len(symbols) <= 3 and len(set(symbols)) == len(symbols)):
+            problems.append(f"parts.{part} 的 bars 要 2 到 3 個不同的 symbols")
+        if visual["kind"] == "contrast":
+            if len(visual["cards"]) != 2:
+                problems.append(f"parts.{part} 的 contrast 要剛好 2 張 cards")
+            for card in visual["cards"]:
+                if not card["label"].strip() or width(card["label"]) > CARD_LABEL_WIDTH:
+                    problems.append(f"parts.{part} 卡片 label「{card['label']}」要在 6 個字以內")
+                if card["symbol"]:
+                    continue
+                if not card["value"].strip() or width(card["value"]) > CARD_VALUE_WIDTH:
+                    problems.append(f"parts.{part} 卡片 value「{card['value']}」要在 4 個字以內")
+                if width(card["note"]) > CARD_NOTE_WIDTH:
+                    problems.append(f"parts.{part} 卡片 note「{card['note']}」要在 20 個字以內")
+    return problems
+
+
+# ---------- 組成快報 ----------
+
+def resolve_visual(visual: dict, catalog: dict) -> dict:
+    """把代號換成畫面要用的實際數字與走勢。"""
+    if visual["kind"] == "contrast":
+        cards = []
+        for card in visual["cards"]:
+            item = catalog.get(card["symbol"]) if card["symbol"] else None
+            cards.append({"label": card["label"].strip(), "value": f"{item['change']:+.2f}%", "change": item["change"],
+                          "note": f"{item['name']} · {item['when']}"} if item else
+                         {"label": card["label"].strip(), "value": card["value"].strip(), "note": card["note"].strip()})
+        return {"kind": "contrast", "cards": cards}
+    items = [catalog[symbol] for symbol in visual["symbols"]]
+    if visual["kind"] == "bars":
+        return {"kind": "bars", "items": [{"name": i["name"], "when": i["when"], "change": i["change"]} for i in items]}
+    item = items[0]
+    closed = item["status"] == "closed"
+    note = (f"近 {HISTORY_DAYS} 個交易日收盤，虛線是{item['when']}價" if closed else
+            f"近 {HISTORY_DAYS} 日走勢，最後一點是{item['when']}，虛線是前一次收盤價")
+    return {"kind": "line", "label": f"{item['name']} {item['when']}", "value": item["price"], "digits": item["digits"],
+            "unit": item["unit"], "change": item["change"],
+            "chart": {"values": history(item), "level": item["price"] if closed else item["prev"], "note": note}}
+
+
+def build_report(answer: dict, candidates: list[dict], catalog: dict, slot: datetime, now: datetime) -> dict:
+    chosen = candidates[answer["news_id"]]
+    parts = answer["parts"]
+    return {
+        "slot": slot.isoformat(),
+        "published": g.iso_utc(chosen["datetime"]),
+        "approx": False,
+        "source": chosen.get("source") or "Finnhub",
+        "url": chosen["url"],
+        "title": answer["title"].strip(),
+        **{key: answer[key].strip() for key in ("market", "news", "tone", "watch")},
+        "narration": {part: parts[part]["narration"].strip() for part in PARTS},
+        "quick": {
+            "dataTime": f"{now.astimezone(TAIPEI):%m/%d %H:%M}",
+            "scenes": [{"key": part,
+                        "headline": "\n".join(row.strip() for row in parts[part]["headline"].split("\n") if row.strip()),
+                        "visual": resolve_visual(parts[part]["visual"], catalog)} for part in PARTS],
+        },
+    }
+
+
+def generate(slot: datetime, now: datetime, candidates: list[dict], world: dict, recent: list[dict], show_prompt: bool = False) -> dict | None:
+    catalog = load_catalog(world, now)
+    if slot.astimezone(TAIPEI).hour == 14 and taiwan_session(slot) and "^TWII" not in catalog:
+        raise g.ReportError("還沒有台股今天的收盤價，先不製作（下一次排程會補做）。")
+    if len(catalog) < 8:
+        raise g.ReportError(f"行情只讀到 {len(catalog)} 檔，資料不足，先不製作。")
+    rate = world.get("^TNX") or {}
+    extra = [f"美國 10 年期公債殖利率：{rate['price']:.2f}%，前收 {rate['prev']:.2f}%（不能放上圖表）"] if rate.get("price") and rate.get("prev") else []
+    prompt = build_prompt(slot, now, candidates, catalog, extra, recent)
+    if show_prompt:
+        print(f"{SYSTEM}\n\n{prompt}")
+        return None
+    market_text = "\n".join([*catalog_lines(catalog), *extra])
+    answer, problems = None, []
+    for attempt in range(4):
+        answer = ask(prompt, answer, problems)
+        problems = validate(answer, candidates, catalog, market_text, slot)
+        if not problems:
+            return build_report(answer, candidates, catalog, slot, now)
+        print(f"第 {attempt + 1} 次腳本未通過檢查：", *problems, sep="\n  - ", file=sys.stderr)
+    raise g.ReportError("腳本未通過檢查，這個時段不寫入。")

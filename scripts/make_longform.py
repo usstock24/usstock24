@@ -3,7 +3,7 @@
 
 流程：
 1. 收集資料：美股四大指數近 2 個月走勢（data/market.json）、個股當日漲跌、全球行情、
-   前一晚到現在每小時的快報，以及最近 12 小時的候選新聞。
+   前一天的快報重點，以及最近 12 小時的候選新聞。
 2. 請 Claude 寫成分段腳本（開場、指數、個股、3～5 則新聞、台股觀察、結尾），每段附畫面重點。
 3. 檢查數字都來自資料、長度合理；不合格就請 Claude 修改（最多 5 次）。
 4. ElevenLabs 整段念完，依每段時間切畫面，交給 Remotion 的 Longform 版型產生影片。
@@ -218,15 +218,15 @@ def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
             lines += [f"{v['date']}｜{v['title']}｜{v['summary']}｜段落：{'、'.join(c[1] for c in v.get('chapters', []))}"
                       for v in sorted(days, key=lambda v: v["date"])]
     else:
-        start = slot - timedelta(hours=12)
+        start = slot - timedelta(hours=18)
         recent = sorted([r for r in reports if start.isoformat() <= r["slot"] < slot.isoformat()], key=lambda r: r["slot"])
-        lines += ["", "## 前一晚到現在每小時的快報"]
+        lines += ["", "## 前一天的快報重點"]
         lines += [report_line(r) for r in recent]
 
     news_hours = {"daily": 12, "weekly": 48}[kind]
     try:
         news, _ = g.load_inputs(None, slot)
-        candidates = g.pick_candidates(news, now, set(), news_hours)
+        candidates = g.pick_candidates(news, now, set(), news_hours, 40)  # 已不寫每小時快報，多看一些新聞補足
         lines += ["", f"## 最近 {news_hours} 小時的新聞"]
         for item in candidates:
             lines.append(f"- [{item.get('source')}] {g.taipei_label(item['datetime'])}｜{item['headline']}｜{g.clip(item.get('summary'))}")

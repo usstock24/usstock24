@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""產生一則整點快報並寫入 data/reports.json。
+"""更新行情，並在每日三報的時段（scripts/slots.py）產生一則快報，寫入 data/reports.json。
 
-每小時執行一次：
+每小時執行一次，不是三報時段就只更新行情。三報的選題、腳本與檢查在 scripts/quick_short.py；
+下面第 3、4 步的舊版寫法只剩 --mock、--prepare 測試使用。
   1. 以台灣時間算出這次的整點（slot）。該整點已有快報就直接結束。
   2. 從 Finnhub 取市場新聞（只取整點前 6 小時內、尚未用過的）與 ETF 報價，並從 Yahoo Finance 取亞股、台股、歐股、美股期貨與指數行情。
   3. 請 Claude 依這些資料寫成一則繁體中文快報（固定 JSON 格式）。
@@ -24,13 +25,14 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from slots import TAIWAN_EXTRA_CLOSED, key_series, previous_key_slot, taiwan_session  # 每日重點時段（同一資料夾）
+from slots import TAIWAN_EXTRA_CLOSED, is_us_open_slot, key_series, previous_key_slot, slot_at, taiwan_session  # 每日重點時段（同一資料夾）
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS_FILE = ROOT / "data" / "reports.json"
@@ -181,7 +183,9 @@ def target_slot(now: datetime) -> datetime:
     若在前半小時執行（例如 App 關閉後補跑），就補產生「目前這個整點」的快報。
     """
     slot = current_slot(now)
-    return slot + timedelta(hours=1) if now.astimezone(TAIPEI).minute >= PREPARE_FROM_MINUTE else slot
+    if slot_at(slot).minute:  # 週一 07:30 那一則：07:00～07:59 執行都算它
+        return slot_at(slot)
+    return slot_at(slot + timedelta(hours=1)) if now.astimezone(TAIPEI).minute >= PREPARE_FROM_MINUTE else slot
 
 
 def iso_utc(timestamp: int) -> str:
@@ -222,7 +226,7 @@ def load_inputs(mock_dir: Path | None, slot: datetime) -> tuple[list[dict], dict
 
 
 def pick_candidates(news: list[dict], cutoff: datetime, used_urls: set[str],
-                    window_hours: int = NEWS_WINDOW_HOURS) -> list[dict]:
+                    window_hours: int = NEWS_WINDOW_HOURS, limit: int = MAX_CANDIDATES) -> list[dict]:
     end = int(cutoff.timestamp())
     start = end - window_hours * 3600
     fresh = [
@@ -239,7 +243,7 @@ def pick_candidates(news: list[dict], cutoff: datetime, used_urls: set[str],
             continue
         seen.update(key)
         unique.append(item)
-    return unique[:MAX_CANDIDATES]
+    return unique[:limit]
 
 
 def describe_quotes(quotes: dict, now: datetime) -> list[str]:
@@ -259,8 +263,11 @@ def describe_quotes(quotes: dict, now: datetime) -> list[str]:
     return lines
 
 
+AS_OF: datetime | None = None  # 測試用：--now 指定過去的時間時，行情只看到那個時間為止
+
+
 def yahoo_chart(symbol: str) -> dict:
-    query = urllib.parse.urlencode({"range": "1d", "interval": "5m", "includePrePost": "true"})
+    query = urllib.parse.urlencode({"range": "5d" if AS_OF else "1d", "interval": "5m", "includePrePost": "true"})
     request = urllib.request.Request(
         f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{query}",
         headers={"User-Agent": "Mozilla/5.0 (us-market-watch)"},
@@ -270,6 +277,8 @@ def yahoo_chart(symbol: str) -> dict:
     meta = result["meta"]
     closes = (result.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
     last = [(t, c) for t, c in zip(result.get("timestamp") or [], closes) if c]
+    if AS_OF:
+        return chart_as_of(meta, last)
     return {
         "price": meta.get("regularMarketPrice"),
         "prev": meta.get("previousClose") or meta.get("chartPreviousClose"),
@@ -277,6 +286,94 @@ def yahoo_chart(symbol: str) -> dict:
         "period": meta.get("currentTradingPeriod") or {},
         "last": last[-1] if last else None,  # 含盤前盤後的最後一筆
     }
+
+
+def chart_as_of(meta: dict, bars: list[tuple]) -> dict:
+    """測試用：從近 5 天的 5 分鐘線還原 AS_OF 當時看到的行情。"""
+    at = AS_OF.timestamp()
+    tz = ZoneInfo(meta.get("exchangeTimezoneName") or "UTC")
+    current = meta.get("currentTradingPeriod") or {}
+    shift = (AS_OF.astimezone(tz).date() - datetime.fromtimestamp(current["regular"]["start"], tz).date()).days * 86400
+    period = {key: {"start": span["start"] + shift, "end": span["end"] + shift} for key, span in current.items()}
+    clock = lambda stamp: datetime.fromtimestamp(stamp, tz).strftime("%H:%M")  # noqa: E731
+    opens, closes_at = clock(current["regular"]["start"]), clock(current["regular"]["end"])
+    all_day = current["regular"]["end"] - current["regular"]["start"] > 20 * 3600
+    bars = [(t + 300, c) for t, c in bars if t + 300 <= at]
+    regular = [(t, c) for t, c in bars if all_day or opens < clock(t) <= closes_at]
+    if not regular:
+        return {}
+    return {"price": regular[-1][1], "prev": None, "time": int(regular[-1][0]), "period": period, "last": bars[-1]}
+
+
+def daily_closes(symbol: str) -> tuple[ZoneInfo, dict]:
+    """近一個月每個交易日的收盤（畫走勢線用）。"""
+    query = urllib.parse.urlencode({"range": "2mo", "interval": "1d"})
+    request = urllib.request.Request(
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{query}",
+        headers={"User-Agent": "Mozilla/5.0 (us-market-watch)"},
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        result = json.load(response)["chart"]["result"][0]
+    tz = ZoneInfo(result["meta"].get("exchangeTimezoneName") or "UTC")
+    rows = (result.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
+    return tz, {datetime.fromtimestamp(stamp, tz).date(): close for stamp, close in zip(result.get("timestamp") or [], rows) if close}
+
+
+TWSE_URL = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp"
+
+
+def taiwan_closes(symbols: list[str], day: str) -> dict[str, dict]:
+    """證交所公布的當日收盤（Yahoo 的台股約慢 20 分鐘，13:45 抓到的還不是收盤價）。day 格式 YYYYMMDD；讀不到回傳空的。"""
+    codes = {"tse_t00.tw" if symbol == "^TWII" else f"tse_{symbol.lower()}": symbol for symbol in symbols}
+    query = urllib.parse.urlencode({"json": "1", "delay": "0", "ex_ch": "|".join(codes)})
+    try:
+        request = urllib.request.Request(f"{TWSE_URL}?{query}", headers={"User-Agent": "Mozilla/5.0 (us-market-watch)"})
+        with urllib.request.urlopen(request, timeout=15) as response:
+            rows = json.load(response).get("msgArray") or []
+    except Exception as error:  # noqa: BLE001 - 讀不到就等 Yahoo 的收盤價
+        print(f"警告：證交所收盤價讀取失敗（{error}）", file=sys.stderr)
+        return {}
+    found = {}
+    for row in rows:
+        symbol = codes.get(f"tse_{row.get('ch', '')}")
+        try:
+            price, prev = float(row["z"]), float(row["y"])
+        except (KeyError, ValueError):  # 還沒有成交價時是「-」
+            continue
+        if symbol and row.get("d") == day and row.get("t", "") >= "13:30:00" and price > 0 and prev > 0:
+            at = datetime.strptime(f"{row['d']} {row['t']}", "%Y%m%d %H:%M:%S").replace(tzinfo=TAIPEI)
+            found[symbol] = {"price": price, "prev": prev, "time": int(at.timestamp())}
+    return found
+
+
+def wait_for_market_data(slot: datetime) -> None:
+    """等到該有的行情出來再製作：週一早上等美股期貨恢復交易，下午等台股收盤價。最多等到公開前幾分鐘。"""
+    local = slot.astimezone(TAIPEI)
+    if slot.minute:  # 週一 07:30：期貨 07:00 恢復交易，報價約延遲 10 分鐘
+        start, limit = slot.replace(minute=13), slot.replace(minute=23)
+        ready = lambda: (yahoo_chart("ES=F").get("time") or 0) >= slot.replace(minute=0).timestamp()  # noqa: E731
+        what = "美股期貨恢復交易"
+    elif local.hour == 14 and taiwan_session(slot):
+        start, limit = slot - timedelta(minutes=20), slot + timedelta(minutes=5)
+        closed = (slot - timedelta(minutes=30)).timestamp()
+        ready = lambda: bool(taiwan_closes(["^TWII"], f"{local:%Y%m%d}")) or (yahoo_chart("^TWII").get("time") or 0) >= closed  # noqa: E731
+        what = "台股收盤價"
+    else:
+        return
+    while True:
+        wait = (start - datetime.now(timezone.utc)).total_seconds()
+        if wait > 0:
+            print(f"等{what}，{wait / 60:.0f} 分鐘後開始。", flush=True)
+            time.sleep(wait)
+        try:
+            if ready():
+                return
+        except Exception as error:  # noqa: BLE001
+            print(f"警告：確認{what}時讀取失敗（{error}）", file=sys.stderr)
+        if datetime.now(timezone.utc) >= limit:
+            print(f"警告：等不到{what}，用目前的資料製作。", file=sys.stderr)
+            return
+        time.sleep(45)
 
 
 def session_day(symbol: str, timestamp: int, tz: ZoneInfo):
@@ -351,7 +448,7 @@ US_CALENDAR = "XNYS"
 OTHER_CALENDARS = ["XTAI", "XTKS", "XKRX", "XHKG", "XSHG", "XLON", "XETR"]  # 台、日、韓、港、陸、英、德
 DAILY_HOUR = 9               # 美股休市日固定在台灣時間這個整點發一則
 DAILY_NEWS_WINDOW_HOURS = 24  # 休市日那一則的新聞範圍放寬，避免週末找不到新聞
-WEEKEND_NEWS_WINDOW_HOURS = 60  # 週一 07:00「週末重點」涵蓋整個週末
+WEEKEND_NEWS_WINDOW_HOURS = 60  # 週一 07:30「週末重點」涵蓋整個週末
 ARCHIVE_FILE = ROOT / "data" / "archive.json"  # 重點時段快報多留幾天，給週日的一週回顧長影片用
 KEEP_ARCHIVE_DAYS = 10
 _calendars: dict = {}
@@ -393,24 +490,23 @@ def other_markets_open(slot: datetime) -> list[str]:
 
 
 def slot_plan(slot: datetime) -> str | None:
-    """這個整點要不要做快報。回傳 "hourly"、"daily" 或 None（略過）。
+    """這個時段要不要做快報：每日三報（slots.key_series）才做，其他整點只更新行情，回傳 None。
 
-    美股交易日（以紐約日期判斷）從台灣時間下午到隔天 07:00 每小時更新；隔天 08:00～12:00 美股已收盤，
-    只有台股、亞股或歐股在交易時才更新（所以週六 08:00 起停止）。週一 07:00 固定一則「週末重點」。
-    週一到週五遇到全部市場休市，台灣時間 DAILY_HOUR 點固定一則；週末不發。
-    日曆套件出問題時一律照常產生，不讓快報中斷。
+    美股開盤前那一則只在今晚美股有開盤時做；早上與下午只要美股或其他主要市場有交易就做（所以週六 14:00 起停止）。
+    週一 07:30 固定一則。日曆套件出問題時一律照常產生，不讓快報中斷。
     """
+    if not key_series(slot):
+        return None
     local = slot.astimezone(TAIPEI)
     if local.weekday() == 0 and local.hour == 7:
         return "hourly"
     try:
-        us_hours = us_trading_day(slot) and not 8 <= local.hour <= 12
-        if us_hours or other_markets_open(slot):
+        if us_trading_day(slot) or (not is_us_open_slot(slot) and other_markets_open(slot)):
             return "hourly"
     except Exception as error:  # noqa: BLE001 - 日曆失效時寧可多做，不要漏做
         print(f"警告：交易日曆讀取失敗（{error}），照常產生快報。", file=sys.stderr)
         return "hourly"
-    return "daily" if local.hour == DAILY_HOUR and local.weekday() < 5 else None
+    return None
 
 
 # 一般整點輪流用不同單元，避免每小時都是同一套「盤勢→新聞→觀察」。重點時段（slots.key_series）不套用。
@@ -1006,6 +1102,9 @@ def main() -> int:
     args = parser.parse_args()
     load_env_file()
     now = datetime.fromisoformat(args.now) if args.now else datetime.now(timezone.utc)
+    if args.now and not args.mock and datetime.now(timezone.utc) - now > timedelta(minutes=30):
+        global AS_OF
+        AS_OF = now
 
     if args.answer:
         if not PENDING_FILE.exists():
@@ -1028,8 +1127,14 @@ def main() -> int:
         update_market()
 
     slot = target_slot(now)
-    slot_iso = slot.isoformat()
     data = read_reports()
+    if not (args.now or args.force) and slot_plan(slot) is None:
+        # 這個整點不必做：檢查剛過的那個時段是不是漏做了（例如前幾次執行都失敗），漏了就補。
+        missed = slot_at(slot - timedelta(hours=1))
+        if missed < now and slot_plan(missed) and not any(r["slot"] == missed.isoformat() for r in data["reports"]):
+            print(f"補做 {missed:%m/%d %H:%M} 的快報。")
+            slot = missed
+    slot_iso = slot.isoformat()
     existing = [report for report in data["reports"] if report["slot"] != slot_iso]
     if len(existing) != len(data["reports"]) and not args.force:
         print(f"NOTHING_TO_DO：{slot_iso} 已有快報，略過。")
@@ -1037,8 +1142,12 @@ def main() -> int:
 
     plan = "hourly" if (args.force or args.mock) else slot_plan(slot)
     if plan is None:
-        print(f"NOTHING_TO_DO：{slot_iso} 美股休市，台股、亞股、歐股也不在交易時段，這個整點不產生快報。")
+        print(f"NOTHING_TO_DO：{slot_iso} 不是每日三報的時段或市場休市，只更新行情。")
         return 0
+
+    if not (args.now or args.force):
+        wait_for_market_data(slot)
+        now = datetime.now(timezone.utc)
 
     news, quotes = load_inputs(args.mock, slot)
     used_urls = {report["url"] for report in existing[:24]}
@@ -1054,6 +1163,13 @@ def main() -> int:
         return 0
 
     set_recent_reports(slot, existing)
+    if key_series(slot) and not (args.mock or args.prepare):
+        import quick_short
+
+        report = quick_short.generate(slot, now, candidates, load_world(None), _recent_reports, args.show_prompt)
+        if report:
+            save_report(report, now, args.dry_run, make_video=not args.no_video)
+        return 0
     recap = recap_lines(slot, existing) if long_form else []
     theme = theme_for(slot)
     if long_form or theme in ("個股焦點", "數字看盤", "台股連動"):
@@ -1094,8 +1210,11 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # 改用匯入的模組執行，quick_short.py 匯入 generate_report 時才會是同一份（共用設定與最近快報）。
+    import generate_report
+
     try:
-        sys.exit(main())
-    except ReportError as error:
+        sys.exit(generate_report.main())
+    except generate_report.ReportError as error:
         print(f"錯誤：{error}", file=sys.stderr)
         sys.exit(1)

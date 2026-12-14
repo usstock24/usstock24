@@ -4,7 +4,7 @@
   python scripts/make_threads_draft.py            # 排程用：台灣時間 6～11 點、今天還沒寫過才做
   python scripts/make_threads_draft.py --force    # 立刻重寫今天的草稿
 
-- 週一到週六：以 07:00 那則重點快報為主題；那天沒有 07:00 快報就不寫。
+- 週一到週六：以早上那則快報（07:00，週一 07:30）為主題；那天沒有就不寫。
 - 週日：一週回顧（和 07:30 的長影片同一個主題）。
 - 只寫草稿，不會自動發文；由人加上看法後自己貼到 Threads。
 - 草稿中的數字都要能在資料裡找到，否則請 Claude 修改。
@@ -31,8 +31,8 @@ BODY_CHARS = (40, 200)
 QUESTION_MAX = 45
 NUMBERS_MAX = 4
 TOPICS = ["美股", "台股", "半導體", "AI", "總經"]
-# 二手快報的數字不拿來寫貼文，只用行情、新聞與當天 07:00 那則。
-SKIP_SECTIONS = ("## 前一晚到現在每小時的快報", "## 上週每天的重點")
+# 二手快報的數字不拿來寫貼文，只用行情、新聞與當天早上那則。
+SKIP_SECTIONS = ("## 前一天的快報重點", "## 上週每天的重點")
 
 SCHEMA = {
     "type": "object",
@@ -88,7 +88,7 @@ def source_for(now: datetime, kind: str, report: dict | None) -> str:
             lines.append(f"今天的長影片：{today['title']}。{today['summary']}")
     else:
         slot = datetime.fromisoformat(report["slot"])
-        lines.append(f"## 這一則的主題（今天 07:00「{key_series(slot)}」）\n標題：{report['title']}\n盤勢：{report['market']}\n"
+        lines.append(f"## 這一則的主題（今天早上「{key_series(slot)}」）\n標題：{report['title']}\n盤勢：{report['market']}\n"
                      f"新聞（{report['source']}）：{report['news']}\n觀察：{report['watch']}")
         if not taiwan_session(now):
             lines.append("今天台股不開盤，不要寫今天台股開盤或今天台股怎麼走。")
@@ -153,7 +153,7 @@ def main() -> int:
     kind = "weekly" if local.weekday() == 6 else "daily"
     report = None if kind == "weekly" else morning_report(day)
     if kind == "daily" and not report:
-        print("Threads 草稿：今天沒有 07:00 快報，略過。")
+        print("Threads 草稿：今天沒有早上的快報，略過。")
         return 0
 
     source = source_for(now, kind, report)

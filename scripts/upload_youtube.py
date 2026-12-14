@@ -10,11 +10,11 @@
     python3 scripts/upload_youtube.py --auto --slot ...         # 排程用：尚未授權或已上傳就略過
 
 說明：
-- 只上傳每天四個重點時段（scripts/slots.py），其他整點只放網站。整點還沒到時先設為「私人」並預約在整點自動公開；在那之前可到 YouTube Studio
+- 上傳每日三報（scripts/slots.py）。公開時間還沒到時先設為「私人」並預約在整點自動公開；在那之前可到 YouTube Studio
   攔下有問題的影片。整點已過才上傳（例如手動補跑）就直接公開。
 - 自動上傳的整點由 YOUTUBE_UPLOAD_HOURS 決定（預設重點時段，依夏令／冬令調整；all＝每個整點），
   美股休市日每天固定的那一則一律上傳。
-- 重點時段會通知訂閱者，19:00「今日焦點」除外（YouTube 每天能推播的次數有限，留給早上、台股收盤與美股開盤前）。
+- 每日三報都會通知訂閱者（YouTube 每天能推播的次數有限，正好三次）。
 - 憑證：OAuth 用戶端檔放在 .secrets/youtube-client.json，登入後的權杖存在 .secrets/youtube-token.json，
   兩者都不可提交到 git。
 """
@@ -32,7 +32,7 @@ warnings.filterwarnings("ignore")  # macOS 內建 Python 3.9 的版本提醒，�
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from slots import TAIPEI, is_us_open_slot, key_series  # noqa: E402 - 每日重點時段
+from slots import TAIPEI, is_us_open_slot, key_series, short_series  # noqa: E402 - 每日重點時段
 REPORTS_FILE = ROOT / "data" / "reports.json"
 SECRETS = ROOT / ".secrets"
 CLIENT_FILE = SECRETS / "youtube-client.json"
@@ -99,7 +99,7 @@ def privacy(slot: datetime) -> str:
 
 def metadata(report: dict) -> dict:
     slot = datetime.fromisoformat(report["slot"])
-    series = key_series(slot) or report.get("theme") or SERIES.get(slot.astimezone(TAIPEI).hour, "美股快報")
+    series = short_series(slot) or report.get("theme") or SERIES.get(slot.astimezone(TAIPEI).hour, "美股快報")
     title = f"{report['title']}｜{series} {slot:%m/%d %H:%M} #Shorts"
     lines = [
         report["market"],
@@ -109,10 +109,10 @@ def metadata(report: dict) -> dict:
         f"觀察重點：{report['watch']}",
         "",
         f"⏰ 台灣時間 {slot:%Y/%m/%d %H:%M}",
-        "📊 每天四支 Shorts：早上 7 點、下午 2 點、晚上 7 點、美股開盤前；週二到週日早上 7:30 另有長影片",
+        "📊 每日三報：早上 7 點（週一 7:30）、下午 2 點、美股開盤前；週二到週日早上 7:30 另有長影片",
     ]
     if SITE_URL:
-        lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
+        lines.append(f"🌐 網站（行情每小時更新）：{SITE_URL}")
     lines.append(f"🧵 Threads（每天一個重點）：{THREADS_URL}")
     lines += [
         "",
@@ -178,7 +178,7 @@ def upload(report: dict, creds) -> str:
     youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
     media = MediaFileUpload(str(ROOT / report["video"]), mimetype="video/mp4", chunksize=-1, resumable=True)
     request = youtube.videos().insert(part="snippet,status", body=metadata(report), media_body=media,
-                                      notifySubscribers=key_series(datetime.fromisoformat(report["slot"])) not in (None, "今日焦點"))
+                                      notifySubscribers=key_series(datetime.fromisoformat(report["slot"])) is not None)
     response = None
     while response is None:
         _, response = request.next_chunk()
@@ -197,10 +197,10 @@ def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day:
     lines = [script["intro"], "", "📌 本集章節"]
     lines += [f"{t // 60}:{t % 60:02d} {name}" for t, name in chapters]
     lines += ["", "📊 早上 7:30 更新：週二到週六「美股收盤總整理」、週日「美股一週回顧」；"
-              "每天另有四支 1 分鐘以內的 Shorts。"]
+              "平日另有每日三報 Shorts。"]
     if SITE_URL:
         lines.append(f"📝 本集文字版：{SITE_URL}/daily/{day:%Y-%m-%d}/")
-        lines.append(f"🌐 網站（每小時更新）：{SITE_URL}")
+        lines.append(f"🌐 網站（行情每小時更新）：{SITE_URL}")
     lines.append(f"🧵 Threads（每天一個重點）：{THREADS_URL}")
     lines += ["", "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。旁白為合成語音，行情資料可能延遲。",
               "", "#美股 #美股收盤 #台股"]

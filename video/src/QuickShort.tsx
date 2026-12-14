@@ -1,0 +1,147 @@
+import React from 'react';
+import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
+
+// 新版 Shorts（1080×1920）：一支只講一件事，畫面以數字與圖表為主。由 scripts/quick_short.py 決定內容、make_video.py 輸出。
+const C = {bg: '#0a101b', panel: '#101927', line: '#233147', ink: '#eff5ff', muted: '#a3b3ca', blue: '#79aaff', up: '#50dfb5', down: '#fb8295'};
+const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif';
+
+type Caption = {text: string; from: number; to: number};
+type Line = {values: number[]; note: string; level?: number};
+type Card = {label: string; value: string; note: string; change?: number};
+type Visual =
+  | {kind: 'contrast'; cards: Card[]}
+  | {kind: 'line'; label: string; value: number; digits: number; unit: string; change?: number; chart: Line}
+  | {kind: 'bars'; items: {name: string; when: string; change: number}[]};
+type Scene = {key: string; frames: number; headline: string; visual: Visual; captions: Caption[]};
+export type QuickShortProps = {slotLabel: string; series: string; dataTime: string; scenes: Scene[]};
+
+const pct = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
+const tint = (v: number) => (v >= 0 ? C.up : C.down);
+const ease = (frame: number, from: number, length: number) => interpolate(frame, [from, from + length], [0, 1], {
+  extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic),
+});
+
+const LineChart: React.FC<{chart: Line; delay: number}> = ({chart, delay}) => {
+  const frame = useCurrentFrame();
+  const w = 920, h = 400;
+  const all = chart.level === undefined ? chart.values : [...chart.values, chart.level];
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const y = (v: number) => h - 20 - (v - lo) / (hi - lo || 1) * (h - 40);
+  const x = (i: number) => 10 + i / (chart.values.length - 1) * (w - 40);
+  const at = ease(frame, delay, 36) * (chart.values.length - 1);
+  const whole = Math.floor(at), part = at - whole;
+  const pts = chart.values.slice(0, whole + 1).map((v, i) => [x(i), y(v)]);
+  if (part > 0) pts.push([x(at), y(chart.values[whole] + (chart.values[whole + 1] - chart.values[whole]) * part)]);
+  const last = pts[pts.length - 1];
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  return (
+    <div>
+      <svg width={w} height={h} style={{overflow: 'visible', display: 'block'}}>
+        {chart.level !== undefined && (
+          <line x1={0} x2={w} y1={y(chart.level)} y2={y(chart.level)} stroke={C.blue} strokeWidth={4} strokeDasharray="16 12" opacity={ease(frame, delay + 24, 12)} />
+        )}
+        <path d={`${path} L${last[0]},${h} L${x(0)},${h} Z`} fill={C.blue} opacity={0.12} />
+        <path d={path} fill="none" stroke={C.ink} strokeWidth={8} strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={last[0]} cy={last[1]} r={25 + Math.sin(frame / 5) * 4} fill={C.blue} opacity={0.25} />
+        <circle cx={last[0]} cy={last[1]} r={13} fill={C.blue} />
+      </svg>
+      <div style={{fontSize: 32, color: C.muted, marginTop: 20}}>{chart.note}</div>
+    </div>
+  );
+};
+
+const VisualBody: React.FC<{visual: Visual}> = ({visual}) => {
+  const frame = useCurrentFrame();
+  if (visual.kind === 'contrast') {
+    // 第一格就要完整（也是封面），只讓下方數字輕輕放大一次。
+    const pop = 1 + 0.12 * Math.sin(Math.PI * interpolate(frame, [34, 52], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}));
+    return (
+      <div style={{display: 'flex', flexDirection: 'column', gap: 30}}>
+        {visual.cards.map((card, i) => (
+          <div key={i} style={{background: C.panel, border: `3px solid ${i ? C.blue : C.line}`, borderRadius: 36, padding: '34px 48px'}}>
+            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+              <span style={{fontSize: 52, fontWeight: 800}}>{card.label}</span>
+              <span style={{fontSize: card.value.length >= 7 ? 112 : 136, fontWeight: 900, lineHeight: 1.1, color: card.change === undefined ? C.ink : tint(card.change), whiteSpace: 'nowrap', transform: `scale(${i ? pop : 1})`, transformOrigin: 'right center'}}>{card.value}</span>
+            </div>
+            <div style={{fontSize: 34, color: C.muted, marginTop: 8}}>{card.note}</div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (visual.kind === 'line') {
+    return (
+      <>
+        <div style={{fontSize: 42, color: C.muted, fontWeight: 700}}>{visual.label}</div>
+        <div style={{display: 'flex', alignItems: 'baseline', gap: 22, margin: '4px 0 36px', whiteSpace: 'nowrap'}}>
+          <span style={{fontSize: visual.value >= 1000 && visual.digits ? 128 : 150, fontWeight: 900, lineHeight: 1.15}}>
+            {visual.value.toLocaleString('en-US', {minimumFractionDigits: visual.digits, maximumFractionDigits: visual.digits})}
+          </span>
+          <span style={{fontSize: 44, fontWeight: 700, color: C.muted}}>{visual.unit}</span>
+          {visual.change !== undefined && <span style={{fontSize: 68, fontWeight: 900, color: tint(visual.change)}}>{pct(visual.change)}</span>}
+        </div>
+        <LineChart chart={visual.chart} delay={6} />
+      </>
+    );
+  }
+  const max = Math.max(...visual.items.map((i) => Math.abs(i.change)), 0.01);
+  return (
+    <div style={{display: 'flex', flexDirection: 'column', gap: 46, marginTop: 10}}>
+      {visual.items.map((item, i) => {
+        const p = ease(frame, 4 + i * 10, 22);
+        return (
+          <div key={item.name}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14}}>
+              <span style={{fontSize: item.name.length > 8 ? 46 : 54, fontWeight: 800, whiteSpace: 'nowrap'}}>{item.name}<span style={{fontSize: 32, color: C.muted, fontWeight: 600, marginLeft: 20}}>{item.when}</span></span>
+              <span style={{fontSize: 76, fontWeight: 900, color: tint(item.change)}}>{pct(item.change)}</span>
+            </div>
+            <div style={{height: 44, background: C.panel, borderRadius: 14, overflow: 'hidden'}}>
+              <div style={{width: `${Math.abs(item.change) / max * 100 * p}%`, height: '100%', background: tint(item.change), borderRadius: 14}} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+const SceneView: React.FC<{scene: Scene; first: boolean}> = ({scene, first}) => {
+  const frame = useCurrentFrame();
+  const p = first ? 1 : ease(frame, 0, 8);
+  const caption = scene.captions.find((c) => frame >= c.from && frame < c.to);
+  return (
+    <>
+      <div style={{position: 'absolute', top: 270, left: 80, right: 80, opacity: p, transform: `translateY(${(1 - p) * 30}px)`}}>
+        <div style={{fontSize: first ? 112 : 88, fontWeight: 900, lineHeight: 1.2, whiteSpace: 'pre-line', marginBottom: 56}}>{scene.headline}</div>
+        <VisualBody visual={scene.visual} />
+      </div>
+      {/* 字幕放在 Shorts 介面（標題、按鈕）蓋不到的位置 */}
+      {caption && (
+        <div style={{position: 'absolute', top: 1345, left: 80, right: 80, height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+          <span style={{fontSize: 54, fontWeight: 800, lineHeight: 1.35, textAlign: 'center', padding: '14px 34px', borderRadius: 20, background: 'rgba(5,9,16,.85)', textWrap: 'balance'}}>{caption.text}</span>
+        </div>
+      )}
+    </>
+  );
+};
+
+export const QuickShort: React.FC<QuickShortProps> = (props) => {
+  const frame = useCurrentFrame();
+  const total = props.scenes.reduce((sum, s) => sum + s.frames, 0);
+  let start = 0;
+  return (
+    <AbsoluteFill style={{fontFamily: FONT, color: C.ink, background: `radial-gradient(ellipse at 80% 0%, #1d3358 0%, transparent 58%), ${C.bg}`}}>
+      <div style={{position: 'absolute', top: 0, left: 0, height: 12, width: `${frame / total * 100}%`, background: C.blue}} />
+      <div style={{position: 'absolute', top: 130, left: 80, right: 80, display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+        <span style={{fontSize: 40, fontWeight: 800}}><span style={{color: C.blue}}>↗</span> 美股觀測站 <span style={{color: C.blue}}>24H</span></span>
+        <span style={{fontSize: 36, fontWeight: 700, color: C.muted}}>{props.slotLabel}　{props.series}</span>
+      </div>
+      {props.scenes.map((scene, i) => {
+        const from = start;
+        start += scene.frames;
+        return <Sequence key={scene.key} from={from} durationInFrames={scene.frames} layout="none"><SceneView scene={scene} first={i === 0} /></Sequence>;
+      })}
+      <div style={{position: 'absolute', top: 1525, left: 0, right: 0, textAlign: 'center', fontSize: 30, color: C.muted}}>內容僅供參考，不構成投資建議 · 資料時間 {props.dataTime}</div>
+    </AbsoluteFill>
+  );
+};

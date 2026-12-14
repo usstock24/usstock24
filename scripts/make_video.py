@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from slots import is_us_open_slot, key_series  # noqa: E402 - 每日重點時段
+from slots import is_us_open_slot, key_series, short_series  # noqa: E402 - 每日重點時段
 REPORTS_FILE = ROOT / "data" / "reports.json"
 VIDEO_DIR = ROOT / "video"
 OUT_DIR = ROOT / "videos"
@@ -71,6 +71,8 @@ def narration_for(report: dict, slot: datetime) -> dict:
     其他整點念「台灣時間 X 點，市場快報。」，接著念標題；結尾見 outro_for。"""
     # 先念標題抓住注意力，再報時間與時段名稱。
     intro = f"{spoken_title(report['title'])}台灣時間 {slot.hour} 點，{key_series(slot) or report.get('theme') or '市場快報'}。"
+    if report.get("quick"):  # 每日三報：腳本已是完整旁白，開場直接講結果，不加報時與結尾口播
+        return {part: report["narration"][part] for part in PARTS}
     if isinstance(report.get("narration"), dict):
         parts = {"intro": intro, **{part: report["narration"][part] for part in PARTS if part != "intro"}}
     else:
@@ -474,6 +476,13 @@ def main() -> None:
             "watchPoints": report.get("watchPoints") or [],
             "scenes": scenes,
         }
+        composition = "Report"
+        if report.get("quick"):
+            composition = "QuickShort"
+            for scene, shown in zip(scenes, report["quick"]["scenes"]):
+                scene.update(headline=shown["headline"], visual=shown["visual"])
+            props = {"slotLabel": props["slotLabel"], "series": short_series(slot) or "市場快報",
+                     "dataTime": report["quick"]["dataTime"], "scenes": scenes}
         props_file = tmp / "props.json"
         props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
 
@@ -484,7 +493,7 @@ def main() -> None:
                             "-i", str(concat), str(audio)], check=True)
 
         silent = tmp / "silent.mp4"
-        subprocess.run([tool("npx"), "remotion", "render", "src/index.ts", "Report", str(silent),
+        subprocess.run([tool("npx"), "remotion", "render", "src/index.ts", composition, str(silent),
                         f"--props={props_file}", "--codec=h264", "--log=error"], cwd=VIDEO_DIR, check=True)
         subprocess.run([tool("ffmpeg"), "-v", "error", "-y", "-i", str(silent), "-i", str(audio),
                         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest",
