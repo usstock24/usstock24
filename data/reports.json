@@ -1,6 +1,133 @@
 {
-  "updatedAt": "2026-12-14T21:47:04+08:00",
+  "updatedAt": "2026-12-15T06:47:28+08:00",
   "reports": [
+    {
+      "slot": "2026-12-15T07:00:00+08:00",
+      "published": "2026-12-14T21:47:05Z",
+      "approx": false,
+      "source": "Yahoo",
+      "url": "https://finnhub.io/api/news?id=4dc4a8945400821b65864b8881e2c7005e7aa49eed777edae3946179fcbdb60c",
+      "title": "費半重挫 3.07% 台股開盤怎麼看",
+      "market": "美股昨晚四大指數全數收跌，費城半導體指數跌 3.07%、那斯達克跌 1.18%、標普 500 跌 1.15%、道瓊跌 1.01%；台積電 ADR 跌 2.35%，Meta 跌 4.10%，輝達跌 3.07%。",
+      "news": "據 Yahoo 報導，駭客攻擊與服務中斷衝擊大型科技公司，美股主要指數走低；甲骨文盤後公布財報，營收與獲利優於華爾街預期，盤後股價漲近 4%。",
+      "tone": "偏空",
+      "watch": "觀察今天台股開盤與記憶體股表現是否受昨晚費半走弱影響，以及甲骨文今晚正式交易能否守住盤後漲幅。",
+      "conclusion": "昨晚科技股領跌，四大指數中費半跌最深。",
+      "narration": {
+        "intro": "昨晚費半重挫 3.07%，台積電 ADR 也跌。",
+        "market": "據 Yahoo 報導，駭客攻擊和服務中斷衝擊科技大廠，Meta 跌 4.10%，輝達跌 3.07%。",
+        "news": "今天台股開盤可能受影響，美光、SK 海力士也跌，記憶體股要留意。",
+        "watch": "甲骨文財報優於預期，盤後漲近 4%，看今晚能否守住。",
+        "conclusion": "一句話結論：昨晚科技股領跌，四大指數中費半跌最深。完整分析看今早七點半的長影片，記得訂閱。內容僅供參考，不構成投資建議。"
+      },
+      "quick": {
+        "dataTime": "12/15 06:47",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "費半重挫\n台積電 ADR 也跌",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "費城半導體",
+                  "value": "-3.07%",
+                  "change": -3.07,
+                  "note": "昨晚收盤"
+                },
+                {
+                  "label": "台積電 ADR",
+                  "value": "-2.35%",
+                  "change": -2.35,
+                  "note": "昨晚收盤"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "駭客加斷線\n衝擊科技大廠",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "Meta",
+                  "when": "昨晚收盤",
+                  "change": -4.1
+                },
+                {
+                  "name": "輝達",
+                  "when": "昨晚收盤",
+                  "change": -3.07
+                },
+                {
+                  "name": "微軟",
+                  "when": "昨晚收盤",
+                  "change": -2.66
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "台股開盤\n可能受壓",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "SK 海力士",
+                  "when": "昨晚收盤",
+                  "change": -3.66
+                },
+                {
+                  "name": "美光",
+                  "when": "昨晚收盤",
+                  "change": -2.26
+                }
+              ]
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "甲骨文盤後漲\n今晚守得住？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "甲骨文財報",
+                  "value": "優於預期",
+                  "note": "營收與獲利皆優於預期，據 Yahoo"
+                },
+                {
+                  "label": "甲骨文股價",
+                  "value": "盤後漲",
+                  "note": "雲端基礎設施需求帶動，據 Yahoo"
+                }
+              ]
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "科技股領跌\n費半跌最深",
+            "visual": {
+              "kind": "end",
+              "label": "完整分析看長影片",
+              "title": "美股收盤總整理",
+              "when": "今早 7:30"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-15-0700.mp4",
+      "videoSeconds": 40.2,
+      "youtube": {
+        "id": "62bQrG3CSmA",
+        "url": "https://youtube.com/shorts/62bQrG3CSmA",
+        "privacy": "private",
+        "publishAt": "2026-12-14T23:00:00Z",
+        "uploadedAt": "2026-12-14T22:49:23+00:00"
+      }
+    },
     {
       "slot": "2026-12-14T22:00:00+08:00",
       "published": "2026-12-14T11:22:44Z",
@@ -1568,33 +1695,6 @@
         "privacy": "private",
         "publishAt": "2026-12-10T11:00:00Z",
         "uploadedAt": "2026-12-10T10:37:57+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-10T18:00:00+08:00",
-      "published": "2026-12-10T08:20:28Z",
-      "approx": false,
-      "source": "ChartMill",
-      "url": "https://finnhub.io/api/news?id=a930eebd9f63d449b4c2757225e3d74f0c4e64954d0d868c4764a15942f5422d",
-      "title": "聯準會鷹派升息，美股期貨走低",
-      "market": "美股盤前，標普 500 期貨跌 0.73%、那斯達克 100 期貨跌 1.19%、道瓊期貨跌 0.74%，盤前 SPY 跌 0.74%、QQQ 跌 0.64%。歐股盤中同步走低，歐洲斯托克 50 跌 0.47%、德國 DAX 跌 0.38%、英國富時 100 跌 0.25%。",
-      "news": "ChartMill 報導，聯準會將利率調升至 4–4.25%，並預估 2027 年還會再升息兩次，但股市反應有限；博通上調 AI 晶片展望，Adobe 則因財測疲弱下跌。",
-      "tone": "偏空",
-      "watch": "市場接下來關注美股開盤後期貨跌勢是否延續，若升息預期持續升溫，科技股可能持續承壓。",
-      "narration": {
-        "intro": "台灣時間 18 點，市場快報。",
-        "market": "美股盤前，標普 500 期貨跌 0.73%，那斯達克 100 期貨跌 1.19%，道瓊期貨跌 0.74%。歐股盤中也偏弱，斯托克 50 跌 0.47%，德國 DAX 跌 0.38%。",
-        "news": "ChartMill 報導，聯準會利率升至 4 到 4.25%，並預告 2027 年再升息兩次；博通上調 AI 晶片展望。",
-        "watch": "接下來看美股開盤後跌勢是否延續，若升息預期再升溫，科技股恐續承壓。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-10-1800.mp4",
-      "videoSeconds": 47.8,
-      "youtube": {
-        "id": "Aa6VpvgnVS4",
-        "url": "https://youtube.com/shorts/Aa6VpvgnVS4",
-        "privacy": "private",
-        "publishAt": "2026-12-10T10:00:00Z",
-        "uploadedAt": "2026-12-10T09:38:00+00:00"
       }
     }
   ]
