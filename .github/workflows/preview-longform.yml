@@ -32,7 +32,7 @@ jobs:
       - run: npm ci
         working-directory: video
       - name: 安裝 ffmpeg 與中文字型
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+        run: (sudo apt-get update -qq || echo "部分下載來源更新失敗，繼續安裝") && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
       - name: 產生長影片
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

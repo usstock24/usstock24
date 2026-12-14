@@ -58,7 +58,7 @@ jobs:
         working-directory: video
 
       - name: 安裝 ffmpeg 與中文字型
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+        run: (sudo apt-get update -qq || echo "部分下載來源更新失敗，繼續安裝") && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
 
       - name: 取回之前的影片
         uses: actions/cache/restore@v4
