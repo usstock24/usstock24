@@ -33,6 +33,7 @@ FPS = 30
 PAUSE_AFTER = 0.5          # 每段旁白後停頓秒數
 SPEECH_RATE = 200          # say 的語速（每分鐘字數，macOS 預設約 175）
 CAPTION_MAX = 22           # 每行字幕最多字數
+QUICK_CAPTION_WIDTH = 15.5  # 每日三報字幕一行放得下的全形字寬（英數字算 0.6）
 PARTS = ["intro", "market", "news", "watch"]
 DISCLAIMER = "以上內容僅供參考，不構成投資建議。"
 OUTRO = "免費提供即時資訊，幫忙按個愛心加訂閱，支持一下！"  # 一般整點（只放網站）的結尾
@@ -71,8 +72,8 @@ def narration_for(report: dict, slot: datetime) -> dict:
     其他整點念「台灣時間 X 點，市場快報。」，接著念標題；結尾見 outro_for。"""
     # 先念標題抓住注意力，再報時間與時段名稱。
     intro = f"{spoken_title(report['title'])}台灣時間 {slot.hour} 點，{key_series(slot) or report.get('theme') or '市場快報'}。"
-    if report.get("quick"):  # 每日三報：腳本已是完整旁白，開場直接講結果，不加報時與結尾口播
-        return {part: report["narration"][part] for part in PARTS}
+    if report.get("quick"):  # 每日三報：腳本已是完整旁白，開場直接講結果，不加報時；結論與片尾由 quick_short.py 產生
+        return {scene["key"]: report["narration"][scene["key"]] for scene in report["quick"]["scenes"]}
     if isinstance(report.get("narration"), dict):
         parts = {"intro": intro, **{part: report["narration"][part] for part in PARTS if part != "intro"}}
     else:
@@ -361,6 +362,28 @@ def split_captions(text: str) -> list[str]:
     return [line.rstrip("，、") for line in final]
 
 
+def quick_captions(text: str) -> list[str]:
+    """每日三報的字幕：一行放得下就一行，在標點處換下一句；避免只剩兩三個字閃過去。
+    真的太長的句子由畫面依詞語折成兩行（QuickShort.tsx），不會把「甲骨文」這種詞拆開。"""
+    def width(value: str) -> float:
+        return sum(0.6 if ord(char) < 0x2E80 else 1 for char in value.rstrip("，、"))
+
+    lines: list[str] = []
+    for sentence in re.findall(r"[^。！？；：]+[。！？；：]?", text):
+        chunk = ""
+        for clause in re.findall(r"[^，]+，?", sentence.strip()):
+            pieces = [clause] if width(clause) <= QUICK_CAPTION_WIDTH else re.findall(r"[^、]+、?", clause)
+            for piece in pieces:
+                tiny = min(width(chunk), width(piece)) < 5 and width(chunk + piece) <= QUICK_CAPTION_WIDTH * 1.6
+                if chunk and width(chunk + piece) > QUICK_CAPTION_WIDTH and not tiny:
+                    lines.append(chunk)
+                    chunk = ""
+                chunk += piece
+        if chunk:
+            lines.append(chunk)
+    return [line.strip().rstrip("，、：") for line in lines]
+
+
 def safe_cut(line: str, limit: int) -> int:
     """找不會切斷英文字或數字（例如 Investing.com、4.35%）的位置，從 limit 往前找。"""
     word = re.compile(r"[A-Za-z0-9.%+\-]")
@@ -370,10 +393,11 @@ def safe_cut(line: str, limit: int) -> int:
     return limit
 
 
-def caption_timing(text: str, speech_frames: int, total_frames: int, times: list[float] | None = None) -> list[dict]:
+def caption_timing(text: str, speech_frames: int, total_frames: int, times: list[float] | None = None,
+                   lines: list[str] | None = None) -> list[dict]:
     """每行字幕的時間。times＝語音每個字開始念的秒數（從這個畫面開始算），有就照實際語音切換；
     沒有（macOS 語音）才依字數比例估算。"""
-    lines = split_captions(text)
+    lines = lines or split_captions(text)
     spoken = len(spoken_text(text))
     if times and lines and len(times) == spoken:
         starts, at = [], 0
@@ -422,6 +446,8 @@ def main() -> None:
         return
     out.parent.mkdir(parents=True, exist_ok=True)
     narration = narration_for(report, slot)
+    parts = list(narration)
+    lines_for = quick_captions if report.get("quick") else split_captions
     eleven = use_eleven(slot.hour, args.tts)
     print(f"語音：{'ElevenLabs' if eleven else 'macOS ' + args.voice}", file=sys.stderr)
 
@@ -432,22 +458,23 @@ def main() -> None:
         if eleven:
             try:
                 mp3 = tmp / "narration.mp3"
-                spans, times = eleven_timed([narration[part] for part in PARTS], mp3)
+                spans, times = eleven_timed([narration[part] for part in parts], mp3)
                 # 每個畫面從該段開始念的時間點切換；最後一段念完再停頓一下。
-                cuts = [0.0] + [spans[i][0] for i in range(1, len(PARTS))] + [spans[-1][1] + PAUSE_AFTER]
-                for i, part in enumerate(PARTS):
+                cuts = [0.0] + [spans[i][0] for i in range(1, len(parts))] + [spans[-1][1] + PAUSE_AFTER]
+                for i, part in enumerate(parts):
                     frames = round(cuts[i + 1] * FPS) - round(cuts[i] * FPS)
                     speech = round((spans[i][1] - cuts[i]) * FPS)
                     scenes.append({"key": part, "frames": frames,
                                    "captions": caption_timing(narration[part], speech, frames,
-                                                              times[i] and [t - cuts[i] for t in times[i]])})
+                                                              times[i] and [t - cuts[i] for t in times[i]],
+                                                              lines_for(narration[part]))})
                 total_seconds = sum(scene["frames"] for scene in scenes) / FPS
                 subprocess.run([tool("ffmpeg"), "-v", "error", "-y", "-i", str(mp3), "-ar", "48000", "-ac", "1",
                                 "-af", f"apad=whole_dur={total_seconds}", "-t", str(total_seconds), str(audio)], check=True)
             except Exception as error:  # noqa: BLE001
                 print(f"警告：ElevenLabs 失敗（{error}），改用 macOS 語音。", file=sys.stderr)
                 eleven, scenes = False, []
-        for part in PARTS if not eleven else []:
+        for part in parts if not eleven else []:
             wav = tmp / f"{part}.wav"
             seconds = speak(narration[part], args.voice, wav)
             frames = math.ceil((seconds + PAUSE_AFTER) * FPS)
@@ -457,7 +484,7 @@ def main() -> None:
                             f"apad=whole_dur={frames / FPS}", "-t", str(frames / FPS), str(padded_wav)], check=True)
             padded.append(padded_wav)
             scenes.append({"key": part, "frames": frames,
-                           "captions": caption_timing(narration[part], round(seconds * FPS), frames)})
+                           "captions": caption_timing(narration[part], round(seconds * FPS), frames, None, lines_for(narration[part]))})
 
         published = datetime.fromisoformat(report["published"].replace("Z", "+00:00")).astimezone(slot.tzinfo)
         props = {

@@ -262,6 +262,8 @@ function showReport(index) {
   tone.textContent = '市場氣氛：'+report.tone;
   tone.dataset.tone = report.tone;
   query('#report-watch').textContent = report.watch;
+  query('#report-conclusion').textContent = report.conclusion || '';
+  query('#report-conclusion-row').hidden = !report.conclusion;
   query('#report-duration').textContent = durationLabel(report);
   query('#play-report').setAttribute('aria-label','播放 '+timeLabel+' 短影音');
   query('#short-time').textContent = ' · '+timeLabel;

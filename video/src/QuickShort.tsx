@@ -11,6 +11,7 @@ type Card = {label: string; value: string; note: string; change?: number};
 type Visual =
   | {kind: 'contrast'; cards: Card[]}
   | {kind: 'line'; label: string; value: number; digits: number; unit: string; change?: number; chart: Line}
+  | {kind: 'end'; label: string; title: string; when: string}
   | {kind: 'bars'; items: {name: string; when: string; change: number}[]};
 type Scene = {key: string; frames: number; headline: string; visual: Visual; captions: Caption[]};
 export type QuickShortProps = {slotLabel: string; series: string; dataTime: string; scenes: Scene[]};
@@ -20,6 +21,20 @@ const tint = (v: number) => (v >= 0 ? C.up : C.down);
 const ease = (frame: number, from: number, length: number) => interpolate(frame, [from, from + length], [0, 1], {
   extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic),
 });
+
+// 依詞語折行，不把「甲骨文」這種詞拆成兩行；標點跟著前一個詞。
+const segmenter = new (Intl as any).Segmenter('zh-Hant', {granularity: 'word'});
+// 斷詞字典不一定認得的公司與專有名詞
+const NAMES = /(甲骨文|台積電|聯發科|南亞科|台塑化|日月光|富邦金|台達電|輝達|博通|美光|特斯拉|費半|費城半導體|那斯達克|道瓊|標普|聯準會|殖利率|長影片|七點半|\d[\d,.]*\s?%?)/;
+const phrases = (text: string): string[] => {
+  const words: string[] = text.split(NAMES).filter(Boolean).flatMap((chunk) => (
+    NAMES.test(chunk) ? [chunk] : Array.from(segmenter.segment(chunk), (s: any) => s.segment as string)));
+  return words.reduce<string[]>((out, word) => {
+    if (out.length && /^[，。、；：！？」）\s%]/.test(word)) out[out.length - 1] += word;
+    else out.push(word);
+    return out;
+  }, []);
+};
 
 const LineChart: React.FC<{chart: Line; delay: number}> = ({chart, delay}) => {
   const frame = useCurrentFrame();
@@ -84,6 +99,19 @@ const VisualBody: React.FC<{visual: Visual}> = ({visual}) => {
       </>
     );
   }
+  if (visual.kind === 'end') {
+    const p = ease(frame, 20, 14);
+    return (
+      <div style={{opacity: p, transform: `translateY(${(1 - p) * 40}px)`, background: C.panel, border: `3px solid ${C.blue}`, borderRadius: 36, padding: '44px 48px'}}>
+        <div style={{fontSize: 42, fontWeight: 700, color: C.muted}}>{visual.label}</div>
+        <div style={{fontSize: 80, fontWeight: 900, lineHeight: 1.3, whiteSpace: 'nowrap'}}>{visual.title}</div>
+        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 30}}>
+          <span style={{fontSize: 68, fontWeight: 900, color: C.blue, whiteSpace: 'nowrap'}}>{visual.when}</span>
+          <span style={{fontSize: 50, fontWeight: 900, color: '#fff', background: '#d92d3a', borderRadius: 999, padding: '18px 46px', whiteSpace: 'nowrap', transform: `scale(${1 + 0.04 * Math.sin(frame / 7)})`}}>訂閱頻道</span>
+        </div>
+      </div>
+    );
+  }
   const max = Math.max(...visual.items.map((i) => Math.abs(i.change)), 0.01);
   return (
     <div style={{display: 'flex', flexDirection: 'column', gap: 46, marginTop: 10}}>
@@ -112,13 +140,16 @@ const SceneView: React.FC<{scene: Scene; first: boolean}> = ({scene, first}) => 
   return (
     <>
       <div style={{position: 'absolute', top: 270, left: 80, right: 80, opacity: p, transform: `translateY(${(1 - p) * 30}px)`}}>
+        {scene.visual.kind === 'end' && <div style={{fontSize: 46, fontWeight: 800, color: C.blue, marginBottom: 14}}>一句話結論</div>}
         <div style={{fontSize: first ? 112 : 88, fontWeight: 900, lineHeight: 1.2, whiteSpace: 'pre-line', marginBottom: 56}}>{scene.headline}</div>
         <VisualBody visual={scene.visual} />
       </div>
       {/* 字幕放在 Shorts 介面（標題、按鈕）蓋不到的位置 */}
       {caption && (
         <div style={{position: 'absolute', top: 1345, left: 80, right: 80, height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-          <span style={{fontSize: 54, fontWeight: 800, lineHeight: 1.35, textAlign: 'center', padding: '14px 34px', borderRadius: 20, background: 'rgba(5,9,16,.85)', textWrap: 'balance'}}>{caption.text}</span>
+          <span style={{fontSize: 54, fontWeight: 800, lineHeight: 1.35, textAlign: 'center', padding: '14px 34px', borderRadius: 20, background: 'rgba(5,9,16,.85)', textWrap: 'balance', wordBreak: 'keep-all'}}>
+            {phrases(caption.text).map((word, i) => <React.Fragment key={i}>{i > 0 && <wbr />}{word}</React.Fragment>)}
+          </span>
         </div>
       )}
     </>

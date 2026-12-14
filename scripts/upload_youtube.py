@@ -107,9 +107,10 @@ def metadata(report: dict) -> dict:
         f"{report['news']}（來源：{report['source']}）",
         "",
         f"觀察重點：{report['watch']}",
+        *([f"一句話結論：{report['conclusion']}"] if report.get("conclusion") else []),
         "",
         f"⏰ 台灣時間 {slot:%Y/%m/%d %H:%M}",
-        "📊 每日三報：早上 7 點（週一 7:30）、下午 2 點、美股開盤前；週二到週日早上 7:30 另有長影片",
+        "📊 每日三報：早上 7 點（週一 7:30）、下午 2 點、美股開盤前；完整分析看長影片：週二到週日早上 7:30（前一晚美股休市則暫停）",
     ]
     if SITE_URL:
         lines.append(f"🌐 網站（行情每小時更新）：{SITE_URL}")
