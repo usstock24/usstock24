@@ -59,7 +59,7 @@ SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇�
 請依資料寫一支 35 到 40 秒的直式短影音，整支只回答一個問題、只講一件事。
 
 ## 選題
-- 從候選新聞挑一則當主角（news_id），要和行情資料接得起來：最好的題目是「一個數字很突出」、「同一個市場、同一天裡的反差」（例如博通大漲但道瓊收跌）、「事件和市場反應有反差」，或「直接影響台灣投資人」。
+- 從候選新聞挑一則當主角（news_id），要和行情資料接得起來：最好的題目是「一個數字很突出」、「同一個市場、同一天裡的反差」（例如博通大漲但道瓊收跌）、「事件和市場反應有反差」（先確認照常理真的相反，例如油價下跌對股市通常是好消息，股市上漲就不是反差），或「直接影響台灣投資人」。
 - 不選社會新聞、選股推薦、個股評等，以及和市場無關的國際新聞。
 - 資料中的「前幾支影片」已講過的事不要再當主角，除非有新數字或新發展。
 
@@ -364,7 +364,7 @@ def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market:
     for field, text in texts.items():
         mix = compare.mixed(text, strict=field in ("title", "parts.intro.narration") or field.endswith("headline"))
         if mix:
-            problems.append(f"{field} 的{mix}；請改成只講同一個市場，或照先後順序說前一晚美股可能影響台股")
+            problems.append(f"{field} 的{mix}（台美股只能照先後說前一晚美股可能影響台股）")
         if LEAK.search(text):
             problems.append(f"{field} 寫了「{LEAK.search(text).group(0)}」，這是給編輯看的話，請刪掉，直接講表現就好")
         if not text.strip():
