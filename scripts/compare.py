@@ -24,16 +24,22 @@ GROUPS = {
     "歐股": re.compile(r"歐股|歐洲斯托克|德國 ?DAX|英國富時"),
     "期貨": re.compile(r"(?<!黃金)(?<!原油)期貨"),
 }
+MOVES = re.compile(r"漲|跌|挫|反彈|走高|走低")
 WORDS = re.compile(r"比(?!特幣|重|例|率|賽|方)|卻|反而|反倒|倒是|抗跌|跑[贏輸]|沒有?跟上|唱反調|方向相反|兩樣情|脫鉤|不同調|落差|差距")
 
 
 def mixed(text: str, strict: bool = False) -> str | None:
     """找出把不同時間點的市場拿來對比的句子，回傳說明；沒有就回傳 None。
     strict＝標題類短文字：期貨和其他市場並列就算，不必有「卻」「比」這類字。"""
-    for sentence in re.split(r"[。！；]", text):
+    for sentence in re.split(r"[。！]", text):
+        sentence = re.sub(r"(?:輝達|博通|美光|特斯拉|蘋果|微軟|超微|亞馬遜)(?:的|和|、|公布)*財報", "財報", sentence)  # 財報日程不是行情
         found = [name for name, pattern in GROUPS.items() if pattern.search(sentence)]
         if len(found) > 1 and (WORDS.search(sentence) or (strict and "期貨" in found)):
             return f"「{' '.join(sentence.split())}」把{'、'.join(found)}放在一起對比，但時間點或基準不同，不能比較"
+        tw, us = GROUPS["台股"].search(sentence), GROUPS["美股"].search(sentence)
+        if tw and us and tw.start() < us.start() and len(MOVES.findall(sentence)) > 1:
+            return (f"「{' '.join(sentence.split())}」先講台股漲跌、再拿美股漲跌對照，順序反了；"
+                    "只能先講前一晚美股，再說可能影響當天台股")
     return None
 
 
