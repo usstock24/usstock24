@@ -23,7 +23,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import warnings
 from datetime import datetime, timezone
 from pathlib import Path
@@ -183,7 +186,32 @@ def upload(report: dict, creds) -> str:
     response = None
     while response is None:
         _, response = request.next_chunk()
+    set_cover(youtube, response["id"], ROOT / report["video"])
     return response["id"]
+
+
+COVER_AT = 2.2  # 秒：開場標題與數字卡動畫已跑完（約 1.8 秒），還沒切到下一段
+
+
+def set_cover(youtube, video_id: str, video: Path) -> bool:
+    """把 Shorts 開場畫面設成封面；不設的話 YouTube 會自己挑中段（常是「看點」那段），和標題對不上。"""
+    from googleapiclient.http import MediaFileUpload
+
+    ffmpeg = shutil.which("ffmpeg") or shutil.which("ffmpeg", path="/opt/homebrew/bin:/usr/local/bin")
+    if not ffmpeg:
+        print("警告：找不到 ffmpeg，Shorts 封面沒有設定。", file=sys.stderr)
+        return False
+    with tempfile.TemporaryDirectory(prefix="short-cover-") as tmp:
+        cover = Path(tmp) / "cover.jpg"
+        try:
+            subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", str(COVER_AT), "-i", str(video),
+                            "-frames:v", "1", "-q:v", "3", str(cover)], check=True)
+            youtube.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(cover), mimetype="image/jpeg")).execute()
+        except Exception as error:  # noqa: BLE001 - 封面失敗不影響影片
+            print(f"警告：Shorts 封面設定失敗（{error}）", file=sys.stderr)
+            return False
+    print(f"YouTube：已設定封面（開場 {COVER_AT} 秒的畫面）")
+    return True
 
 
 LONG_TAGS = ["美股", "美股收盤", "美股盤後", "美股懶人包", "台股", "財經新聞", "聯準會", "那斯達克", "標普500", "費城半導體"]
@@ -241,6 +269,7 @@ def main() -> int:
     parser.add_argument("--print", action="store_true", help="只印出標題與說明，不上傳")
     parser.add_argument("--auto", action="store_true", help="排程用：尚未授權或已上傳就略過")
     parser.add_argument("--force", action="store_true", help="已上傳過也再上傳一次")
+    parser.add_argument("--cover", type=Path, metavar="MP4", help="只替已上傳的這則 Shorts 補設封面（用這個影片檔的開場畫面）")
     args = parser.parse_args()
 
     if args.auth:
@@ -252,6 +281,15 @@ def main() -> int:
     data = json.loads(REPORTS_FILE.read_text(encoding="utf-8"))
     slot = args.slot or max(r["slot"] for r in data["reports"])[:13]
     data, report = load_report(slot)
+    if args.cover:
+        if not report.get("youtube"):
+            sys.exit("錯誤：這則快報還沒上傳到 YouTube。")
+        creds = credentials(interactive=False)
+        if creds is None:
+            sys.exit("錯誤：尚未授權（請執行 python3 scripts/upload_youtube.py --auth）。")
+        from googleapiclient.discovery import build
+        youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
+        return 0 if set_cover(youtube, report["youtube"]["id"], args.cover) else 1
     if args.print:
         meta = metadata(report)
         print(f"標題：\n{meta['snippet']['title']}\n\n說明：\n{meta['snippet']['description']}")
