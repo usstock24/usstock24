@@ -117,7 +117,7 @@ python3 scripts/make_video.py
 
 ## 每日長影片（`scripts/make_longform.py`）
 
-橫式 1920×1080、約 5～7 分鐘。台灣時間 06:53 那次排程製作（06:45 那次先做 07:00 的 Shorts；排程延遲時 07:15 前都可補做），讓盤後公布的財報新聞來得及寫進去；今天還沒做過才做，預約 07:30 公開：
+橫式 1920×1080、約 5～7 分鐘。台灣時間 06:53 那次排程製作（排程延遲時 07:15 前都可補做），讓盤後公布的財報新聞來得及寫進去；今天還沒做過才做，預約 07:30 公開：
 
 | 星期 | 系列 | 內容 |
 | --- | --- | --- |
@@ -154,7 +154,7 @@ python3 scripts/update_market.py
 
 ## Threads 草稿（`scripts/make_threads_draft.py`）
 
-每天早上的快報做好後，寫兩版貼文草稿存到 `data/threads.json`（保留 7 天），手機開 `threads-draft.html` 加一句看法後複製。週日寫一週回顧；沒有 07:00 快報的日子不寫。只寫草稿，不會自動發文。頁面不放選單、不進 sitemap、設為不索引，但沒有密碼，知道網址就能看。要立刻重寫：Actions 手動執行「整點快報」並勾選 Threads。
+每天早上的快報做好後，寫兩版貼文草稿存到 `data/threads.json`（保留 7 天），手機開 `threads-draft.html` 加一句看法後複製。週日寫一週回顧；沒有早上 08:00 快報的日子不寫。只寫草稿，不會自動發文。頁面不放選單、不進 sitemap、設為不索引，但沒有密碼，知道網址就能看。要立刻重寫：Actions 手動執行「整點快報」並勾選 Threads。
 
 ## 即時行情
 
@@ -172,7 +172,7 @@ cd us-market-watch && python3 -m http.server 8765
 
 ## 雲端自動執行（GitHub Actions ＋ GitHub Pages）
 
-**每日三報**（`scripts/slots.py`）：早上 07:00（週一 07:30，等美股期貨恢復交易）、下午 14:00、美股開盤前（夏令 21:00／冬令 22:00），每支約 25～35 秒、只回答一個問題，同時上傳 YouTube 與放在網站。其他整點只更新行情，不寫快報。
+**每日三報**（`scripts/slots.py`）：早上 08:00（07:30 長影片上架後，結尾引導去看）、下午 14:00、美股開盤前（夏令 21:00／冬令 22:00），每支約 25～35 秒、只回答一個問題，同時上傳 YouTube 與放在網站。其他整點只更新行情，不寫快報。
 - `scripts/quick_short.py`：Claude 選題、寫標題與旁白，並指定畫面要放的行情代號；畫面上的數字、走勢與時間由程式填入。旁白數字要能在資料中找到，漲跌方向也會核對。
 - 畫面：`video/src/QuickShort.tsx`（對比卡片、走勢線、漲跌長條三種）。
 - 台股收盤價用證交所報價（Yahoo 約慢 20 分鐘）；拿不到收盤價就先不做，下一次排程補做。
@@ -182,7 +182,7 @@ cd us-market-watch && python3 -m http.server 8765
 
 **準時觸發（Cloudflare Worker）**：GitHub 的定時排程在忙碌時可能延遲或整段沒觸發，所以另外用 Cloudflare Workers 的 Cron Triggers，每小時 45、53 分呼叫 GitHub API 啟動「整點快報」。程式在 `cloudflare/trigger-worker.js`，Worker 需要 `GITHUB_TOKEN`（Secret，只開放本存放庫 Actions 讀寫的細粒度金鑰）。GitHub 自己的排程照常保留當備援；同一整點已做好會自動略過。金鑰到期前要重新產生並更新到 Cloudflare。
 
-**休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷）：早上與下午只要美股或其他主要市場有交易就做；美股開盤前那則只在今晚美股有開盤時做；週六 14:00 到週日不做；週一 07:30 固定一則（新聞範圍 60 小時）。日曆套件出問題時照常產生。
+**休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷）：早上與下午只要美股或其他主要市場有交易就做；美股開盤前那則只在今晚美股有開盤時做；週六 14:00 到週日不做；週一 08:00 固定一則（新聞範圍 60 小時）。日曆套件出問題時照常產生。
 
 `.github/workflows/hourly-report.yml` 每小時 45 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每日三報，預約時間公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
 

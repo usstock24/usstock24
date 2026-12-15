@@ -35,7 +35,7 @@ warnings.filterwarnings("ignore")  # macOS 內建 Python 3.9 的版本提醒，�
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from slots import TAIPEI, is_us_open_slot, key_series, short_series  # noqa: E402 - 每日重點時段
+from slots import MORNING_HOUR, TAIPEI, is_us_open_slot, key_series, short_series  # noqa: E402 - 每日重點時段
 REPORTS_FILE = ROOT / "data" / "reports.json"
 SECRETS = ROOT / ".secrets"
 CLIENT_FILE = SECRETS / "youtube-client.json"
@@ -100,6 +100,19 @@ def privacy(slot: datetime) -> str:
     return "public"
 
 
+def todays_longform(slot: datetime) -> str | None:
+    """早上 08:00 那支 Shorts：今天 07:30 的長影片網址（說明欄放最上面）；沒有就回傳 None。"""
+    local = slot.astimezone(TAIPEI)
+    if local.hour != MORNING_HOUR:
+        return None
+    try:
+        videos = json.loads((ROOT / "data" / "longform.json").read_text(encoding="utf-8"))["videos"]
+    except (OSError, ValueError, KeyError):
+        return None
+    found = next((v for v in videos if v.get("date") == local.date().isoformat() and v.get("youtube")), None)
+    return found["youtube"]["url"] if found else None
+
+
 def metadata(report: dict) -> dict:
     slot = datetime.fromisoformat(report["slot"])
     series = short_series(slot) or report.get("theme") or SERIES.get(slot.astimezone(TAIPEI).hour, "美股快報")
@@ -113,8 +126,11 @@ def metadata(report: dict) -> dict:
         *([f"一句話結論：{report['conclusion']}"] if report.get("conclusion") else []),
         "",
         f"⏰ 台灣時間 {slot:%Y/%m/%d %H:%M}",
-        "📊 每日三報：早上 7 點（週一 7:30）、下午 2 點、美股開盤前；完整分析看長影片：週二到週日早上 7:30（前一晚美股休市則暫停）",
+        "📊 每日三報：早上 8 點、下午 2 點、美股開盤前；完整分析看長影片：週二到週日早上 7:30（前一晚美股休市則暫停）",
     ]
+    longform = todays_longform(slot)
+    if longform:
+        lines = [f"🎬 完整分析看今早長影片：{longform}", "", *lines]
     if SITE_URL:
         lines.append(f"🌐 網站（行情每小時更新）：{SITE_URL}")
     lines.append(f"🧵 Threads（每天一個重點）：{THREADS_URL}")

@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 import compare
 import generate_report as g
-from slots import TAIPEI, key_series, taiwan_session
+from slots import MORNING_HOUR, TAIPEI, key_series, taiwan_session
 
 PARTS = ["intro", "market", "news", "watch"]  # 沿用快報原本的旁白欄位名稱，網站沒有影片時也能朗讀
 END = "conclusion"        # 最後一個畫面：一句話結論（Claude 寫）＋長影片與訂閱引導、免責聲明（程式固定產生）
@@ -274,7 +274,7 @@ def history(item: dict) -> list[float]:
 
 def brief(slot: datetime) -> str:
     local, tw_open = slot.astimezone(TAIPEI), taiwan_session(slot)
-    if local.hour == 7:
+    if local.hour == MORNING_HOUR:
         key = "monday" if local.weekday() == 0 else "morning"
     else:
         key = "afternoon" if local.hour == 14 else "evening"
@@ -288,7 +288,7 @@ FUTURES_BIG_MOVE = 1.0  # 週一早上美股期貨漲跌達到這個百分比，
 def quiet_monday(slot: datetime, catalog: dict) -> bool:
     """週一早上期貨沒有大波動（平常都是這樣）：以上週五美股收盤為主，期貨最多帶一句。"""
     local = slot.astimezone(TAIPEI)
-    return local.weekday() == 0 and local.hour == 7 and not any(
+    return local.weekday() == 0 and local.hour == MORNING_HOUR and not any(
         abs(catalog[symbol]["change"]) >= FUTURES_BIG_MOVE for symbol in US_FUTURES if symbol in catalog)
 
 
@@ -298,7 +298,7 @@ def build_prompt(slot: datetime, now: datetime, candidates: list[dict], catalog:
              f"這一支要回答的問題：{brief(slot)}", f"時段說明：{g.session_focus(slot)}"]
     if local.hour >= 12 and not g.us_trading_day(slot):
         lines.append("今晚美股休市（美國假日），不要請觀眾看今晚美股。")
-    if local.weekday() == 0 and local.hour == 7:
+    if local.weekday() == 0 and local.hour == MORNING_HOUR:
         lines.append("美股期貨今早波動不大，代表週末沒有明顯改變市場看法：title 和 intro 不要講期貨，其他段落最多用一句帶過，可以不提。"
                      if quiet_monday(slot, catalog) else
                      f"美股期貨今早漲跌超過 {FUTURES_BIG_MOVE:g}%，幅度比平常大：請說明幅度，並從新聞找週末的重大事件；資料沒有原因就不要猜。")
@@ -488,19 +488,24 @@ def resolve_visual(visual: dict, catalog: dict) -> dict:
             "chart": {"values": history(item), "level": item["price"] if closed else item["prev"], "note": note}}
 
 
-def next_longform(slot: datetime) -> tuple[str, str] | None:
-    """這支 Shorts 之後（含當天早上）的下一支長影片：(什麼時候, 系列名稱)。週日固定是一週回顧，其他天要前一晚美股有開盤。"""
+def next_longform(slot: datetime) -> tuple[str, str, bool] | None:
+    """這支 Shorts 要引導看的長影片：(什麼時候, 系列名稱, 是否已上架)。
+
+    早上 08:00 那支：今天 07:30 有長影片就引導看「今早已上架」的那支；其他時段找下一支。
+    週日固定是一週回顧，其他天要前一晚美股有開盤。
+    """
     local = slot.astimezone(TAIPEI)
     for ahead in range(8):
         day = local.date() + timedelta(days=ahead)
         publish = datetime(day.year, day.month, day.day, 7, 30, tzinfo=TAIPEI)
-        if publish <= local:
+        out = publish <= local
+        if out and not (ahead == 0 and local.hour == MORNING_HOUR):
             continue
         weekly = day.weekday() == 6
         if not weekly and not g.calendar(g.US_CALENDAR).is_session((day - timedelta(days=1)).isoformat()):
             continue
         when = {0: "今早", 1: "明早"}.get(ahead) or f"週{'一二三四五六日'[day.weekday()]}早上"
-        return when, "美股一週回顧" if weekly else "美股收盤總整理"
+        return when, "美股一週回顧" if weekly else "美股收盤總整理", out
     return None
 
 
@@ -513,7 +518,10 @@ def ending(slot: datetime) -> tuple[str, dict]:
         coming = None
     if not coming:
         return "想看更完整的分析，歡迎訂閱頻道。", {"kind": "end", "label": "完整分析", "title": "看頻道長影片", "when": ""}
-    when, series = coming
+    when, series, out = coming
+    if out:  # 早上 08:00：長影片 07:30 已經上架
+        return ("完整分析看今早的長影片，記得訂閱。",
+                {"kind": "end", "label": "完整分析看長影片", "title": series, "when": "今早已上架"})
     return (f"完整分析看{when}七點半的長影片，記得訂閱。",
             {"kind": "end", "label": "完整分析看長影片", "title": series, "when": f"{when} 7:30"})
 

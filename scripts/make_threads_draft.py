@@ -4,7 +4,7 @@
   python scripts/make_threads_draft.py            # 排程用：台灣時間 6～11 點、今天還沒寫過才做
   python scripts/make_threads_draft.py --force    # 立刻重寫今天的草稿
 
-- 週一到週六：以早上那則快報（07:00，週一 07:30）為主題；那天沒有就不寫。
+- 週一到週六：以早上 08:00 那則快報為主題；那天沒有就不寫。
 - 週日：一週回顧（和 07:30 的長影片同一個主題）。
 - 只寫草稿，不會自動發文；由人加上看法後自己貼到 Threads。
 - 草稿中的數字都要能在資料裡找到，否則請 Claude 修改。
@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import compare  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_longform as lf  # noqa: E402
-from slots import TAIPEI, key_series, taiwan_session  # noqa: E402
+from slots import MORNING_HOUR, TAIPEI, key_series, taiwan_session  # noqa: E402
 
 DRAFT_FILE = ROOT / "data" / "threads.json"
 KEEP_DAYS = 7
@@ -77,7 +77,7 @@ def read_drafts() -> list[dict]:
 
 def morning_report(day: str) -> dict | None:
     reports = json.loads(g.REPORTS_FILE.read_text(encoding="utf-8"))["reports"]
-    return next((r for r in reports if r["slot"].startswith(f"{day}T07")), None)
+    return next((r for r in reports if r["slot"].startswith(f"{day}T{MORNING_HOUR:02d}")), None)
 
 
 def source_for(now: datetime, kind: str, report: dict | None) -> str:

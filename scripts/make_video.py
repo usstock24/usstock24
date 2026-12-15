@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from slots import is_us_open_slot, key_series, short_series  # noqa: E402 - 每日重點時段
+from slots import MORNING_HOUR, is_us_open_slot, key_series, short_series  # noqa: E402 - 每日重點時段
 REPORTS_FILE = ROOT / "data" / "reports.json"
 VIDEO_DIR = ROOT / "video"
 OUT_DIR = ROOT / "videos"
@@ -104,11 +104,11 @@ def key_outro(slot: datetime) -> str:
     import generate_report as g
 
     local = slot.astimezone(g.TAIPEI)
-    if local.hour == 7:
+    if local.hour == MORNING_HOUR:
         if local.weekday() == 5:
-            return "完整分析七點半上片，明天早上還有一週回顧，訂閱頻道就不會錯過。"
-        if local.weekday() != 0 and g.us_trading_day(slot):  # 前一晚美股有開盤，07:30 才有長影片
-            return "完整分析七點半上片，訂閱頻道就不會錯過。"
+            return "完整分析在今早的長影片，明天早上還有一週回顧，訂閱頻道就不會錯過。"
+        if local.weekday() != 0 and g.us_trading_day(slot):  # 前一晚美股有開盤，07:30 已有長影片
+            return "完整分析在今早的長影片，訂閱頻道就不會錯過。"
     for ahead in range(1, 97):  # 找下一支會上傳的重點時段（跳過週末與休市）
         following = local + timedelta(hours=ahead)
         series = key_series(following)
@@ -116,11 +116,11 @@ def key_outro(slot: datetime) -> str:
             break
     else:
         return OUTRO
-    if following.hour == 7 and following.weekday() == 5:
+    if following.hour == MORNING_HOUR and following.weekday() == 5:
         teaser = "告訴你今晚美股怎麼收盤"
-    elif following.hour == 7 and following.weekday() == 0:
+    elif following.hour == MORNING_HOUR and following.weekday() == 0:
         teaser = "整理週末大事和台股開盤前重點" if g.taiwan_session(following) else "整理週末大事"
-    elif following.hour == 7:
+    elif following.hour == MORNING_HOUR:
         teaser = "告訴你今晚美股怎麼影響台股" if g.taiwan_session(following) else "告訴你今晚美股怎麼收盤"
     elif following.hour == 14:
         teaser = "告訴你台股收盤重點" if g.taiwan_session(following) else "告訴你美股期貨動向"

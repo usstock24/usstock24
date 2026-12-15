@@ -1,8 +1,8 @@
 """每日三報：每天三個時段各做一支 Shorts（約 35～42 秒、一支只回答一個問題，最後一句話結論並引導看長影片），同時放在網站。
 網站的指數與個股行情仍每小時更新，但不再每小時寫快報。
 
-▸ 早上 07:00：昨晚美股發生什麼事，今天台股要注意什麼（週六與台股休市日只講美股）
-  週一改為 07:30：美股期貨 07:00 左右才恢復交易，確認週末有沒有重大變化再做；平常以上週五美股收盤為主（台股週一才第一次反應）
+▸ 早上 08:00：昨晚美股發生什麼事，今天台股要注意什麼（週六與台股休市日只講美股）
+  07:30 的長影片已經上架，Shorts 結尾引導去看；週一美股期貨 07:00 恢復交易，以上週五美股收盤為主（台股週一才第一次反應）
 ▸ 下午 14:00：台股收盤與美股期貨
 ▸ 美股開盤前：紐約當地 09:00，台灣時間夏令 21:00、冬令 22:00（自動依美國夏令時間調整）
 """
@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 TAIPEI = ZoneInfo("Asia/Taipei")
 NEW_YORK = ZoneInfo("America/New_York")
+MORNING_HOUR = 8  # 早上那支 Shorts（07:30 長影片上架後半小時）
 
 
 # 日曆套件還沒收錄的台股休市日（依證交所公告；2025 年修法新增行憲紀念日等假日）。證交所公布新年度行事曆後要補。
@@ -39,7 +40,7 @@ def taiwan_session(slot: datetime) -> bool:
 
 def key_series(slot: datetime) -> str | None:
     """這個整點是重點時段就回傳系列名稱，否則回傳 None。"""
-    if slot.astimezone(TAIPEI).hour == 7:
+    if slot.astimezone(TAIPEI).hour == MORNING_HOUR:
         # 週一早上前一晚沒有美股，改成整理週末消息；週六台股不開盤，不講台股開盤
         weekday = slot.astimezone(TAIPEI).weekday()
         if weekday == 0:
@@ -64,9 +65,8 @@ def short_series(slot: datetime) -> str | None:
 
 
 def slot_at(hour_start: datetime) -> datetime:
-    """這個小時的快報在幾分公開：週一早上是 07:30，其他都是整點。"""
-    local = hour_start.astimezone(TAIPEI).replace(minute=0, second=0, microsecond=0)
-    return local.replace(minute=30) if local.weekday() == 0 and local.hour == 7 else local
+    """這個小時的快報在幾分公開：目前都是整點（以前週一早上是 07:30）。"""
+    return hour_start.astimezone(TAIPEI).replace(minute=0, second=0, microsecond=0)
 
 
 def is_us_open_slot(slot: datetime) -> bool:
@@ -86,6 +86,6 @@ def previous_key_slot(slot: datetime, max_hours: int = 24) -> datetime | None:
 
 
 def key_hours(day: datetime) -> list[str]:
-    """某一天重點時段的台灣時間，例如 ['07:00', '14:00', '22:00']。"""
+    """某一天重點時段的台灣時間，例如 ['08:00', '14:00', '22:00']。"""
     base = day.astimezone(TAIPEI).replace(minute=0, second=0, microsecond=0)
     return [f"{slot_at(base.replace(hour=hour)):%H:%M}" for hour in range(24) if key_series(base.replace(hour=hour))]

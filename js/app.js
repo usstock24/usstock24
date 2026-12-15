@@ -606,16 +606,16 @@ function loadDaily() {
 }
 query('#daily-details').open = innerWidth > 850;
 loadDaily();
-// 快報停更時說明原因：週六 08:00 到週一 07:30（台灣時間），以及美國假日（日期在部署時填入）
+// 快報停更時說明原因：週六 09:00 到週一 08:00（台灣時間），以及美國假日（日期在部署時填入）
 function renderNotice() {
   const at = zone => Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(part => [part.type,part.value]));
   const here = at('Asia/Taipei'), us = at('America/New_York');
   const hour = Number(here.hour), holiday = us.year+'-'+us.month+'-'+us.day;
   const notice = query('#market-notice');
-  const weekend = here.weekday === 'Sun' || (here.weekday === 'Sat' && hour >= 8) || (here.weekday === 'Mon' && (hour < 7 || (hour === 7 && Number(here.minute) < 30)));
+  const weekend = here.weekday === 'Sun' || (here.weekday === 'Sat' && hour >= 9) || (here.weekday === 'Mon' && hour < 8);
   const closed = notice.dataset.holidays.split(',').includes(holiday);
   notice.hidden = !weekend && !closed;
-  if (weekend) notice.textContent = '美股週末休市，每日三報週一早上 7:30 恢復更新。';
+  if (weekend) notice.textContent = '美股週末休市，每日三報週一早上 8:00 恢復更新。';
   else if (closed) notice.textContent = '美股 '+Number(us.month)+'/'+Number(us.day)+' 休市（美國假日），今晚沒有美股開盤前快報。';
 }
 renderNotice();

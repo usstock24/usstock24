@@ -32,7 +32,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from slots import TAIWAN_EXTRA_CLOSED, is_us_open_slot, key_series, previous_key_slot, slot_at, taiwan_session  # 每日重點時段（同一資料夾）
+from slots import MORNING_HOUR, TAIWAN_EXTRA_CLOSED, is_us_open_slot, key_series, previous_key_slot, slot_at, taiwan_session  # 每日重點時段（同一資料夾）
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS_FILE = ROOT / "data" / "reports.json"
@@ -183,8 +183,6 @@ def target_slot(now: datetime) -> datetime:
     若在前半小時執行（例如 App 關閉後補跑），就補產生「目前這個整點」的快報。
     """
     slot = current_slot(now)
-    if slot_at(slot).minute:  # 週一 07:30 那一則：07:00～07:59 執行都算它
-        return slot_at(slot)
     return slot_at(slot + timedelta(hours=1)) if now.astimezone(TAIPEI).minute >= PREPARE_FROM_MINUTE else slot
 
 
@@ -349,11 +347,7 @@ def taiwan_closes(symbols: list[str], day: str) -> dict[str, dict]:
 def wait_for_market_data(slot: datetime) -> None:
     """等到該有的行情出來再製作：週一早上等美股期貨恢復交易，下午等台股收盤價。最多等到公開前幾分鐘。"""
     local = slot.astimezone(TAIPEI)
-    if slot.minute:  # 週一 07:30：期貨 07:00 恢復交易，報價約延遲 10 分鐘
-        start, limit = slot.replace(minute=13), slot.replace(minute=23)
-        ready = lambda: (yahoo_chart("ES=F").get("time") or 0) >= slot.replace(minute=0).timestamp()  # noqa: E731
-        what = "美股期貨恢復交易"
-    elif local.hour == 14 and taiwan_session(slot):
+    if local.hour == 14 and taiwan_session(slot):
         start, limit = slot - timedelta(minutes=20), slot + timedelta(minutes=5)
         closed = (slot - timedelta(minutes=30)).timestamp()
         ready = lambda: bool(taiwan_closes(["^TWII"], f"{local:%Y%m%d}")) or (yahoo_chart("^TWII").get("time") or 0) >= closed  # noqa: E731
@@ -448,7 +442,7 @@ US_CALENDAR = "XNYS"
 OTHER_CALENDARS = ["XTAI", "XTKS", "XKRX", "XHKG", "XSHG", "XLON", "XETR"]  # 台、日、韓、港、陸、英、德
 DAILY_HOUR = 9               # 美股休市日固定在台灣時間這個整點發一則
 DAILY_NEWS_WINDOW_HOURS = 24  # 休市日那一則的新聞範圍放寬，避免週末找不到新聞
-WEEKEND_NEWS_WINDOW_HOURS = 60  # 週一 07:30「週末重點」涵蓋整個週末
+WEEKEND_NEWS_WINDOW_HOURS = 60  # 週一早上「週末重點」涵蓋整個週末
 ARCHIVE_FILE = ROOT / "data" / "archive.json"  # 重點時段快報多留幾天，給週日的一週回顧長影片用
 KEEP_ARCHIVE_DAYS = 10
 _calendars: dict = {}
@@ -493,12 +487,12 @@ def slot_plan(slot: datetime) -> str | None:
     """這個時段要不要做快報：每日三報（slots.key_series）才做，其他整點只更新行情，回傳 None。
 
     美股開盤前那一則只在今晚美股有開盤時做；早上與下午只要美股或其他主要市場有交易就做（所以週六 14:00 起停止）。
-    週一 07:30 固定一則。日曆套件出問題時一律照常產生，不讓快報中斷。
+    週一早上固定一則。日曆套件出問題時一律照常產生，不讓快報中斷。
     """
     if not key_series(slot):
         return None
     local = slot.astimezone(TAIPEI)
-    if local.weekday() == 0 and local.hour == 7:
+    if local.weekday() == 0 and local.hour == MORNING_HOUR:
         return "hourly"
     try:
         if us_trading_day(slot) or (not is_us_open_slot(slot) and other_markets_open(slot)):
@@ -1155,7 +1149,7 @@ def main() -> int:
     os.environ["REPORT_PLAN"] = plan  # 傳給上傳程式：休市日每天固定的那一則一律上傳 YouTube
     long_form = is_long_form(slot)
     window = DAILY_NEWS_WINDOW_HOURS if plan == "daily" else (LONG_NEWS_WINDOW_HOURS if long_form else NEWS_WINDOW_HOURS)
-    if slot.astimezone(TAIPEI).weekday() == 0 and slot.astimezone(TAIPEI).hour == 7:
+    if slot.astimezone(TAIPEI).weekday() == 0 and slot.astimezone(TAIPEI).hour == MORNING_HOUR:
         window = WEEKEND_NEWS_WINDOW_HOURS
     candidates = pick_candidates(news, cutoff, used_urls, window)
     if not candidates:
