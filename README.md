@@ -180,7 +180,7 @@ cd us-market-watch && python3 -m http.server 8765
 - 試做：Actions 的「試做快報（不上傳）」，`now` 可填最近 5 天內的時間，會用當時的行情。
 - 台股休市日若日曆套件沒收錄，補在 `slots.py` 的 `TAIWAN_EXTRA_CLOSED`（證交所公布新年度行事曆後要更新）。
 
-**準時觸發（Cloudflare Worker）**：GitHub 的定時排程在忙碌時可能延遲或整段沒觸發，所以另外用 Cloudflare Workers 的 Cron Triggers，每小時 45、53 分呼叫 GitHub API 啟動「整點快報」。程式在 `cloudflare/trigger-worker.js`，Worker 需要 `GITHUB_TOKEN`（Secret，只開放本存放庫 Actions 讀寫的細粒度金鑰）。GitHub 自己的排程照常保留當備援；同一整點已做好會自動略過。金鑰到期前要重新產生並更新到 Cloudflare。
+**準時觸發（Cloudflare Worker）**：GitHub 的定時排程在忙碌時可能延遲或整段沒觸發，所以另外用 Cloudflare Workers 的 Cron Triggers，每小時 45、53 分呼叫 GitHub API 啟動「整點快報」。程式在 `cloudflare/trigger-worker.js`，Worker 需要 `GITHUB_TOKEN`（Secret，只開放本存放庫 Actions 讀寫的細粒度金鑰）。GitHub 自己的排程照常保留當備援；同一整點已做好會自動略過。金鑰名稱 cloudflare-trigger，目前設為不過期；若改設到期日，到期前要重新產生並更新到 Cloudflare。
 
 **休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷）：早上與下午只要美股或其他主要市場有交易就做；美股開盤前那則只在今晚美股有開盤時做；週六 14:00 到週日不做；週一 08:00 固定一則（新聞範圍 60 小時）。日曆套件出問題時照常產生。
 
