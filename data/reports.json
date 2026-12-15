@@ -1,6 +1,160 @@
 {
-  "updatedAt": "2026-12-15T13:40:00+08:00",
+  "updatedAt": "2026-12-15T21:47:16+08:00",
   "reports": [
+    {
+      "slot": "2026-12-15T22:00:00+08:00",
+      "published": "2026-12-15T12:27:02Z",
+      "approx": false,
+      "source": "Yahoo",
+      "url": "https://finnhub.io/api/news?id=7a2077a2c46bfaec67134dec8c670668cdcdb41e6c20c5fb0185bf9dff79fa38",
+      "title": "甲骨文撐腰 美股期貨漲逾 1%",
+      "market": "費城半導體指數昨晚收跌 3.07%，台股加權指數今天也收跌 2.50%；今晚美股開盤前，那斯達克 100 期貨漲 1.72%、標普 500 期貨漲 1.41%、道瓊期貨漲 1.10%。",
+      "news": "據 Investing.com 報導，甲骨文優於預期的財報與營收展望，緩解市場對 AI 基礎建設支出能否持續的疑慮，帶動美股期貨走高。",
+      "tone": "中性",
+      "watch": "觀察今晚費城半導體指數能否收漲，以及台積電 ADR 收盤表現，作為明天台股的參考。",
+      "conclusion": "今晚主角是甲骨文，AI 疑慮先在期貨盤鬆動。",
+      "narration": {
+        "intro": "甲骨文財報撐腰，美股期貨走高。",
+        "market": "那斯達克期貨漲 1.72%。據 Investing.com，甲骨文財報緩解了 AI 支出疑慮。",
+        "news": "昨晚費半重挫，今天台股也收跌 2.50%；今晚美股表現，可能影響明天台股。",
+        "watch": "今晚費半能否收漲，明天台股可以留意。",
+        "conclusion": "一句話結論：今晚主角是甲骨文，AI 疑慮先在期貨盤鬆動。完整分析看明早七點半的長影片，記得訂閱。內容僅供參考，不構成投資建議。"
+      },
+      "quick": {
+        "dataTime": "12/15 21:47",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "甲骨文撐腰\n期貨走高",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "甲骨文財報",
+                  "value": "優於預期",
+                  "note": "據 Investing.com 報導"
+                },
+                {
+                  "label": "標普期貨",
+                  "value": "+1.41%",
+                  "change": 1.41,
+                  "note": "標普 500 期貨 · 今晚 21:37"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "那斯達克期貨\n漲 1.72%",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "那斯達克 100 期貨",
+                  "when": "今晚 21:37",
+                  "change": 1.72
+                },
+                {
+                  "name": "標普 500 期貨",
+                  "when": "今晚 21:37",
+                  "change": 1.41
+                },
+                {
+                  "name": "道瓊期貨",
+                  "when": "今晚 21:37",
+                  "change": 1.1
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "台股今天重挫\n明天能喘口氣？",
+            "visual": {
+              "kind": "line",
+              "label": "台股加權 今天收盤",
+              "value": 36102.06,
+              "digits": 0,
+              "unit": "點",
+              "change": -2.5,
+              "chart": {
+                "values": [
+                  38195.4297,
+                  39151.8086,
+                  39308.0781,
+                  41119.5508,
+                  41540.0391,
+                  41252.0117,
+                  42043.0898,
+                  40963.4609,
+                  38886.2812,
+                  38976.8086,
+                  38633.2891,
+                  38880.1211,
+                  36814.3906,
+                  37028.1719,
+                  36102.06
+                ],
+                "level": 36102.06,
+                "note": "近 15 個交易日收盤，虛線是今天收盤價"
+              }
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "費半昨晚跌 3%\n今晚能否止跌？",
+            "visual": {
+              "kind": "line",
+              "label": "費城半導體 昨晚收盤",
+              "value": 8886.08,
+              "digits": 2,
+              "unit": "點",
+              "change": -3.07,
+              "chart": {
+                "values": [
+                  9588.0498,
+                  8832.5,
+                  8774.8604,
+                  9186.71,
+                  9438.71,
+                  9883.1904,
+                  9626.7998,
+                  10002.29,
+                  9362.4805,
+                  8991.8496,
+                  8933.8203,
+                  9228.1396,
+                  8794.9502,
+                  9167.8398,
+                  8886.08
+                ],
+                "level": 8886.08,
+                "note": "近 15 個交易日收盤，虛線是昨晚收盤價"
+              }
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "主角是甲骨文\nAI 疑慮先鬆動",
+            "visual": {
+              "kind": "end",
+              "label": "完整分析看長影片",
+              "title": "美股收盤總整理",
+              "when": "明早 7:30"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-15-2200.mp4",
+      "videoSeconds": 35.3,
+      "youtube": {
+        "id": "wDHZwnwG14I",
+        "url": "https://youtube.com/shorts/wDHZwnwG14I",
+        "privacy": "private",
+        "publishAt": "2026-12-15T14:00:00Z",
+        "uploadedAt": "2026-12-15T13:49:19+00:00"
+      }
+    },
     {
       "slot": "2026-12-15T14:00:00+08:00",
       "published": "2026-12-15T03:31:48Z",
@@ -1781,33 +1935,6 @@
         "privacy": "private",
         "publishAt": "2026-12-10T13:00:00Z",
         "uploadedAt": "2026-12-10T12:38:46+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-10T20:00:00+08:00",
-      "published": "2026-12-10T09:02:25Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxORldfMC1ycDBqODdPN3NQRTZYLVJnenY5YmxJcm1sUTN2aU50blFYUWxpSWRQUldWT0ZEWEJpMEI2eDBRSGxuc3k5NEx4TTFVTVZyNjhURHlaNmxZUjZxdnBUc3ppQ2tGTkpWWVVqNjFia2I4S0dmLWFBS3ZTM0V6QWtpcG92V29QV2lLTFhFZUtYWlJObWRJdXlNN3JCQTBuRmNR?oc=5",
-      "title": "聯準會偏鷹，美股期貨盤前走低",
-      "market": "美股盤前，美股期貨交易中走低，標普 500 期貨跌 0.43%、那斯達克 100 期貨跌 0.63%、道瓊期貨跌 0.66%，SPY 盤前跌 0.46%、QQQ 盤前跌 0.11%。歐股盤中同步偏弱，德國 DAX 跌 0.42%、歐洲斯托克 50 跌 0.35%、英國富時 100 跌 0.20%。",
-      "news": "根據路透報導，聯準會展望偏鷹，削弱黃金的吸引力，金價從三週高點回落。",
-      "tone": "偏空",
-      "watch": "接下來關注美股開盤後期貨跌勢是否延續，若聯準會的偏鷹展望持續發酵，黃金與利率敏感類股可能持續承壓。",
-      "narration": {
-        "intro": "台灣時間晚上 8 點，市場快報。",
-        "market": "美股期貨目前同步走低，標普 500 期貨跌 0.43%，那斯達克 100 期貨跌 0.63%，道瓊期貨跌 0.66%。歐股盤中也偏弱，德國 DAX 跌 0.42%，英國富時 100 跌 0.20%。",
-        "news": "根據路透報導，聯準會展望偏鷹，削弱了黃金的投資吸引力，國際金價因此從三週高點回落。",
-        "watch": "接下來關注美股開盤後跌勢是否延續，若利率前景持續偏鷹，黃金與科技股可能續受壓。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-10-2000.mp4",
-      "videoSeconds": 50.6,
-      "youtube": {
-        "id": "N9ovw-bs_Dk",
-        "url": "https://youtube.com/shorts/N9ovw-bs_Dk",
-        "privacy": "private",
-        "publishAt": "2026-12-10T12:00:00Z",
-        "uploadedAt": "2026-12-10T11:38:31+00:00"
       }
     }
   ]
