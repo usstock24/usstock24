@@ -8,7 +8,7 @@
 3. 檢查數字都來自資料、長度合理；不合格就請 Claude 修改（最多 5 次）。
 4. ElevenLabs 整段念完，依每段時間切畫面，交給 Remotion 的 Longform 版型產生影片。
 
-5. 每日排程（--daily）：台灣時間 6 點那次整點排程順便執行；收盤總整理要前一晚美股有開盤，
+5. 每日排程（--daily）：台灣時間 06:53 那次排程執行（06:52～07:15 之間都可補做）；收盤總整理要前一晚美股有開盤，
    一週回顧（週日，用 data/archive.json 整週的重點時段快報）每週固定做；今天還沒做過才做，
    做好上傳 YouTube（預約 07:30 公開、附章節與縮圖），紀錄寫進 data/longform.json 給網站顯示，
    旁白稿寫進 data/articles/ 給網站產生文章頁（build_articles.py）。
@@ -39,7 +39,9 @@ from slots import TAIPEI  # noqa: E402
 
 LONGFORM_FILE = ROOT / "data" / "longform.json"
 KEEP_LONGFORM = 30           # 網站保留最近幾支
-DAILY_HOUR = 6               # 台灣時間 6 點那次排程製作
+# 06:53 那次排程製作：美股公司多在盤後（台灣清晨 5 點多）公布財報，6 點寫稿常常還沒有新聞。
+# 06:45 那次先做 07:00 的 Shorts，長影片等 06:53 那次；排程延遲時 07:15 前都還可以補做，07:30 公開。
+DAILY_WINDOW = ((6, 52), (7, 15))
 PUBLISH_TIME = (7, 30)       # 預約公開時間（台灣時間）
 FPS = 30
 WEEKDAYS = "一二三四五六日"
@@ -220,7 +222,7 @@ def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
                       for v in sorted(days, key=lambda v: v["date"])]
     else:
         start = slot - timedelta(hours=18)
-        recent = sorted([r for r in reports if start.isoformat() <= r["slot"] < slot.isoformat()], key=lambda r: r["slot"])
+        recent = sorted([r for r in reports if start.isoformat() <= r["slot"] <= slot.isoformat()], key=lambda r: r["slot"])
         lines += ["", "## 前一天的快報重點"]
         lines += [report_line(r) for r in recent]
 
@@ -432,8 +434,9 @@ def read_longform() -> dict:
 def daily_due(now: datetime) -> str | None:
     """排程用：回傳不做的原因；該做就回傳 None。"""
     local = now.astimezone(TAIPEI)
-    if local.hour != DAILY_HOUR:
-        return f"不是台灣時間 {DAILY_HOUR} 點"
+    (h1, m1), (h2, m2) = DAILY_WINDOW
+    if not (h1, m1) <= (local.hour, local.minute) < (h2, m2):
+        return f"不是製作時間（台灣時間 {h1:02d}:{m1:02d}～{h2:02d}:{m2:02d}）"
     ny_date = now.astimezone(g.NEW_YORK).date().isoformat()
     if kind_for(now) == "daily" and not g.calendar(g.US_CALENDAR).is_session(ny_date):
         return f"前一晚（紐約 {ny_date}）美股休市"
