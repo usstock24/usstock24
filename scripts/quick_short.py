@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 import compare
 import generate_report as g
-from slots import MORNING_HOUR, TAIPEI, key_series, taiwan_session
+from slots import MORNING_HOUR, TAIPEI, key_series, published_longform, taiwan_session
 
 PARTS = ["intro", "market", "news", "watch"]  # 沿用快報原本的旁白欄位名稱，網站沒有影片時也能朗讀
 END = "conclusion"        # 最後一個畫面：一句話結論（Claude 寫）＋長影片與訂閱引導、免責聲明（程式固定產生）
@@ -488,29 +488,34 @@ def resolve_visual(visual: dict, catalog: dict) -> dict:
             "chart": {"values": history(item), "level": item["price"] if closed else item["prev"], "note": note}}
 
 
-def next_longform(slot: datetime) -> tuple[str, str, bool] | None:
-    """這支 Shorts 要引導看的長影片：(什麼時候, 系列名稱, 是否已上架)。
-
-    早上 08:00 那支：今天 07:30 有長影片就引導看「今早已上架」的那支；其他時段找下一支。
-    週日固定是一週回顧，其他天要前一晚美股有開盤。
-    """
+def next_longform(slot: datetime) -> tuple[str, str] | None:
+    """這支 Shorts 之後的下一支長影片：(什麼時候, 系列名稱)。週日固定是一週回顧，其他天要前一晚美股有開盤。"""
     local = slot.astimezone(TAIPEI)
     for ahead in range(8):
         day = local.date() + timedelta(days=ahead)
         publish = datetime(day.year, day.month, day.day, 7, 30, tzinfo=TAIPEI)
-        out = publish <= local
-        if out and not (ahead == 0 and local.hour == MORNING_HOUR):
+        if publish <= local:
             continue
         weekly = day.weekday() == 6
         if not weekly and not g.calendar(g.US_CALENDAR).is_session((day - timedelta(days=1)).isoformat()):
             continue
         when = {0: "今早", 1: "明早"}.get(ahead) or f"週{'一二三四五六日'[day.weekday()]}早上"
-        return when, "美股一週回顧" if weekly else "美股收盤總整理", out
+        return when, "美股一週回顧" if weekly else "美股收盤總整理"
     return None
 
 
 def ending(slot: datetime) -> tuple[str, dict]:
-    """片尾的口播與畫面：引導看長影片並訂閱。時間由程式依交易日計算，不讓 Claude 寫。"""
+    """片尾的口播與畫面：引導看長影片並訂閱。時間由程式依交易日計算，不讓 Claude 寫。
+
+    08:00、14:00 引導看已上架的那支（今早；週一是昨天的一週回顧），22:00 預告明早那支。
+    """
+    out = published_longform(slot)
+    if out and out["when"] == "昨天":
+        return ("上週完整回顧，看昨天的一週回顧，記得訂閱。",
+                {"kind": "end", "label": "上週完整回顧", "title": out["series"], "when": "昨天已上架"})
+    if out:
+        return ("完整分析看今早的長影片，記得訂閱。",
+                {"kind": "end", "label": "完整分析看長影片", "title": out["series"], "when": "今早已上架"})
     try:
         coming = next_longform(slot)
     except Exception as error:  # noqa: BLE001 - 算不出來就只請觀眾訂閱
@@ -518,10 +523,7 @@ def ending(slot: datetime) -> tuple[str, dict]:
         coming = None
     if not coming:
         return "想看更完整的分析，歡迎訂閱頻道。", {"kind": "end", "label": "完整分析", "title": "看頻道長影片", "when": ""}
-    when, series, out = coming
-    if out:  # 早上 08:00：長影片 07:30 已經上架
-        return ("完整分析看今早的長影片，記得訂閱。",
-                {"kind": "end", "label": "完整分析看長影片", "title": series, "when": "今早已上架"})
+    when, series = coming
     return (f"完整分析看{when}七點半的長影片，記得訂閱。",
             {"kind": "end", "label": "完整分析看長影片", "title": series, "when": f"{when} 7:30"})
 

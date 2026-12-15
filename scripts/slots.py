@@ -8,12 +8,16 @@
 """
 from __future__ import annotations
 
-from datetime import datetime
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 TAIPEI = ZoneInfo("Asia/Taipei")
 NEW_YORK = ZoneInfo("America/New_York")
 MORNING_HOUR = 8  # 早上那支 Shorts（07:30 長影片上架後半小時）
+AFTERNOON_HOUR = 14
+LONGFORM_FILE = Path(__file__).resolve().parent.parent / "data" / "longform.json"
 
 
 # 日曆套件還沒收錄的台股休市日（依證交所公告；2025 年修法新增行憲紀念日等假日）。證交所公布新年度行事曆後要補。
@@ -67,6 +71,34 @@ def short_series(slot: datetime) -> str | None:
 def slot_at(hour_start: datetime) -> datetime:
     """這個小時的快報在幾分公開：目前都是整點（以前週一早上是 07:30）。"""
     return hour_start.astimezone(TAIPEI).replace(minute=0, second=0, microsecond=0)
+
+
+def published_longform(slot: datetime) -> dict | None:
+    """08:00 與 14:00 的 Shorts 要引導看的「已上架」長影片。
+
+    今天 07:30 有長影片就用它（when＝今早）；週一沒有長影片，改用週日的一週回顧（when＝昨天）。
+    以 data/longform.json 的實際紀錄為準（做失敗就不會引導）。22:00 或找不到時回傳 None，改預告下一支。
+    """
+    local = slot.astimezone(TAIPEI)
+    if local.hour not in (MORNING_HOUR, AFTERNOON_HOUR) or (local.hour, local.minute) < (7, 30):
+        return None
+    try:
+        videos = json.loads(LONGFORM_FILE.read_text(encoding="utf-8"))["videos"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+    def find(day: str, series: str | None = None) -> dict | None:
+        return next((v for v in videos if v.get("date") == day and v.get("youtube")
+                     and (series is None or v.get("series") == series)), None)
+
+    found = find(local.date().isoformat())
+    if found:
+        return {**found, "when": "今早"}
+    if local.weekday() == 0:
+        found = find((local.date() - timedelta(days=1)).isoformat(), "美股一週回顧")
+        if found:
+            return {**found, "when": "昨天"}
+    return None
 
 
 def is_us_open_slot(slot: datetime) -> bool:
