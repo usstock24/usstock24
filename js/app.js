@@ -605,7 +605,7 @@ function renderDaily(data) {
 function loadDaily() {
   fetch('data/longform.json?t='+Date.now()).then(r => r.ok ? r.json() : {videos: []}).then(renderDaily).catch(() => { if (!dailyKey) query('#daily').hidden = true; });
 }
-query('#daily-details').open = innerWidth > 850;
+query('#daily-details').open = innerWidth >= 1000;
 loadDaily();
 // 快報停更時說明原因：週六 09:00 到週一 08:00（台灣時間），以及美國假日（日期在部署時填入）
 function renderNotice() {

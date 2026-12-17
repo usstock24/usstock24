@@ -122,7 +122,7 @@ progress{width:100%;accent-color:#4d84ff;margin:10px 0}
 .daily-more{display:flex;flex-direction:column;gap:4px;font-size:.88rem}
 .daily-more a{color:var(--blue);text-decoration:none}
 .daily-more a:hover{text-decoration:underline}
-@media(max-width:850px){.daily-body{grid-template-columns:1fr}}
+@media(max-width:999px){.daily-body{grid-template-columns:1fr}}
 .article-list{margin-top:18px}
 .articles{list-style:none;margin:0;padding:0}
 .articles li+li{border-top:1px solid var(--line)}
@@ -178,7 +178,8 @@ progress{accent-color:var(--peach)}
 .market-notice{border-color:#f3d29a;background:#fff8ea;color:#7a4b00}
 .yt-btn:hover{border-color:var(--peach)}
 /* 今天重點：右欄高度跟影片一樣，章節排兩欄，多的在欄內捲動 */
-@media(min-width:851px){
+@media(min-width:1000px){
+#daily-summary{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .daily-body{align-items:stretch}
 .daily-info{height:0;min-height:100%;display:flex;flex-direction:column;overflow:hidden}
 .daily-info>*{flex:none}
