@@ -108,7 +108,7 @@ jobs:
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
         run: python scripts/make_longform.py --daily
 
-      # 每天早上寫好 Threads 貼文草稿（只寫草稿、不發文），在 threads-draft.html 複製。失敗時備援排程會再試。
+      # 每則重點時段的 Shorts 做好後寫 Threads 貼文草稿（只寫草稿、不發文），在 threads-draft.html 複製。失敗時備援排程會再試。
       - name: Threads 草稿
         if: ${{ !cancelled() }}
         continue-on-error: true

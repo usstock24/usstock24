@@ -16,6 +16,7 @@ textarea{width:100%;min-height:76px;resize:vertical;font:inherit;color:var(--ink
 .btn.main{background:var(--blue);border-color:var(--blue);color:#07101f}.btn:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .count{font-size:14px;color:var(--muted);margin-top:10px}.count.over{color:var(--warn)}
 label.check{display:flex;align-items:center;gap:8px;color:var(--ink)}label.check input{width:20px;height:20px}
+section{margin:0 0 28px}h2{font-size:20px;margin:8px 0 0;color:var(--blue)}h2+.sub{margin-top:0}
 details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;color:var(--muted)}details article{margin-top:12px}
 </style></head>
 <body><main>
@@ -36,21 +37,12 @@ async function copyText(button, text, source) {
     button.textContent = document.execCommand('copy') ? '已複製' : '請長按文字複製'; }
 }
 
-// 發文後貼在自己貼文底下的留言：附當天已公開的影片連結（週日是一週回顧）
-const LINKS = {long: null, short: null};
+// 每份草稿各自的影片連結：長影片（晚上那則沒有）＋ 那個時段的 Shorts；週一長影片改用週日的一週回顧
 const isLive = (url, publishAt) => url && !(Date.parse(publishAt) > Date.now());
-
-function replyCard(text) {
-  const box = el('article'), head = el('div', 'head');
-  head.append(el('b', '', '發文後的留言'), el('span', '', '貼在自己的貼文底下'));
-  const preview = el('p', 'text', text), row = el('div', 'row');
-  const copy = el('button', 'btn main', '複製'); copy.type = 'button';
-  copy.addEventListener('click', () => copyText(copy, text, preview));
-  const open = el('a', 'btn', '看影片'); open.href = (LINKS.long || LINKS.short).url; open.target = '_blank'; open.rel = 'noopener';
-  row.append(copy, open);
-  box.append(head, preview, row);
-  return box;
-}
+const slotOf = d => d.slot || (d.kind === 'weekly' ? 'weekly' : `${d.date}T08:00:00+08:00`);
+const hourOf = d => slotOf(d) === 'weekly' ? 7 : Number(slotOf(d).slice(11, 13));
+const SERIES = {8: '早上', 14: '下午台股收盤'};
+const seriesName = d => d.series || (d.kind === 'weekly' ? '一週回顧' : SERIES[hourOf(d)] || '美股開盤前');
 
 async function getJSON(path) {
   const res = await fetch(path + '?t=' + Date.now(), {cache: 'no-store'});
@@ -58,40 +50,50 @@ async function getJSON(path) {
   return res.json();
 }
 
-// 找草稿那天已公開的長影片與 08:00 Shorts；週一沒有長影片，改用週日的一週回顧
+let SOURCES = null;
+async function sources() {
+  if (!SOURCES) SOURCES = Promise.all([getJSON('data/longform.json').then(j => j.videos).catch(() => []),
+                                       getJSON('data/reports.json').then(j => j.reports).catch(() => [])]);
+  return SOURCES;
+}
+
 async function findLinks(draft) {
-  try {
-    const videos = (await getJSON('data/longform.json')).videos;
-    const prev = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei'}).format(new Date(Date.parse(draft.date + 'T12:00:00+08:00') - 864e5));
-    const monday = new Date(draft.date + 'T12:00:00+08:00').getUTCDay() === 1;
+  const [videos, reports] = await sources();
+  const links = [];
+  const prev = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei'}).format(new Date(Date.parse(draft.date + 'T12:00:00+08:00') - 864e5));
+  const monday = new Date(draft.date + 'T12:00:00+08:00').getUTCDay() === 1;
+  if (hourOf(draft) < 18) {
     const want = draft.kind === 'weekly'
       ? [v => v.date === draft.date && v.series === '美股一週回顧', '完整的一週回顧在這支影片，本週美股和台股要看什麼也整理在裡面 👇']
       : monday
         ? [v => v.date === prev && v.series === '美股一週回顧', '上週完整回顧看這支一週回顧影片 👇']
         : [v => v.date === draft.date && v.series !== '美股一週回顧', '完整分析看今早的長影片 👇'];
     const video = videos.find(want[0]);
-    if (isLive(video?.youtube?.url, video?.publishAt)) LINKS.long = {url: video.youtube.url, lead: want[1]};
-  } catch {}
-  if (draft.kind !== 'weekly') {
-    try {
-      const report = (await getJSON('data/reports.json')).reports.find(r => r.slot === `${draft.date}T08:00:00+08:00`);
-      const yt = report?.youtube;
-      if (isLive(yt?.url, yt?.publishAt)) LINKS.short = {url: yt.url, lead: '一分鐘重點看這則 Shorts 👇'};
-    } catch {}
+    if (isLive(video?.youtube?.url, video?.publishAt)) links.push({url: video.youtube.url, lead: want[1]});
   }
+  if (draft.kind !== 'weekly') {
+    const yt = reports.find(r => r.slot === slotOf(draft))?.youtube;
+    if (isLive(yt?.url, yt?.publishAt)) links.push({url: yt.url, lead: '一分鐘重點看這則 Shorts 👇'});
+  }
+  return links;
 }
 
-function linkText() {
-  return [LINKS.long, LINKS.short].filter(Boolean).map(l => `${l.lead}\n${l.url}`).join('\n\n');
+const linkText = links => links.map(l => `${l.lead}\n${l.url}`).join('\n\n');
+
+function replyCard(links) {
+  const text = linkText(links);
+  const box = el('article'), head = el('div', 'head');
+  head.append(el('b', '', '發文後的留言'), el('span', '', '貼在自己的貼文底下'));
+  const preview = el('p', 'text', text), row = el('div', 'row');
+  const copy = el('button', 'btn main', '複製'); copy.type = 'button';
+  copy.addEventListener('click', () => copyText(copy, text, preview));
+  const open = el('a', 'btn', '看影片'); open.href = links[0].url; open.target = '_blank'; open.rel = 'noopener';
+  row.append(copy, open);
+  box.append(head, preview, row);
+  return box;
 }
 
-function addReply() {
-  const box = document.getElementById('today');
-  box.append(linkText() ? replyCard(linkText())
-    : el('p', 'sub', '今天的影片還沒公開（長影片 7:30、Shorts 8:00），之後重新整理，這裡會出現留言文字和連結。'));
-}
-
-function card(post, i, key, links = false) {
+function card(post, i, key, links = []) {
   const box = el('article');
   const head = el('div', 'head');
   head.append(el('b', '', NAMES[i] || '草稿'), el('span', '', '主題填：' + post.topic));
@@ -105,7 +107,7 @@ function card(post, i, key, links = false) {
   const row = el('div', 'row');
   const copy = el('button', 'btn main', '複製'); copy.type = 'button';
   const open = el('a', 'btn', '在 Threads 開啟'); open.target = '_blank'; open.rel = 'noopener';
-  const full = () => [post.body, view.value.trim(), post.question, withLink.checked ? linkText() : ''].filter(Boolean).join('\n\n');
+  const full = () => [post.body, view.value.trim(), post.question, withLink.checked ? linkText(links) : ''].filter(Boolean).join('\n\n');
   const refresh = () => {
     const text = full(), size = [...text].length;
     preview.textContent = text;
@@ -119,33 +121,43 @@ function card(post, i, key, links = false) {
   copy.addEventListener('click', () => copyText(copy, full(), preview));
   row.append(copy, open);
   box.append(head, preview, lab, view, count);
-  if (links && linkText()) box.append(linkLab);
+  if (links.length) box.append(linkLab);
   box.append(row);
   refresh();
+  return box;
+}
+
+// 今天的每個時段一段：標題、兩版草稿、發文後的留言
+async function section(draft) {
+  const box = el('section');
+  const time = slotOf(draft) === 'weekly' ? '' : slotOf(draft).slice(11, 16) + ' ';
+  box.append(el('h2', '', `${time}${seriesName(draft)}`), el('p', 'sub', draft.title));
+  const links = await findLinks(draft);
+  const key = `${draft.date}-${hourOf(draft)}`;
+  box.append(...draft.posts.map((p, i) => card(p, i, key, links)));
+  box.append(links.length ? replyCard(links)
+    : el('p', 'sub', '這個時段的影片還沒公開，公開後重新整理，這裡會出現留言文字和連結。'));
   return box;
 }
 
 (async () => {
   const sub = document.getElementById('sub'), notice = document.getElementById('notice');
   try {
-    const res = await fetch('data/threads.json?t=' + Date.now(), {cache: 'no-store'});
-    if (!res.ok) throw new Error(res.status);
-    const drafts = (await res.json()).drafts;
+    const drafts = (await getJSON('data/threads.json')).drafts;
     if (!drafts.length) throw new Error('empty');
-    const [first, ...rest] = drafts;
     const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei'}).format(new Date());
-    if (first.date !== today) {
+    const day = drafts[0].date;
+    if (day !== today) {
       document.getElementById('title').textContent = '最近一次的 Threads 草稿';
       notice.hidden = false;
-      notice.textContent = `今天的草稿還沒好，下面是 ${label(first.date)} 的，數字可能過時。每天約早上 8 點更新。`;
+      notice.textContent = `今天的草稿還沒好，下面是 ${label(day)} 的，數字可能過時。早上的草稿約 8 點前更新。`;
     }
-    sub.textContent = `${label(first.date)}・${first.title}`;
-    await findLinks(first);
-    document.getElementById('today').append(...first.posts.map((p, i) => card(p, i, first.date, true)));
-    addReply();
+    const current = drafts.filter(d => d.date === day), rest = drafts.filter(d => d.date !== day);
+    sub.textContent = `${label(day)}・共 ${current.length} 則，最新的在最上面`;
+    for (const d of current) document.getElementById('today').append(await section(d));
     for (const d of rest) {
       const box = el('details');
-      box.append(el('summary', '', `${label(d.date)}・${d.title}`), ...d.posts.map((p, i) => card(p, i, d.date)));
+      box.append(el('summary', '', `${label(d.date)} ${seriesName(d)}・${d.title}`), ...d.posts.map((p, i) => card(p, i, `${d.date}-${hourOf(d)}`)));
       document.getElementById('older').append(box);
     }
   } catch {

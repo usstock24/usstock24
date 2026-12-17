@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""每天早上寫好兩版 Threads 貼文草稿，存到 data/threads.json，給 threads-draft.html 顯示。
+"""每則 Shorts 都寫好兩版 Threads 貼文草稿，存到 data/threads.json，給 threads-draft.html 顯示。
 
-  python scripts/make_threads_draft.py            # 排程用：台灣時間 6～11 點、今天還沒寫過才做
-  python scripts/make_threads_draft.py --force    # 立刻重寫今天的草稿
+  python scripts/make_threads_draft.py            # 排程用：重點時段的快報做好後、這個時段還沒寫過才做
+  python scripts/make_threads_draft.py --force    # 立刻重寫最近一個重點時段的草稿
 
-- 週一到週六：以早上 08:00 那則快報為主題；那天沒有就不寫。
-- 週日：一週回顧（和 07:30 的長影片同一個主題）。
+- 週一到週六：早上 08:00 一則；平日另有下午 14:00（台股收盤）與美股開盤前各一則，跟著當時的 Shorts。
+- 週日：一週回顧（和 07:30 的長影片同一個主題），早上一則。
 - 只寫草稿，不會自動發文；由人加上看法後自己貼到 Threads。
 - 草稿中的數字都要能在資料裡找到，否則請 Claude 修改。
 """
@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import compare  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_longform as lf  # noqa: E402
-from slots import MORNING_HOUR, TAIPEI, key_series, taiwan_session  # noqa: E402
+from slots import MORNING_HOUR, TAIPEI, key_series, short_series, taiwan_session  # noqa: E402
 
 DRAFT_FILE = ROOT / "data" / "threads.json"
 KEEP_DAYS = 7
@@ -45,7 +45,7 @@ SCHEMA = {
     "required": ["posts"], "additionalProperties": False,
 }
 
-SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文草稿。讀者是台灣的上班族投資人，早上滑手機時看到。
+SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文草稿。讀者是台灣的上班族投資人，用手機滑 Threads。
 帳號主人會在草稿後面加上自己的一句看法，再自己發布。
 
 寫 2 則，講同一個主題、但寫法明顯不同：
@@ -75,9 +75,44 @@ def read_drafts() -> list[dict]:
         return []
 
 
-def morning_report(day: str) -> dict | None:
+WINDOW_BEFORE = timedelta(minutes=40)  # 快報在整點前 15 分做好，草稿接著寫
+WINDOW_AFTER = timedelta(hours=3)  # 失敗時備援排程還能補寫
+
+
+def draft_slot(draft: dict) -> str:
+    """舊草稿沒有 slot 欄位，都是早上那則（週日是一週回顧）。"""
+    return draft.get("slot") or ("weekly" if draft.get("kind") == "weekly" else f"{draft['date']}T{MORNING_HOUR:02d}:00:00+08:00")
+
+
+def pick_report(now: datetime, drafts: list[dict], force: bool) -> dict | None:
+    """今天重點時段、已做好的快報裡，時間到了又還沒寫草稿的那則（早上那則一定寫；其他時段要有上傳 Shorts）。"""
+    day = now.astimezone(TAIPEI).date().isoformat()
+    done = {draft_slot(d) for d in drafts}
     reports = json.loads(g.REPORTS_FILE.read_text(encoding="utf-8"))["reports"]
-    return next((r for r in reports if r["slot"].startswith(f"{day}T{MORNING_HOUR:02d}")), None)
+    for report in sorted(reports, key=lambda r: r["slot"], reverse=True):
+        slot = datetime.fromisoformat(report["slot"])
+        if not report["slot"].startswith(day) or not key_series(slot) or slot - now > WINDOW_BEFORE:
+            continue
+        if slot.astimezone(TAIPEI).hour != MORNING_HOUR and not report.get("youtube"):
+            continue
+        if force:
+            return report
+        if now - slot <= WINDOW_AFTER and report["slot"] not in done:
+            return report
+    return None
+
+
+SLOT_NOTES = {
+    "morning": "這則早上 8 點發，主題是昨晚美股收盤與今天台股開盤前。",
+    "afternoon": "這則下午 2 點、台股收盤後發，主題是今天的台股收盤（或亞股）與美股期貨。",
+    "evening": "這則晚上美股開盤前發，主題是今晚美股盤前。美股還沒開盤，不要寫成已經收漲或收跌；"
+               "台股要到明天才開盤，用「明天台股」，方向未定時只能說「可能影響」。",
+}
+
+
+def slot_kind(slot: datetime) -> str:
+    hour = slot.astimezone(TAIPEI).hour
+    return "morning" if hour == MORNING_HOUR else "afternoon" if hour == 14 else "evening"
 
 
 def source_for(now: datetime, kind: str, report: dict | None) -> str:
@@ -91,8 +126,13 @@ def source_for(now: datetime, kind: str, report: dict | None) -> str:
             lines.append(f"今天的長影片：{today['title']}。{today['summary']}")
     else:
         slot = datetime.fromisoformat(report["slot"])
-        lines.append(f"## 這一則的主題（今天早上「{key_series(slot)}」）\n標題：{report['title']}\n盤勢：{report['market']}\n"
-                     f"新聞（{report['source']}）：{report['news']}\n觀察：{report['watch']}")
+        part = slot_kind(slot)
+        topic = (f"標題：{report['title']}\n盤勢：{report['market']}\n"
+                 f"新聞（{report['source']}）：{report['news']}\n觀察：{report['watch']}\n結論：{report.get('conclusion', '')}")
+        if part != "morning":  # 下午與晚上只用那則快報的內容，不混入昨晚收盤的數字
+            return (f"## 這一則的主題（{slot.astimezone(TAIPEI):%H:%M}「{key_series(slot)}」）\n{SLOT_NOTES[part]}\n{topic}\n\n"
+                    f"今天是 {slot.astimezone(TAIPEI):%m 月 %d 日}，星期{'一二三四五六日'[slot.astimezone(TAIPEI).weekday()]}。")
+        lines.append(f"## 這一則的主題（今天早上「{key_series(slot)}」）\n{SLOT_NOTES[part]}\n{topic}")
         if not taiwan_session(now):
             lines.append("今天台股不開盤，不要寫今天台股開盤或今天台股怎麼走。")
     return "\n\n".join(lines)
@@ -149,18 +189,20 @@ def main() -> int:
     local = now.astimezone(TAIPEI)
     day = local.date().isoformat()
     drafts = read_drafts()
-    if not args.force:
-        if not 6 <= local.hour <= 11:
+    kind = "weekly" if local.weekday() == 6 else "daily"
+    report = None
+    if kind == "weekly":
+        if not args.force and not 6 <= local.hour <= 11:
             print("Threads 草稿：不是早上，略過。")
             return 0
-        if any(d["date"] == day for d in drafts):
+        if not args.force and any(d["date"] == day and d.get("kind") == "weekly" for d in drafts):
             print("Threads 草稿：今天已經寫過，略過。")
             return 0
-    kind = "weekly" if local.weekday() == 6 else "daily"
-    report = None if kind == "weekly" else morning_report(day)
-    if kind == "daily" and not report:
-        print("Threads 草稿：今天沒有早上的快報，略過。")
-        return 0
+    else:
+        report = pick_report(now, drafts, args.force)
+        if not report:
+            print("Threads 草稿：現在沒有要寫的時段，略過。")
+            return 0
 
     source = source_for(now, kind, report)
     prompt = source
@@ -177,12 +219,16 @@ def main() -> int:
         return 1
 
     cutoff = (local.date() - timedelta(days=KEEP_DAYS)).isoformat()
-    entry = {"date": day, "kind": kind, "title": report["title"] if report else "美股一週回顧",
+    slot = report["slot"] if report else "weekly"
+    entry = {"date": day, "slot": slot, "kind": kind,
+             "series": short_series(datetime.fromisoformat(slot)) if report else "一週回顧",
+             "title": report["title"] if report else "美股一週回顧",
              "generatedAt": local.replace(microsecond=0).isoformat(),
              "posts": [{k: p[k].strip() for k in ("body", "question", "topic")} for p in answer["posts"]]}
-    drafts = [entry, *[d for d in drafts if d["date"] != day and d["date"] > cutoff]]
+    keep = [d for d in drafts if d["date"] > cutoff and not (d["date"] == day and draft_slot(d) == slot)]
+    drafts = sorted([entry, *keep], key=lambda d: (d["date"], draft_slot(d).replace("weekly", "T07")), reverse=True)
     DRAFT_FILE.write_text(json.dumps({"drafts": drafts}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"Threads 草稿：已寫好 {day}（{'一週回顧' if kind == 'weekly' else entry['title']}）")
+    print(f"Threads 草稿：已寫好 {day} {entry['series']}（{entry['title']}）")
     return 0
 
 
