@@ -8,6 +8,14 @@ on:
       now:
         description: "模擬的執行時間（台灣時間，例如 2026-12-09T13:40:00+08:00 會做 14:00 那則）"
         required: true
+      voice:
+        description: "試聽用的 ElevenLabs 聲音編號（留空＝正式設定的聲音）"
+        required: false
+        default: ""
+      tempo:
+        description: "念完加速倍率（1.0＝原速）"
+        required: false
+        default: "1.1"
 
 jobs:
   preview:
@@ -44,10 +52,10 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          ELEVENLABS_VOICE_ID: ${{ inputs.voice || secrets.ELEVENLABS_VOICE_ID }}
           ELEVENLABS_MODEL: eleven_v4
           ELEVENLABS_HOURS: all
-          ELEVENLABS_TEMPO: "1.1"
+          ELEVENLABS_TEMPO: ${{ inputs.tempo || '1.1' }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           NOW: ${{ inputs.now }}
         run: |
