@@ -21,7 +21,7 @@ BASE = (os.environ.get("SITE_URL", "").strip().rstrip("/") or "https://usstock24
 BRAND = "美股觀測站 24H"
 SUBSCRIBE = "https://www.youtube.com/@usstock24?sub_confirmation=1"
 THREADS = "https://www.threads.com/@usstock24h"
-CSS_VERSION = "20261218a"
+CSS_VERSION = "20261218b"
 HOME_MARK = "<!-- 文章清單 -->"
 HOME_DATES = "<!-- 文章日期 -->"      # 首頁用來判斷哪天有文字版
 HOME_HOLIDAYS = "<!-- 休市日 -->"     # 首頁的美股休市提示
@@ -98,7 +98,7 @@ def page(title: str, description: str, path: str, body: str, image: str, data: l
 <title>{escape(title)}｜{BRAND}</title>
 <meta name="description" content="{escape(description)}">
 <link rel="canonical" href="{url}">
-<link rel="icon" href="/favicon.png">
+<link rel="icon" href="/favicon.png?v=2">
 {tags}<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/css/article.css?v={CSS_VERSION}">
 {ld}</head>

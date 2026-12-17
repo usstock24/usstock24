@@ -1,30 +1,51 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 
-// YouTube 頻道大頭貼（800×800）與橫幅（2560×1440），配色與網站相同。
-const C = {bg: '#0a101b', line: '#233147', ink: '#eff5ff', muted: '#a3b3ca', blue: '#79aaff', up: '#50dfb5', down: '#fb8295'};
+// 頻道與網站的品牌圖：大頭貼 800×800、橫幅 2560×1440、網站圖示 192×192、分享圖 1200×630。
+// 配色與網站「蜜桃清新」相同（2026/12 起，配合 Lucy 的聲音）。
+const C = {
+  bg: '#f6fbff', sky: '#e3f2ff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689',
+  peach: '#ff8a5c', apricot: '#ffc178', deep: '#cf5a2c', up: '#0f8a63', down: '#d63a58',
+};
 const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif';
-const BG = `radial-gradient(ellipse at 75% 0%, #1d3358 0%, transparent 60%), ${C.bg}`;
+const BG = `radial-gradient(ellipse at 82% 0%, #dcefff 0%, transparent 58%), radial-gradient(ellipse at 8% 100%, #ffe9dc 0%, transparent 55%), ${C.bg}`;
 
-const Logo: React.FC<{size: number}> = ({size}) => (
-  <div style={{
-    width: size, height: size, borderRadius: size * 0.24, background: C.blue, color: C.bg,
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontSize: size * 0.72, fontWeight: 900, lineHeight: 1,
-  }}>
-    ↗
-  </div>
+// 標誌：蜜桃漸層圓形，白色圓角上升箭頭，右上一顆小星光。
+export const Logo: React.FC<{size: number; shadow?: boolean}> = ({size, shadow = true}) => (
+  <svg width={size} height={size} viewBox="0 0 100 100" style={{display: 'block', overflow: 'visible',
+    filter: shadow ? `drop-shadow(0 ${size * 0.05}px ${size * 0.09}px rgba(255,138,92,0.35))` : undefined}}>
+    <defs>
+      <linearGradient id="peach" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor={C.apricot} />
+        <stop offset="1" stopColor={C.peach} />
+      </linearGradient>
+    </defs>
+    <circle cx="50" cy="50" r="50" fill="url(#peach)" />
+    {/* 走勢線＋箭頭 */}
+    <polyline points="24,66 41,50 52,59 72,37" fill="none" stroke="#fff" strokeWidth="8.5"
+      strokeLinecap="round" strokeLinejoin="round" />
+    <polyline points="58,35 73,35 73,50" fill="none" stroke="#fff" strokeWidth="8.5"
+      strokeLinecap="round" strokeLinejoin="round" />
+    {/* 星光 */}
+    <path d="M80 15 Q81.6 20.4 87 22 Q81.6 23.6 80 29 Q78.4 23.6 73 22 Q78.4 20.4 80 15Z" fill="#fff" opacity="0.95" />
+  </svg>
 );
 
 export const Avatar: React.FC = () => (
   <AbsoluteFill style={{background: BG, fontFamily: FONT, alignItems: 'center', justifyContent: 'center'}}>
     {/* YouTube 會裁成圓形，主體放在中央 */}
-    <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 26}}>
-      <Logo size={330} />
-      <div style={{fontSize: 120, fontWeight: 900, color: C.ink, letterSpacing: 6, lineHeight: 1}}>
-        24<span style={{color: C.blue}}>H</span>
+    <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 34}}>
+      <Logo size={360} />
+      <div style={{fontSize: 118, fontWeight: 900, color: C.ink, letterSpacing: 6, lineHeight: 1}}>
+        24<span style={{color: C.peach}}>H</span>
       </div>
     </div>
+  </AbsoluteFill>
+);
+
+export const Favicon: React.FC = () => (
+  <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
+    <Logo size={192} shadow={false} />
   </AbsoluteFill>
 );
 
@@ -42,19 +63,20 @@ const candles = (() => {
   });
 })();
 
-const Candles: React.FC = () => {
-  const width = 2560 / candles.length;
-  const y = (v: number) => 1440 - v * 14;
+const Candles: React.FC<{w: number; h: number; opacity: number}> = ({w, h, opacity}) => {
+  const width = w / candles.length;
+  const k = h / 103;
+  const y = (v: number) => h - v * k;
   return (
-    <svg width={2560} height={1440} style={{position: 'absolute', inset: 0, opacity: 0.16}}>
+    <svg width={w} height={h} style={{position: 'absolute', inset: 0, opacity}}>
       {candles.map((c, i) => {
         const x = i * width + width / 2;
         const color = c.close >= c.open ? C.up : C.down;
         return (
           <g key={i}>
-            <line x1={x} x2={x} y1={y(c.high)} y2={y(c.low)} stroke={color} strokeWidth={3} />
+            <line x1={x} x2={x} y1={y(c.high)} y2={y(c.low)} stroke={color} strokeWidth={Math.max(2, w / 850)} />
             <rect x={x - width * 0.3} width={width * 0.6} y={y(Math.max(c.open, c.close))}
-              height={Math.max(4, Math.abs(c.open - c.close) * 14)} fill={color} rx={3} />
+              height={Math.max(3, Math.abs(c.open - c.close) * k)} fill={color} rx={3} />
           </g>
         );
       })}
@@ -69,32 +91,54 @@ const SLOTS = [
   ['開盤前', '美股重點'], // 夏令 21:00、冬令 22:00，不寫死時間就不用換季改圖
 ];
 
+const Chip: React.FC<{time: string; label: string; size: number}> = ({time, label, size}) => (
+  <div style={{
+    display: 'flex', gap: size * 0.45, alignItems: 'baseline', padding: `${size * 0.38}px ${size * 0.7}px`,
+    borderRadius: 999, whiteSpace: 'nowrap', background: '#ffffff', border: `2px solid ${C.line}`,
+    boxShadow: '0 6px 18px rgba(74,143,209,0.10)', fontSize: size, fontWeight: 700, color: C.ink,
+  }}>
+    <span style={{color: C.deep}}>{time}</span>{label}
+  </div>
+);
+
 export const Banner: React.FC = () => (
   <AbsoluteFill style={{background: BG, fontFamily: FONT, color: C.ink}}>
-    <Candles />
-    {/* 中央暗帶，讓標題不被背景 K 線干擾 */}
+    <Candles w={2560} h={1440} opacity={0.13} />
+    {/* 中央亮帶，讓標題不被背景 K 線干擾 */}
     <div style={{position: 'absolute', inset: 0, background:
-      'linear-gradient(180deg, transparent 22%, rgba(10,16,27,0.92) 36%, rgba(10,16,27,0.92) 64%, transparent 78%)'}} />
+      'linear-gradient(180deg, transparent 22%, rgba(246,251,255,0.94) 36%, rgba(246,251,255,0.94) 64%, transparent 78%)'}} />
     {/* 所有裝置都看得到的安全區：中央 1546×423 */}
     <div style={{
       position: 'absolute', left: (2560 - 1546) / 2, top: (1440 - 423) / 2, width: 1546, height: 423,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 48,
+      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 52,
     }}>
-      <Logo size={230} />
+      <Logo size={236} />
       <div style={{display: 'flex', flexDirection: 'column', gap: 22}}>
         <div style={{fontSize: 118, fontWeight: 900, lineHeight: 1, letterSpacing: 4}}>
-          美股觀測站<span style={{color: C.blue, fontSize: 84, marginLeft: 14}}>24H</span>
+          美股觀測站<span style={{color: C.peach, fontSize: 84, marginLeft: 14}}>24H</span>
         </div>
-        <div style={{fontSize: 46, color: C.muted, fontWeight: 600}}>每日三報 Shorts・每週 6 支長影片・usstock24.net</div>
+        <div style={{fontSize: 44, color: C.muted, fontWeight: 600}}>每天三則 Shorts・每週 6 支長影片・usstock24.net</div>
         <div style={{display: 'flex', gap: 14, marginTop: 8}}>
-          {SLOTS.map(([time, label]) => (
-            <div key={time} style={{
-              display: 'flex', gap: 12, alignItems: 'baseline', padding: '10px 14px', borderRadius: 14, whiteSpace: 'nowrap',
-              background: 'rgba(16, 25, 39, 0.9)', border: `2px solid ${C.line}`, fontSize: 27, fontWeight: 700,
-            }}>
-              <span style={{color: C.blue}}>{time}</span>{label}
-            </div>
-          ))}
+          {SLOTS.map(([time, label]) => <Chip key={time} time={time} label={label} size={27} />)}
+        </div>
+      </div>
+    </div>
+  </AbsoluteFill>
+);
+
+// 網站分享到 LINE、Facebook、Threads 時的預覽圖。
+export const Share: React.FC = () => (
+  <AbsoluteFill style={{background: BG, fontFamily: FONT, color: C.ink}}>
+    <Candles w={1200} h={630} opacity={0.12} />
+    <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', gap: 44, padding: '0 90px'}}>
+      <Logo size={190} />
+      <div style={{display: 'flex', flexDirection: 'column', gap: 18}}>
+        <div style={{fontSize: 76, fontWeight: 900, lineHeight: 1.05, letterSpacing: 2}}>
+          美股 24 小時<br />觀測站
+        </div>
+        <div style={{fontSize: 30, color: C.muted, fontWeight: 600}}>美股收盤、費半、台股重點每天更新</div>
+        <div style={{display: 'flex', gap: 10, marginTop: 6}}>
+          {SLOTS.map(([time, label]) => <Chip key={time} time={time} label={label} size={20} />)}
         </div>
       </div>
     </div>

@@ -7,7 +7,8 @@ header,main,footer{width:min(720px,calc(100% - 36px));margin:0 auto}
 header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
 header a{text-decoration:none;color:var(--ink)}
 .brand{display:flex;align-items:center;gap:7px;font-weight:750;white-space:nowrap}
-.brand b,.logo{color:var(--blue)}
+.brand b{color:var(--blue)}
+.logo{display:inline-block;width:26px;height:26px;border-radius:50%;background:url(/favicon.png?v=2) center/cover no-repeat;color:transparent;overflow:hidden}
 header nav{display:flex;gap:16px;font-size:16px;white-space:nowrap}
 header nav a{color:var(--muted)}header nav a:hover{color:var(--ink)}
 main{padding:34px 0 20px}

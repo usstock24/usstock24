@@ -143,7 +143,7 @@ progress{width:100%;accent-color:#4d84ff;margin:10px 0}
 :root{color-scheme:light;--bg:#f6fbff;--panel:#ffffff;--line:#dceaf5;--ink:#23384a;--muted:#5f7689;--blue:#cf5a2c;--peach:#ff8a5c;--peach2:#ffc178;--on-peach:#3a1d10;--up:#0f8a63;--down:#d63a58;--soft:#fff0e7;--field:#fbfdff}
 body{background:radial-gradient(ellipse at 80% 0,#e3f2ff 0,transparent 55%),var(--bg)}
 .top{background:#ffffffd9;backdrop-filter:blur(8px)}
-.logo{background:linear-gradient(135deg,var(--peach),var(--peach2));border-radius:50%;color:#fff}
+.logo{background:url(/favicon.png?v=2) center/cover no-repeat;border-radius:50%;color:transparent;overflow:hidden}
 .mast nav a:hover{color:var(--blue)}
 .index,.panel{border-radius:18px;box-shadow:0 6px 20px #4a8fd114}
 .index:hover,.index.active{border-color:var(--peach)}

@@ -4,7 +4,7 @@
 美股觀測站 24H
 
 ## 帳號代碼（handle，依序選第一個還能用的）
-1. @usmarket24h
+1. @usstock24（現用）
 2. @usstockwatch24h
 3. @美股觀測站24H（YouTube 允許中文 handle，但英文較好分享與搜尋）
 
