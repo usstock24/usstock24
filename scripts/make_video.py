@@ -155,7 +155,7 @@ def load_env_file() -> None:
 ELEVEN_API = "https://api.elevenlabs.io/v1"
 ELEVEN_DEFAULT_MODEL = "eleven_v4"
 ELEVEN_DEFAULT_HOURS = "all"  # 每小時都用；想省額度可在 .env 設 ELEVENLABS_HOURS=7,14,16,22
-ELEVEN_DEFAULT_TEMPO = "1.1"  # 念完後加快的倍率（ffmpeg atempo，不變音調），.env 可用 ELEVENLABS_TEMPO 調整
+ELEVEN_DEFAULT_TEMPO = "1.0"  # 念完後加快的倍率（ffmpeg atempo，不變音調），.env 可用 ELEVENLABS_TEMPO 調整
 
 
 def eleven_request(path: str, body: dict | None = None) -> bytes:

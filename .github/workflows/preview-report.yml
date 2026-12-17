@@ -15,7 +15,7 @@ on:
       tempo:
         description: "念完加速倍率（1.0＝原速）"
         required: false
-        default: "1.1"
+        default: "1.0"
 
 jobs:
   preview:
@@ -55,7 +55,7 @@ jobs:
           ELEVENLABS_VOICE_ID: ${{ inputs.voice || secrets.ELEVENLABS_VOICE_ID }}
           ELEVENLABS_MODEL: eleven_v4
           ELEVENLABS_HOURS: all
-          ELEVENLABS_TEMPO: ${{ inputs.tempo || '1.1' }}
+          ELEVENLABS_TEMPO: ${{ inputs.tempo || '1.0' }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           NOW: ${{ inputs.now }}
         run: |

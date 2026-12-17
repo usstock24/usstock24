@@ -40,7 +40,7 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
           ELEVENLABS_MODEL: eleven_v4
-          ELEVENLABS_TEMPO: "1.1"
+          ELEVENLABS_TEMPO: "1.0"
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           NOW: ${{ inputs.now }}
         run: python scripts/make_longform.py ${NOW:+--now "$NOW"} --out preview/longform.mp4

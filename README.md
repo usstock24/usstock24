@@ -184,7 +184,7 @@ cd us-market-watch && python3 -m http.server 8765
 
 **休市日規則**（`scripts/generate_report.py` 的 `slot_plan`，用 `exchange_calendars` 判斷）：早上與下午只要美股或其他主要市場有交易就做；美股開盤前那則只在今晚美股有開盤時做；週六 14:00 到週日不做；週一 08:00 固定一則（新聞範圍 60 小時）。日曆套件出問題時照常產生。
 
-`.github/workflows/hourly-report.yml` 每小時 45 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、1.1 倍速）做短影音 → 上傳 YouTube（每日三報，預約時間公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
+`.github/workflows/hourly-report.yml` 每小時 45 分在 GitHub 的雲端機器上執行：更新行情 → Claude API 寫快報並檢查 → ElevenLabs 旁白（v4、原速，聲音 Lucy；換聲音改 GitHub Secret `ELEVENLABS_VOICE_ID`，原本的聲音是 `nyo6ldTkJ5BST1RHbqYb`）做短影音 → 上傳 YouTube（每日三報，預約時間公開）→ 把 `data/` 存回存放庫 → 部署網站到 GitHub Pages。電腦不用開著。
 
 - 影片不放進 git（太大）：每次執行用 Actions 快取保留，快取被清掉時由 `scripts/fetch_videos.py` 從線上網站補回。
 - 需要在存放庫 Settings 設定：
