@@ -1,6 +1,6 @@
-:root{color-scheme:dark;--bg:#0a101b;--panel:#101927;--line:#233147;--ink:#eff5ff;--muted:#a3b3ca;--blue:#79aaff;--up:#50dfb5;--down:#fb8295}
+:root{color-scheme:light;--bg:#f6fbff;--panel:#ffffff;--line:#dceaf5;--ink:#23384a;--muted:#5f7689;--blue:#cf5a2c;--peach:#ff8a5c;--on-peach:#3a1d10;--up:#0f8a63;--down:#d63a58}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.85 Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 80% 0,#e3f2ff 0,transparent 480px),var(--bg);color:var(--ink);font:18px/1.85 Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
 a{color:var(--blue);text-underline-offset:3px}
 a:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
 header,main,footer{width:min(720px,calc(100% - 36px));margin:0 auto}
@@ -27,13 +27,13 @@ thead th{color:var(--muted);font-size:15px;font-weight:500}
 .video{display:block;position:relative;border-radius:14px;overflow:hidden;background:var(--panel);color:var(--ink);text-decoration:none}
 .video img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block}
 .video span{display:block;padding:12px 18px;font-weight:700;font-size:17px}
-.video:hover span{background:var(--blue);color:#07101f}
+.video:hover span{background:var(--peach);color:var(--on-peach)}
 .player{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;display:block}
 .soon{color:var(--muted);background:var(--panel);border-radius:12px;padding:14px 18px}
 .follow{margin:48px 0 0;padding:20px;background:var(--panel);border-radius:14px;display:flex;flex-wrap:wrap;gap:12px}
 .follow p{flex:1 0 100%;margin:0}
-.btn{min-height:46px;display:inline-grid;place-items:center;padding:0 20px;border-radius:10px;background:var(--blue);color:#07101f;font-weight:700;text-decoration:none;border:1px solid var(--blue)}
-.btn.plain{background:transparent;color:var(--ink);border-color:#3a4d6b}
+.btn{min-height:46px;display:inline-grid;place-items:center;padding:0 20px;border-radius:999px;background:var(--peach);color:var(--on-peach);font-weight:700;text-decoration:none;border:1px solid var(--peach)}
+.btn.plain{background:transparent;color:var(--ink);border-color:var(--line)}
 .more{display:grid;gap:12px;margin-top:22px}
 .more a{display:block;text-decoration:none;color:var(--ink);line-height:1.55}
 .more a:hover{color:var(--blue)}

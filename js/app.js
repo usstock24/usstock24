@@ -37,8 +37,9 @@ function drawCandles(canvas, values, ticks) {
   const y = value => top+(upper-value)/(upper-lower)*(bottom-top);
   if (ticks) {
     context.font = '12px system-ui';
-    context.fillStyle = '#a3b3ca';
-    context.strokeStyle = '#26364c';
+    const css = getComputedStyle(document.documentElement), color = name => css.getPropertyValue(name).trim();
+    context.fillStyle = color('--muted');
+    context.strokeStyle = color('--line');
     for (let i=0;i<5;i++) {
       const level = upper-(upper-lower)*i/4;
       const row = y(level);
@@ -53,7 +54,7 @@ function drawCandles(canvas, values, ticks) {
   const bodyWidth = Math.max(1,Math.min(slot*.57,ticks ? 17 : 4));
   values.forEach(({open,high,low,close},i) => {
     const x = (i+.5)*slot;
-    context.strokeStyle = context.fillStyle = close>=open ? '#50dfb5' : '#fb8295';
+    context.strokeStyle = context.fillStyle = close>=open ? getComputedStyle(document.documentElement).getPropertyValue('--up').trim() : getComputedStyle(document.documentElement).getPropertyValue('--down').trim();
     context.beginPath();
     context.moveTo(x,y(high));
     context.lineTo(x,y(low));
@@ -149,7 +150,7 @@ function renderTradingView(force = false) {
     script.async = true;
     script.textContent = JSON.stringify({
       symbol,interval:tradingViewInterval,timezone:'Asia/Taipei',locale:'zh_TW',
-      theme:'dark',style:'1',autosize:true,hide_volume:true,
+      theme:'light',style:'1',autosize:true,hide_volume:true,
       allow_symbol_change:false,hide_top_toolbar:false,hide_side_toolbar:true
     });
     script.onload = () => {
@@ -531,7 +532,7 @@ function setStockView(view) {
   const status = query('#stock-live-status');
   status.textContent = '正在載入 TradingView 即時報價…';
   embedTradingViewWidget(host,'embed-widget-market-quotes.js',{
-    width:'100%',height:'100%',colorTheme:'dark',isTransparent:false,showSymbolLogo:true,locale:'zh_TW',
+    width:'100%',height:'100%',colorTheme:'light',isTransparent:false,showSymbolLogo:true,locale:'zh_TW',
     symbolsGroups:[{name:'市值前 20 大',symbols:stocks.map(([symbol,name]) => ({name:(liveSymbols[symbol]||symbol),displayName:symbol+' '+name}))}]
   },() => { status.hidden = true; },() => {
     host.replaceChildren();

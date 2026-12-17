@@ -138,3 +138,42 @@ progress{width:100%;accent-color:#4d84ff;margin:10px 0}
 .yt-btn,.panel-head h2{white-space:nowrap}
 @media(max-width:540px){.daily-cover .play-icon{width:56px;height:56px;font-size:23px}}
 #report-conclusion-row[hidden]{display:none}
+
+/* ===== 蜜桃清新（2026/12 起，配合 Lucy 的聲音）：淺藍白底、蜜桃橘主色 ===== */
+:root{color-scheme:light;--bg:#f6fbff;--panel:#ffffff;--line:#dceaf5;--ink:#23384a;--muted:#5f7689;--blue:#cf5a2c;--peach:#ff8a5c;--peach2:#ffc178;--on-peach:#3a1d10;--up:#0f8a63;--down:#d63a58;--soft:#fff0e7;--field:#fbfdff}
+body{background:radial-gradient(ellipse at 80% 0,#e3f2ff 0,transparent 55%),var(--bg)}
+.top{background:#ffffffd9;backdrop-filter:blur(8px)}
+.logo{background:linear-gradient(135deg,var(--peach),var(--peach2));border-radius:50%;color:#fff}
+.mast nav a:hover{color:var(--blue)}
+.index,.panel{border-radius:18px;box-shadow:0 6px 20px #4a8fd114}
+.index:hover,.index.active{border-color:var(--peach)}
+.ranges{border-radius:999px}.ranges button{border-radius:999px}.ranges .active{background:var(--peach);color:var(--on-peach)}
+.chart-wrap output{background:#fff}
+input,.archive-controls select,.archive-controls button{background:var(--field);border-color:var(--line);color:var(--ink);border-radius:10px}
+.play-icon{background:linear-gradient(135deg,var(--peach),var(--peach2));color:var(--on-peach)}
+.submit{background:var(--peach);color:var(--on-peach);border-radius:999px}
+dialog{background:#fff;border-color:var(--line)}
+dialog::backdrop{background:#23384a99}
+.modal-head button{color:var(--ink)}
+.slide{background:linear-gradient(145deg,#cfe8ff,#ffe2cf)}
+.report-cover{background:linear-gradient(125deg,#cfe8ff,#ffe2cf);color:var(--ink)}
+.report-cover:hover{background:linear-gradient(125deg,#ffe2cf,#cfe8ff)}
+.report-hour{color:var(--ink)}
+.duration{background:#0000004d;color:#fff}
+.report-tone{background:var(--soft);color:var(--ink)}
+.demo{border-color:var(--line);color:var(--blue);border-radius:999px}
+.tradingview-links button{background:var(--soft);color:var(--ink);border-color:var(--line)}
+.tradingview-modern,.tradingview-modern tv-advanced-chart{color-scheme:light}
+progress{accent-color:var(--peach)}
+.short-player,.short-card{background:linear-gradient(165deg,#cfe8ff,#ffe2cf)}
+.short-player{box-shadow:0 18px 40px #4a8fd12e}
+.short-player:focus-within{box-shadow:0 0 0 2px var(--peach),0 18px 40px #4a8fd12e}
+.short-player.no-video .short-overlay{background:linear-gradient(165deg,#cfe8ff,#ffe2cf);color:var(--ink)}
+.short-card:hover{border-color:var(--peach)}
+.short-card-fallback{color:var(--ink)}
+.short-nav button,.shelf-arrows button{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 2px 8px #4a8fd114}
+.short-nav button:hover:not(:disabled),.shelf-arrows button:hover:not(:disabled){background:var(--soft);border-color:var(--peach)}
+.shorts-shelf{scrollbar-color:var(--line) transparent}
+.daily-player{background:#e9f3fb}
+.market-notice{border-color:#f3d29a;background:#fff8ea;color:#7a4b00}
+.yt-btn:hover{border-color:var(--peach)}
