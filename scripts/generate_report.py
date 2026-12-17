@@ -1060,6 +1060,10 @@ def upload_youtube(slot: str) -> None:
         print("YouTube：上傳超過 10 分鐘未完成，略過。")
         return
     lines = (result.stdout if result.returncode == 0 else result.stderr or result.stdout).strip().splitlines()
+    # 封面結果和警告也印出來，排程紀錄才查得到封面有沒有設上
+    for line in lines[:-1]:
+        if "封面" in line:
+            print(line)
     print(lines[-1] if lines else "YouTube：沒有輸出")
 
 

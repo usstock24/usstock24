@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import warnings
 from datetime import datetime, timezone
 from pathlib import Path
@@ -203,17 +204,27 @@ def set_cover(youtube, video_id: str, video: Path) -> bool:
 
     ffmpeg = shutil.which("ffmpeg") or shutil.which("ffmpeg", path="/opt/homebrew/bin:/usr/local/bin")
     if not ffmpeg:
-        print("警告：找不到 ffmpeg，Shorts 封面沒有設定。", file=sys.stderr)
+        print("警告：找不到 ffmpeg，Shorts 封面沒有設定。")
         return False
     with tempfile.TemporaryDirectory(prefix="short-cover-") as tmp:
         cover = Path(tmp) / "cover.jpg"
         try:
             subprocess.run([ffmpeg, "-v", "error", "-y", "-ss", str(COVER_AT), "-i", str(video),
                             "-frames:v", "1", "-q:v", "3", str(cover)], check=True)
-            youtube.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(cover), mimetype="image/jpeg")).execute()
         except Exception as error:  # noqa: BLE001 - 封面失敗不影響影片
-            print(f"警告：Shorts 封面設定失敗（{error}）", file=sys.stderr)
+            print(f"警告：Shorts 封面截圖失敗（{error}）")
             return False
+        # 剛上傳的影片偶爾還在處理，設封面會失敗（12/16 22:00 就沒設上），所以隔一下重試
+        for attempt in range(1, 4):
+            try:
+                youtube.thumbnails().set(videoId=video_id,
+                                         media_body=MediaFileUpload(str(cover), mimetype="image/jpeg")).execute()
+                break
+            except Exception as error:  # noqa: BLE001 - 封面失敗不影響影片
+                print(f"警告：Shorts 封面第 {attempt} 次設定失敗（{error}）")
+                if attempt == 3:
+                    return False
+                time.sleep(30 * attempt)
     print(f"YouTube：已設定封面（開場 {COVER_AT} 秒的畫面）")
     return True
 
