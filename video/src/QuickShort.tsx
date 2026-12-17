@@ -1,8 +1,10 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
+import {Logo} from './Brand';
 
 // 新版 Shorts（1080×1920）：一支只講一件事，畫面以數字與圖表為主。由 scripts/quick_short.py 決定內容、make_video.py 輸出。
-const C = {bg: '#0a101b', panel: '#101927', line: '#233147', ink: '#eff5ff', muted: '#a3b3ca', blue: '#79aaff', up: '#50dfb5', down: '#fb8295'};
+const C = {bg: '#f6fbff', panel: '#ffffff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689', blue: '#e8703f', up: '#0f8a63', down: '#d63a58'};
+const SHADOW = '0 10px 30px rgba(74,143,209,0.12)';
 const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif';
 
 type Caption = {text: string; from: number; to: number};
@@ -75,7 +77,7 @@ const VisualBody: React.FC<{visual: Visual}> = ({visual}) => {
         {visual.cards.map((card, i) => (
           <React.Fragment key={i}>
           {i === 1 && visual.link && <div style={{fontSize: 38, fontWeight: 800, color: C.blue, textAlign: 'center', margin: '-8px 0'}}>↓ {visual.link}</div>}
-          <div style={{background: C.panel, border: `3px solid ${i ? C.blue : C.line}`, borderRadius: 36, padding: '34px 48px'}}>
+          <div style={{background: C.panel, border: `3px solid ${i ? C.blue : C.line}`, borderRadius: 36, padding: '34px 48px', boxShadow: SHADOW}}>
             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
               <span style={{fontSize: 52, fontWeight: 800}}>{card.label}</span>
               <span style={{fontSize: card.value.length >= 7 || card.label.length >= 6 ? 112 : 136, fontWeight: 900, lineHeight: 1.1, color: card.change === undefined ? C.ink : tint(card.change), whiteSpace: 'nowrap', transform: `scale(${i ? pop : 1})`, transformOrigin: 'right center'}}>{card.value}</span>
@@ -105,7 +107,7 @@ const VisualBody: React.FC<{visual: Visual}> = ({visual}) => {
   if (visual.kind === 'end') {
     const p = ease(frame, 20, 14);
     return (
-      <div style={{opacity: p, transform: `translateY(${(1 - p) * 40}px)`, background: C.panel, border: `3px solid ${C.blue}`, borderRadius: 36, padding: '44px 48px'}}>
+      <div style={{opacity: p, transform: `translateY(${(1 - p) * 40}px)`, background: C.panel, border: `3px solid ${C.blue}`, borderRadius: 36, padding: '44px 48px', boxShadow: SHADOW}}>
         <div style={{fontSize: 42, fontWeight: 700, color: C.muted}}>{visual.label}</div>
         <div style={{fontSize: 80, fontWeight: 900, lineHeight: 1.3, whiteSpace: 'nowrap'}}>{visual.title}</div>
         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 30}}>
@@ -126,8 +128,8 @@ const VisualBody: React.FC<{visual: Visual}> = ({visual}) => {
               <span style={{fontSize: item.name.length > 8 ? 46 : 54, fontWeight: 800, whiteSpace: 'nowrap'}}>{item.name}<span style={{fontSize: 32, color: C.muted, fontWeight: 600, marginLeft: 20}}>{item.when}</span></span>
               <span style={{fontSize: 76, fontWeight: 900, color: tint(item.change)}}>{pct(item.change)}</span>
             </div>
-            <div style={{height: 44, background: C.panel, borderRadius: 14, overflow: 'hidden'}}>
-              <div style={{width: `${Math.abs(item.change) / max * 100 * p}%`, height: '100%', background: tint(item.change), borderRadius: 14}} />
+            <div style={{height: 44, background: '#e6eff7', borderRadius: 999, overflow: 'hidden'}}>
+              <div style={{width: `${Math.abs(item.change) / max * 100 * p}%`, height: '100%', background: tint(item.change), borderRadius: 999}} />
             </div>
           </div>
         );
@@ -150,7 +152,7 @@ const SceneView: React.FC<{scene: Scene; first: boolean}> = ({scene, first}) => 
       {/* 字幕放在 Shorts 介面（標題、按鈕）蓋不到的位置 */}
       {caption && (
         <div style={{position: 'absolute', top: 1345, left: 80, right: 80, height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-          <span style={{fontSize: 54, fontWeight: 800, lineHeight: 1.35, textAlign: 'center', padding: '14px 34px', borderRadius: 20, background: 'rgba(5,9,16,.85)', textWrap: 'balance', wordBreak: 'keep-all'}}>
+          <span style={{fontSize: 54, fontWeight: 800, lineHeight: 1.35, textAlign: 'center', padding: '14px 34px', borderRadius: 20, background: 'rgba(35,56,74,.9)', color: '#fff', textWrap: 'balance', wordBreak: 'keep-all'}}>
             {phrases(caption.text).map((word, i) => <React.Fragment key={i}>{i > 0 && <wbr />}{word}</React.Fragment>)}
           </span>
         </div>
@@ -164,10 +166,10 @@ export const QuickShort: React.FC<QuickShortProps> = (props) => {
   const total = props.scenes.reduce((sum, s) => sum + s.frames, 0);
   let start = 0;
   return (
-    <AbsoluteFill style={{fontFamily: FONT, color: C.ink, background: `radial-gradient(ellipse at 80% 0%, #1d3358 0%, transparent 58%), ${C.bg}`}}>
-      <div style={{position: 'absolute', top: 0, left: 0, height: 12, width: `${frame / total * 100}%`, background: C.blue}} />
+    <AbsoluteFill style={{fontFamily: FONT, color: C.ink, background: `radial-gradient(ellipse at 82% 0%, #dcefff 0%, transparent 58%), radial-gradient(ellipse at 8% 100%, #ffe9dc 0%, transparent 55%), ${C.bg}`}}>
+      <div style={{position: 'absolute', top: 0, left: 0, height: 12, width: `${frame / total * 100}%`, background: 'linear-gradient(90deg, #ffc178, #ff8a5c)'}} />
       <div style={{position: 'absolute', top: 130, left: 80, right: 80, display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-        <span style={{fontSize: 40, fontWeight: 800}}><span style={{color: C.blue}}>↗</span> 美股觀測站 <span style={{color: C.blue}}>24H</span></span>
+        <span style={{fontSize: 40, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 14}}><Logo size={56} shadow={false} />美股觀測站 <span style={{color: C.blue}}>24H</span></span>
         <span style={{fontSize: 36, fontWeight: 700, color: C.muted}}>{props.slotLabel}　{props.series}</span>
       </div>
       {props.scenes.map((scene, i) => {

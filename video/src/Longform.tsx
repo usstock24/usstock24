@@ -1,17 +1,10 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
+import {Logo} from './Brand';
 
 // 橫式長影片（1920×1080）：每日美股收盤總整理。配色與網站、Shorts 相同。
-const C = {
-  bg: '#0a101b',
-  panel: '#101927',
-  line: '#233147',
-  ink: '#eff5ff',
-  muted: '#a3b3ca',
-  blue: '#79aaff',
-  up: '#50dfb5',
-  down: '#fb8295',
-};
+const C = {bg: '#f6fbff', panel: '#ffffff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689', blue: '#e8703f', up: '#0f8a63', down: '#d63a58'};
+const SHADOW = '0 8px 24px rgba(74,143,209,0.12)';
 const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif';
 
 type Caption = {text: string; from: number; to: number};
@@ -77,7 +70,7 @@ const IndicesScene: React.FC<{props: LongformProps}> = ({props}) => (
       {props.indices.map((s, i) => {
         const style = useEnter(8 + i * 6);
         return (
-          <div key={s.name} style={{...style, background: C.panel, border: `2px solid ${C.line}`, borderRadius: 24,
+          <div key={s.name} style={{...style, background: C.panel, border: `2px solid ${C.line}`, borderRadius: 24, boxShadow: SHADOW,
             padding: '30px 38px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
             <div>
               <div style={{fontSize: 40, fontWeight: 800}}>{s.name}</div>
@@ -107,8 +100,8 @@ const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
             gap: 28, marginBottom: 20}}>
             <div style={{fontSize: 38, fontWeight: 800}}>{m.name}</div>
             <div style={{height: 40, display: 'flex', justifyContent: m.change >= 0 ? 'flex-start' : 'flex-end',
-              background: '#0e1726', borderRadius: 10}}>
-              <div style={{width: `${Math.abs(m.change) / max * 100}%`, background: tint(m.change), borderRadius: 10, opacity: 0.85}} />
+              background: '#e6eff7', borderRadius: 999}}>
+              <div style={{width: `${Math.abs(m.change) / max * 100}%`, background: tint(m.change), borderRadius: 999, opacity: 0.85}} />
             </div>
             <div style={{fontSize: 40, fontWeight: 800, color: tint(m.change), textAlign: 'right'}}>{pct(m.change)}</div>
           </div>
@@ -184,7 +177,7 @@ const Captions: React.FC<{captions: Caption[]}> = ({captions}) => {
   if (!current) return null;
   return (
     <div style={{position: 'absolute', left: 0, right: 0, bottom: 56, display: 'flex', justifyContent: 'center'}}>
-      <div style={{background: 'rgba(5,9,16,.82)', padding: '14px 36px', borderRadius: 14, fontSize: 44, fontWeight: 700}}>
+      <div style={{background: 'rgba(35,56,74,.9)', color: '#fff', padding: '14px 36px', borderRadius: 14, fontSize: 44, fontWeight: 700}}>
         {current.text}
       </div>
     </div>
@@ -196,15 +189,15 @@ export const Longform: React.FC<LongformProps> = (props) => {
   let start = 0;
   const total = props.scenes.reduce((sum, s) => sum + s.frames, 0);
   return (
-    <AbsoluteFill style={{background: `radial-gradient(ellipse at 80% 0, #14223c 0, transparent 55%), ${C.bg}`,
+    <AbsoluteFill style={{background: `radial-gradient(ellipse at 82% 0%, #dcefff 0%, transparent 58%), radial-gradient(ellipse at 8% 100%, #ffe9dc 0%, transparent 55%), ${C.bg}`,
       color: C.ink, fontFamily: FONT}}>
       <div style={{position: 'absolute', top: 44, left: 100, right: 100, display: 'flex', justifyContent: 'space-between',
         alignItems: 'center', fontSize: 30}}>
-        <span style={{fontWeight: 800}}><span style={{color: C.blue}}>↗</span> 美股觀測站 <span style={{color: C.blue}}>24H</span></span>
+        <span style={{fontWeight: 800, display: 'flex', alignItems: 'center', gap: 12}}><Logo size={42} shadow={false} />美股觀測站 <span style={{color: C.blue}}>24H</span></span>
         <span style={{color: C.muted}}>{props.dateLabel}</span>
       </div>
       <div style={{position: 'absolute', top: 100, left: 100, right: 100, height: 6, background: C.line, borderRadius: 3}}>
-        <div style={{width: `${frame / total * 100}%`, height: '100%', background: C.blue, borderRadius: 3}} />
+        <div style={{width: `${frame / total * 100}%`, height: '100%', background: 'linear-gradient(90deg, #ffc178, #ff8a5c)', borderRadius: 3}} />
       </div>
       {props.scenes.map((scene) => {
         const from = start;
@@ -250,17 +243,17 @@ export const longformSample: LongformProps = {
 
 // YouTube 縮圖（1280×720）：日期、標題與四大指數漲跌。
 export const LongThumb: React.FC<LongformProps> = (props) => (
-  <AbsoluteFill style={{background: `radial-gradient(ellipse at 85% 0, #1b2d50 0, transparent 60%), ${C.bg}`,
+  <AbsoluteFill style={{background: `radial-gradient(ellipse at 82% 0%, #dcefff 0%, transparent 58%), radial-gradient(ellipse at 8% 100%, #ffe9dc 0%, transparent 55%), ${C.bg}`,
     color: C.ink, fontFamily: FONT, padding: '56px 64px', display: 'flex', flexDirection: 'column'}}>
     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 34, fontWeight: 800}}>
-      <span><span style={{color: C.blue}}>↗</span> 美股觀測站 <span style={{color: C.blue}}>24H</span></span>
-      <span style={{background: C.blue, color: '#06101f', padding: '8px 22px', borderRadius: 12}}>{props.series ?? '美股收盤總整理'}</span>
+      <span style={{display: 'flex', alignItems: 'center', gap: 14}}><Logo size={50} shadow={false} />美股觀測站 <span style={{color: C.blue}}>24H</span></span>
+      <span style={{background: 'linear-gradient(135deg, #ffc178, #ff8a5c)', color: '#3a1d10', padding: '8px 24px', borderRadius: 999}}>{props.series ?? '美股收盤總整理'}</span>
     </div>
     <div style={{fontSize: 36, color: C.muted, marginTop: 34}}>{props.dateLabel}</div>
     <div style={{fontSize: 84, fontWeight: 900, lineHeight: 1.18, marginTop: 14, flex: 1, textWrap: 'balance', wordBreak: 'keep-all', overflowWrap: 'anywhere'}}>{props.title}</div>
     <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 18}}>
       {props.indices.map((s) => (
-        <div key={s.name} style={{background: C.panel, border: `2px solid ${C.line}`, borderRadius: 18, padding: '16px 20px'}}>
+        <div key={s.name} style={{background: C.panel, border: `2px solid ${C.line}`, borderRadius: 18, padding: '16px 20px', boxShadow: SHADOW}}>
           <div style={{fontSize: 28, fontWeight: 800}}>{s.name}</div>
           <div style={{fontSize: 44, fontWeight: 900, color: tint(s.change)}}>{pct(s.change)}</div>
         </div>
