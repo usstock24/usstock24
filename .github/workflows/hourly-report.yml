@@ -133,6 +133,12 @@ jobs:
           git pull --rebase
           git push
 
+      # 網站 Shorts 卡片用的封面圖（影片第 2.2 秒，同 YouTube 封面），缺的補做。
+      - name: Shorts 封面圖
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python scripts/short_covers.py
+
       - name: 保存影片
         if: ${{ !cancelled() }}
         uses: actions/cache/save@v4

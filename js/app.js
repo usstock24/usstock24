@@ -388,7 +388,8 @@ inlineVideo.addEventListener('error',() => {
   stopShort();
   shortPlayer.classList.add('no-video');
 });
-const COVER_TIME = 1; // 停在開場標題畫面當封面
+const COVER_TIME = 2.2; // 停在開場標題畫面當封面（同 YouTube 封面、scripts/short_covers.py）
+const coverOf = video => video.replace(/\.mp4$/,'.jpg'); // 每支影片旁邊的封面圖
 inlineVideo.addEventListener('loadedmetadata',() => { if (!shortPlayer.classList.contains('playing')) inlineVideo.currentTime = COVER_TIME; });
 function stopShort() {
   shortPlayer.classList.remove('playing');
@@ -399,12 +400,13 @@ function loadShort(report) {
   inlineVideo.pause();
   stopShort();
   if (report.video && !brokenVideos.has(report.video)) {
-    if (inlineVideo.getAttribute('src') !== report.video) inlineVideo.src = report.video;
+    if (inlineVideo.getAttribute('src') !== report.video) { inlineVideo.poster = coverOf(report.video); inlineVideo.src = report.video; }
     else if (!resume) inlineVideo.currentTime = COVER_TIME;
     shortPlayer.classList.remove('no-video');
     if (resume) playShort();
   } else {
     inlineVideo.removeAttribute('src');
+    inlineVideo.removeAttribute('poster');
     inlineVideo.load();
     shortPlayer.classList.add('no-video');
   }
@@ -469,7 +471,7 @@ function showPreviousReports(selectedIndex) {
       text.textContent = label+' '+report.title;
       return text;
     };
-    if (report.video && !brokenVideos.has(report.video)) {
+    const videoCover = () => {
       const cover = document.createElement('video');
       cover.className = 'short-video';
       cover.muted = true;
@@ -480,7 +482,17 @@ function showPreviousReports(selectedIndex) {
       cover.addEventListener('error',() => { brokenVideos.add(report.video); cover.replaceWith(fallback()); });
       cover.dataset.src = report.video;
       if (coverObserver) coverObserver.observe(cover); else cover.src = report.video;
-      card.prepend(cover);
+      return cover;
+    };
+    if (report.video && !brokenVideos.has(report.video)) {
+      const image = document.createElement('img');
+      image.className = 'short-video';
+      image.alt = '';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('error',() => image.replaceWith(videoCover()), {once: true});
+      image.src = coverOf(report.video);
+      card.prepend(image);
     } else {
       card.prepend(fallback());
     }
