@@ -1,6 +1,161 @@
 {
-  "updatedAt": "2026-12-18T21:38:51+08:00",
+  "updatedAt": "2026-12-19T07:47:05+08:00",
   "reports": [
+    {
+      "slot": "2026-12-19T08:00:00+08:00",
+      "published": "2026-12-18T21:30:29Z",
+      "approx": false,
+      "source": "Yahoo",
+      "url": "https://finnhub.io/api/news?id=8d31028e7c5196df15a73ad38c0e8559fc2b9a96a8c784865966d6f2bc407bb8",
+      "title": "美股全面收漲 費半卻只漲 0.14%？",
+      "market": "上週五美股全面收漲，那斯達克漲 1.92%、標普 500 漲 1.46%、道瓊漲 1.23%，但費城半導體指數僅漲 0.14%；美光跌 6.22%、SK 海力士跌 3.33%，台積電 ADR 跌 0.56%。",
+      "news": "據 Yahoo 報導，美股上週五收高，標普 500 的 11 大類股全數上漲，呈現普遍性漲勢。",
+      "tone": "偏多",
+      "watch": "下週觀察美光股價能否站回前收 859.81 美元，以及週一台股開盤後半導體族群的表現。",
+      "conclusion": "昨晚美股是全面上漲，只有記憶體股沒跟上。",
+      "narration": {
+        "intro": "美股全面收漲，費半卻只漲 0.14%。",
+        "market": "昨晚那斯達克漲 1.92%，標普 11 大類股全數收漲；但美光跌 6.22%、SK 海力士跌 3.33%。",
+        "news": "台積電 ADR 也跌 0.56%，下週一台股半導體可能承壓。",
+        "watch": "下週看美光能否站回前收 859.81 美元。",
+        "conclusion": "一句話結論：昨晚美股是全面上漲，只有記憶體股沒跟上。完整分析看今早的長影片，記得訂閱。內容僅供參考，不構成投資建議。"
+      },
+      "quick": {
+        "dataTime": "12/19 07:47",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "美股大漲\n費半沒跟上",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "那斯達克",
+                  "value": "+1.92%",
+                  "change": 1.92,
+                  "note": "昨晚收盤"
+                },
+                {
+                  "label": "費城半導體",
+                  "value": "+0.14%",
+                  "change": 0.14,
+                  "note": "昨晚收盤"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "記憶體股\n逆勢走弱",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "美光",
+                  "when": "昨晚收盤",
+                  "change": -6.22
+                },
+                {
+                  "name": "SK 海力士",
+                  "when": "昨晚收盤",
+                  "change": -3.33
+                },
+                {
+                  "name": "費城半導體",
+                  "when": "昨晚收盤",
+                  "change": 0.14
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "台積電 ADR\n也收跌",
+            "visual": {
+              "kind": "line",
+              "label": "台積電 ADR 昨晚收盤",
+              "value": 355.06,
+              "digits": 2,
+              "unit": "美元",
+              "change": -0.56,
+              "chart": {
+                "values": [
+                  365.37,
+                  378.32,
+                  370.61,
+                  376.05,
+                  358.41,
+                  340.8,
+                  337.64,
+                  341.43,
+                  324.26,
+                  330.97,
+                  323.2,
+                  317.41,
+                  333.4,
+                  357.07,
+                  355.06
+                ],
+                "level": 355.06,
+                "note": "近 15 個交易日收盤，虛線是昨晚收盤價"
+              }
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "美光能否\n站回 859.81",
+            "visual": {
+              "kind": "line",
+              "label": "美光 昨晚收盤",
+              "value": 806.37,
+              "digits": 2,
+              "unit": "美元",
+              "change": -6.22,
+              "chart": {
+                "values": [
+                  690.46,
+                  731.58,
+                  719.51,
+                  761.1,
+                  727.08,
+                  678.12,
+                  665.15,
+                  739.08,
+                  709.77,
+                  756.75,
+                  739.65,
+                  743.26,
+                  801.79,
+                  859.81,
+                  806.37
+                ],
+                "level": 806.37,
+                "note": "近 15 個交易日收盤，虛線是昨晚收盤價"
+              }
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "全面上漲\n記憶體股缺席",
+            "visual": {
+              "kind": "end",
+              "label": "完整分析看長影片",
+              "title": "美股收盤總整理",
+              "when": "今早已上架"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-19-0800.mp4",
+      "videoSeconds": 37.1,
+      "youtube": {
+        "id": "GEWXvVfW7OI",
+        "url": "https://youtube.com/shorts/GEWXvVfW7OI",
+        "privacy": "private",
+        "publishAt": "2026-12-19T00:00:00Z",
+        "uploadedAt": "2026-12-18T23:48:50+00:00"
+      }
+    },
     {
       "slot": "2026-12-18T22:00:00+08:00",
       "published": "2026-12-18T12:09:43Z",
@@ -3019,33 +3174,6 @@
         "privacy": "private",
         "publishAt": "2026-12-10T23:00:00Z",
         "uploadedAt": "2026-12-10T22:50:49+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-11T06:00:00+08:00",
-      "published": "2026-12-10T20:30:45Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQM1NuTVZLaTlIcTVKTHl1NFB2TFBiU0k0M3psUmxhbi05OWIyR1Bmb0hVclZIMVB6NUFVdkdSa2FaTVItUFh4eUtFdWhjSlhwZjhBNl9HRFNjNGIwZ0thTThuZk1kSm5vazMyZDNiaFlNSmdrYmwzWEdUQ0J5cURKXzlOMWU4VTlYUS16eG5VZGRFU0pJSTlQU2ZVNmhPa0tuR0F6OS1ReFl1VzhyellfTldLSG1jejg?oc=5",
-      "title": "美國通膨仍高 油價走低帶來喘息",
-      "market": "美股已收盤，道瓊工業指數跌 3.13% 至 49148.59，標普 500 指數跌 2.91%，那斯達克綜合指數跌 3.03%，費城半導體指數跌 4.69%；盤後 SPY 再跌 0.19%、QQQ 跌 0.33%。交易中的標普 500 期貨跌 3.08%、那斯達克 100 期貨跌 3.52%，賣壓延續。",
-      "news": "根據路透報導，美國通膨仍然偏高，不過汽油價格下滑，為物價壓力帶來些許緩解。",
-      "tone": "偏空",
-      "watch": "市場接下來關注通膨能否隨汽油價格回落而降溫，若物價壓力延續，利率前景可能持續牽動美股走勢。",
-      "narration": {
-        "intro": "台灣時間 6 點，市場快報。",
-        "market": "美股期貨目前交易中，賣壓沉重。標普 500 期貨跌 3.08%，報 7040.50；那斯達克 100 期貨跌 3.52%，報 25937.25；道瓊期貨跌 3.27%，報 49132.00。",
-        "news": "根據路透最新報導，美國通膨仍然偏高，不過汽油價格下滑，為整體物價壓力帶來些許緩解。",
-        "watch": "接下來關注通膨能否隨油價回落降溫，若物價壓力延續，利率前景恐更受考驗。以上內容僅供參考，不構成投資建議。"
-      },
-      "video": "videos/2026-12-11-0600.mp4",
-      "videoSeconds": 48.4,
-      "youtube": {
-        "id": "E-o3cHn_dnM",
-        "url": "https://youtube.com/shorts/E-o3cHn_dnM",
-        "privacy": "private",
-        "publishAt": "2026-12-10T22:00:00Z",
-        "uploadedAt": "2026-12-10T21:49:10+00:00"
       }
     }
   ]
