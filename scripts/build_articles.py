@@ -127,8 +127,9 @@ def article_page(article: dict, newer: dict | None, older: dict | None) -> str:
         minutes = max(1, round(article["seconds"] / 60))
         body.append(f'<a class="video" href="{escape(video["url"])}" data-id="{escape(video["id"])}" '
                     f'data-publish="{article["publishAt"]}" target="_blank" rel="noopener">'
-                    f'<img src="https://i.ytimg.com/vi/{escape(video["id"])}/hqdefault.jpg" alt="{escape(article["title"])}" '
-                    f'width="480" height="360"><span>▶ 看影片版（約 {minutes} 分鐘）</span></a>')
+                    f'<img src="https://i.ytimg.com/vi/{escape(video["id"])}/maxresdefault.jpg" '
+                    f'data-fb="https://i.ytimg.com/vi/{escape(video["id"])}/hqdefault.jpg" onload="if(this.naturalWidth<=120&&this.dataset.fb){{this.src=this.dataset.fb;delete this.dataset.fb}}" onerror="if(this.naturalWidth<=120&&this.dataset.fb){{this.src=this.dataset.fb;delete this.dataset.fb}}" '
+                    f'alt="{escape(article["title"])}" width="1280" height="720"><span>▶ 看影片版（約 {minutes} 分鐘）</span></a>')
     word = "上週漲跌" if weekly else "當日漲跌"
     rows = "".join(f'<tr><th scope="row">{escape(i["name"])}</th><td>{i["close"]:,.2f}</td><td>{change(i["change"])}</td></tr>'
                    for i in article["indices"])

@@ -564,7 +564,7 @@ function renderDaily(data) {
   const play = (start = 0) => {
     player.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&start='+start+'" title="'+(latest.series || '美股收盤總整理')+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   };
-  player.innerHTML = '<button type="button" class="daily-cover" aria-label="播放今天的長影片"><img alt="" src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg"><span class="play-icon" aria-hidden="true">▶</span></button>';
+  player.innerHTML = '<button type="button" class="daily-cover" aria-label="播放今天的長影片"><img alt="" src="https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg" data-fb="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg" onload="if(this.naturalWidth<=120&&this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb}" onerror="if(this.naturalWidth<=120&&this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb}"><span class="play-icon" aria-hidden="true">▶</span></button>';
   player.querySelector('.daily-cover').onclick = () => play();
   const day = new Date(latest.date+'T12:00:00+08:00');
   query('#daily-date').textContent = day.toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'long',day:'numeric',weekday:'long'})+' · 約 '+Math.round(latest.seconds/60)+' 分鐘';
