@@ -181,6 +181,7 @@ progress{accent-color:var(--peach)}
 @media(min-width:1000px){
 #daily-summary{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .daily-body{align-items:stretch}
+.daily-player{align-self:start;width:100%;height:auto}
 .daily-info{height:0;min-height:100%;display:flex;flex-direction:column;overflow:hidden}
 .daily-info>*{flex:none}
 #daily-details{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-right:6px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent);padding-bottom:20px}
