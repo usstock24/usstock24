@@ -62,7 +62,7 @@ async function findLinks(draft) {
   const links = [];
   const prev = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei'}).format(new Date(Date.parse(draft.date + 'T12:00:00+08:00') - 864e5));
   const monday = new Date(draft.date + 'T12:00:00+08:00').getUTCDay() === 1;
-  if (hourOf(draft) < 18) {
+  if (hourOf(draft) < 12) {  // 長影片只放早上那則（和一週回顧）；下午、晚上只放當時的 Shorts
     const want = draft.kind === 'weekly'
       ? [v => v.date === draft.date && v.series === '美股一週回顧', '完整的一週回顧在這支影片，本週美股和台股要看什麼也整理在裡面 👇']
       : monday
