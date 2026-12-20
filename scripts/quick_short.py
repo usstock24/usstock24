@@ -1,4 +1,4 @@
-"""每日三報的 Shorts（約 35～42 秒）：一支只回答一個問題，畫面以大數字、走勢線與漲跌長條為主。
+"""每日三報的 Shorts（約 30～36 秒）：一支只回答一個問題，畫面以大數字、走勢線與漲跌長條為主。
 
 - Claude 只負責選題、寫標題與旁白，並指定每個畫面要放哪個行情「代號」。
 - 畫面上的價格、漲跌幅、走勢與資料時間都由程式依代號填入，Claude 不能自己寫，避免圖表數字出錯。
@@ -17,13 +17,13 @@ from zoneinfo import ZoneInfo
 
 import compare
 import generate_report as g
-from slots import MORNING_HOUR, TAIPEI, key_series, published_longform, taiwan_session
+from slots import MORNING_HOUR, TAIPEI, key_series, taiwan_session
 
 PARTS = ["intro", "market", "news", "watch"]  # 沿用快報原本的旁白欄位名稱，網站沒有影片時也能朗讀
-END = "conclusion"        # 最後一個畫面：一句話結論（Claude 寫）＋長影片與訂閱引導、免責聲明（程式固定產生）
+END = "conclusion"        # 最後一個畫面：一句話結論（Claude 寫）＋一個訂閱理由（程式固定產生）
 PART_NAMES = {"intro": "開場", "market": "發生什麼事", "news": "跟你有什麼關係", "watch": "接下來看什麼"}
-CHARS = (85, 155)         # 四段旁白加結論（不含程式加的片尾約 40 字）；提示寫 95～130
-CONCLUSION_MAX = 34
+CHARS = (85, 155)         # 四段旁白加結論（不含程式加的片尾約 20 字）；提示寫 95～130
+CONCLUSION_MAX = 28
 INTRO_MAX = 30            # 開場要在 5 秒內講完
 TITLE_MAX = 24
 HOOK_WIDTH = 8.3          # 開場大標每行最多幾個全形字寬（英數字算 0.6）
@@ -33,7 +33,6 @@ CARD_VALUE_WIDTH = 4.0
 CARD_NOTE_WIDTH = 21.0
 HISTORY_DAYS = 15
 KINDS = ["contrast", "line", "bars"]
-DISCLAIMER = "內容僅供參考，不構成投資建議。"
 
 # 台股權值股與常被美股消息帶動的個股（名稱、Yahoo 代號）
 TAIWAN_STOCKS = [
@@ -57,7 +56,7 @@ BRIEFS = {
 }
 
 SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇。觀眾是台灣的上班族投資人，正在滑手機，前 2 秒決定要不要看下去。
-請依資料寫一支 35 到 40 秒的直式短影音，整支只回答一個問題、只講一件事。
+請依資料寫一支 30 到 35 秒的直式短影音，整支只回答一個問題、只講一件事。
 
 ## 選題
 - 從候選新聞挑一則當主角（news_id），要和行情資料接得起來：最好的題目是「一個數字很突出」、「同一個市場、同一天裡的反差」（例如博通大漲但道瓊收跌）、「事件和市場反應有反差」（先確認照常理真的相反，例如油價下跌對股市通常是好消息，股市上漲就不是反差），或「直接影響台灣投資人」。
@@ -67,10 +66,14 @@ SYSTEM = """你是台灣財經頻道「美股觀測站 24H」的短影音編劇�
 ## 結構（parts 依序為 intro、market、news、watch，最後是 conclusion）
 1. intro 開場：一句話直接講結果或反差，25 字以內。不要報時間、不要打招呼、不要說「市場快報」「帶你看」。
    好的例子：「伊朗說五艘油輪觸雷，油價卻幾乎沒動。」「台積電財報創高，股價卻跌了。」
+   多數觀眾 1 秒內就滑走，所以開場畫面固定用 contrast：第 2 張卡是主角，會用整塊紅或綠底、最大的字顯示，
+   要放這支影片最突出的數字（填 symbol，或 value 裡有數字）；第 1 張卡是對照的背景，會縮小。
+   intro 的 headline 要讓人想知道答案：第 2 行寫成問句，以「？」結尾，例如「台股收漲\n南亞科卻重挫？」「財報創高\n美光怎麼跌了？」。
+   問的事情後面一定要講到；資料沒有原因時不要問「為什麼」。
 2. market 發生什麼事：一到兩句，講最關鍵的數字和資料裡有的原因。
 3. news 跟你有什麼關係：一到兩句，把這件事連到台股、台積電、相關族群或新台幣（台股當天休市時，改成連到本週市場）。
 4. watch 接下來看什麼：給一個明確、看得到結果的觀察點（哪個價位、哪個數據、哪家公司），一句就好。
-5. conclusion 結論：一句話回答這支影片的問題，28 字以內，讓觀眾看完有收穫，例如「今天是台積電撐住大盤，多數個股其實沒跟上。」
+5. conclusion 結論：一句話回答這支影片的問題，22 字以內，讓觀眾看完有收穫，例如「今天是台積電撐住大盤，多數個股其實沒跟上。」
    要把前面的事實收成一個判斷，不要只重複數字，也不要加入前面沒講過的事；只總結已經發生的事，不預測漲跌、不給建議。
    前面不要寫「結論」「總結」；也不要寫訂閱、長影片或免責聲明，這些由程式加在最後。
 五段合計 95 到 130 字（標點、數字、英文字母都算一字）。句子要短，像跟朋友講話，不要新聞稿口吻；後面不重複前面講過的內容。
@@ -405,7 +408,7 @@ def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market:
     if not CHARS[0] <= total <= CHARS[1]:
         problems.append(f"五段旁白共 {total} 字（{'、'.join(f'{k} {v}' for k, v in sizes.items())}），要在 95 到 130 字之間")
     if sizes[END] > CONCLUSION_MAX:
-        problems.append(f"conclusion 旁白有 {sizes[END]} 字，請縮到 28 字以內")
+        problems.append(f"conclusion 旁白有 {sizes[END]} 字，請縮到 22 字以內")
     if sizes["intro"] > INTRO_MAX:
         problems.append(f"intro 旁白有 {sizes['intro']} 字，請縮到 25 字以內")
     if re.search(r"台灣時間|市場快報|大家好|早安|帶你看", parts["intro"]["narration"]):
@@ -422,6 +425,15 @@ def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market:
             problems.append("今早期貨波動不大，title 和 intro（旁白、headline、畫面）不要以期貨為主，請改講上週五美股收盤或週末重大事件")
     if len({parts[part]["visual"]["kind"] for part in PARTS}) < 2:
         problems.append("四個畫面至少要用兩種不同的 visual")
+    hook = parts["intro"]
+    if hook["visual"]["kind"] != "contrast":
+        problems.append("parts.intro 的 visual 要用 contrast（第 2 張卡放最突出的數字）")
+    elif len(hook["visual"]["cards"]) == 2:
+        hero = hook["visual"]["cards"][1]
+        if not hero["symbol"] and not re.search(r"\d", hero["value"]):
+            problems.append("parts.intro 第 2 張卡是主角，要填 symbol 或有數字的 value；沒有數字的那張請放第 1 張")
+    if not hook["headline"].strip().endswith("？"):
+        problems.append("parts.intro.headline 第 2 行要寫成問句，以「？」結尾")
     for part in [*PARTS, END]:
         scene = end if part == END else parts[part]
         limit = HOOK_WIDTH if part == "intro" else HEAD_WIDTH
@@ -490,50 +502,15 @@ def resolve_visual(visual: dict, catalog: dict) -> dict:
             "chart": {"values": history(item), "level": item["price"] if closed else item["prev"], "note": note}}
 
 
-def next_longform(slot: datetime) -> tuple[str, str] | None:
-    """這支 Shorts 之後的下一支長影片：(什麼時候, 系列名稱)。週日固定是一週回顧，其他天要前一晚美股有開盤。"""
-    local = slot.astimezone(TAIPEI)
-    for ahead in range(8):
-        day = local.date() + timedelta(days=ahead)
-        publish = datetime(day.year, day.month, day.day, 7, 30, tzinfo=TAIPEI)
-        if publish <= local:
-            continue
-        weekly = day.weekday() == 6
-        if not weekly and not g.calendar(g.US_CALENDAR).is_session((day - timedelta(days=1)).isoformat()):
-            continue
-        when = {0: "今早", 1: "明早"}.get(ahead) or f"週{'一二三四五六日'[day.weekday()]}早上"
-        return when, "美股一週回顧" if weekly else "美股收盤總整理"
-    return None
-
-
-def ending(slot: datetime) -> tuple[str, dict]:
-    """片尾的口播與畫面：引導看長影片並訂閱。時間由程式依交易日計算，不讓 Claude 寫。
-
-    08:00、14:00 引導看已上架的那支（今早；週一是昨天的一週回顧），22:00 預告明早那支。
-    """
-    out = published_longform(slot)
-    if out and out["when"] == "昨天":
-        return ("上週完整回顧，看昨天的一週回顧，記得訂閱。",
-                {"kind": "end", "label": "上週完整回顧", "title": out["series"], "when": "昨天已上架"})
-    if out:
-        return ("完整分析看今早的長影片，記得訂閱。",
-                {"kind": "end", "label": "完整分析看長影片", "title": out["series"], "when": "今早已上架"})
-    try:
-        coming = next_longform(slot)
-    except Exception as error:  # noqa: BLE001 - 算不出來就只請觀眾訂閱
-        print(f"警告：查不到下一支長影片（{error}）。", file=sys.stderr)
-        coming = None
-    if not coming:
-        return "想看更完整的分析，歡迎訂閱頻道。", {"kind": "end", "label": "完整分析", "title": "看頻道長影片", "when": ""}
-    when, series = coming
-    return (f"完整分析看{when}七點半的長影片，記得訂閱。",
-            {"kind": "end", "label": "完整分析看長影片", "title": series, "when": f"{when} 7:30"})
+# 片尾只講一個訂閱理由（2026/12/21 起）：同時請人看長影片又訂閱，會讓結尾拖到 12 秒。
+# 免責聲明整支影片都顯示在畫面下方，YouTube 說明也有，所以不再念。
+INVITE = "訂閱頻道，每天早上看懂美股怎麼影響台股。"
+CLOSING = {"kind": "end", "label": "訂閱就能", "title": "每天早上看懂美股", "when": "怎麼影響台股"}
 
 
 def build_report(answer: dict, candidates: list[dict], catalog: dict, slot: datetime, now: datetime) -> dict:
     chosen = candidates[answer["news_id"]]
     parts, end = answer["parts"], answer["conclusion"]
-    invite, closing = ending(slot)
     takeaway = end["narration"].strip().rstrip("。") + "。"
 
     def rows(text: str) -> str:
@@ -549,13 +526,13 @@ def build_report(answer: dict, candidates: list[dict], catalog: dict, slot: date
         **{key: answer[key].strip() for key in ("market", "news", "tone", "watch")},
         "conclusion": takeaway,
         "narration": {**{part: parts[part]["narration"].strip() for part in PARTS},
-                      END: f"一句話結論：{takeaway}{invite}{DISCLAIMER}"},
+                      END: f"{takeaway}{INVITE}"},
         "quick": {
             "dataTime": f"{now.astimezone(TAIPEI):%m/%d %H:%M}",
             "scenes": [{"key": part,
                         "headline": rows(parts[part]["headline"]),
                         "visual": resolve_visual(parts[part]["visual"], catalog)} for part in PARTS]
-                      + [{"key": END, "headline": rows(end["headline"]), "visual": closing}],
+                      + [{"key": END, "headline": rows(end["headline"]), "visual": CLOSING}],
         },
     }
 

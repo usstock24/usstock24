@@ -67,8 +67,36 @@ const LineChart: React.FC<{chart: Line; delay: number}> = ({chart, delay}) => {
   );
 };
 
-const VisualBody: React.FC<{visual: Visual}> = ({visual}) => {
+// 開場：滑到的第一格就要看到最大的數字。主角（第二張卡）整塊塗滿漲跌色、白色大字，對照的那張縮小放上面。
+const HookBody: React.FC<{cards: Card[]; link?: string}> = ({cards, link}) => {
   const frame = useCurrentFrame();
+  const [other, hero] = cards;
+  const size = hero.value.length >= 7 ? 200 : 226;
+  const color = hero.change === undefined ? C.blue : tint(hero.change);
+  // 一開始微微放大再收回，抓住視線；第一格的內容已經完整
+  const punch = 1 + 0.07 * (1 - ease(frame, 0, 12)) + 0.05 * Math.sin(Math.PI * interpolate(frame, [36, 54], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}));
+  return (
+    <div>
+      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: C.panel, border: `3px solid ${C.line}`, borderRadius: 30, padding: '16px 40px', boxShadow: SHADOW}}>
+        <span>
+          <span style={{display: 'block', fontSize: 48, fontWeight: 800}}>{other.label}</span>
+          <span style={{display: 'block', fontSize: 30, color: C.muted}}>{other.note}</span>
+        </span>
+        <span style={{fontSize: 92, fontWeight: 900, whiteSpace: 'nowrap', color: other.change === undefined ? C.ink : tint(other.change)}}>{other.value}</span>
+      </div>
+      <div style={{fontSize: 38, fontWeight: 800, color: C.blue, textAlign: 'center', height: link ? 62 : 40, lineHeight: '62px'}}>{link ? `↓ ${link}` : ''}</div>
+      <div style={{background: color, color: '#fff', borderRadius: 44, padding: '34px 40px 38px', textAlign: 'center', boxShadow: `0 24px 60px ${color}55`, transform: `scale(${punch})`}}>
+        <div style={{fontSize: 80, fontWeight: 900, lineHeight: 1.2, whiteSpace: 'nowrap'}}>{hero.label}</div>
+        <div style={{fontSize: size, fontWeight: 900, lineHeight: 1.08, letterSpacing: -6, whiteSpace: 'nowrap'}}>{hero.value}</div>
+        <div style={{fontSize: 38, fontWeight: 700, opacity: 0.95, marginTop: 6}}>{hero.note}</div>
+      </div>
+    </div>
+  );
+};
+
+const VisualBody: React.FC<{visual: Visual; first?: boolean}> = ({visual, first}) => {
+  const frame = useCurrentFrame();
+  if (first && visual.kind === 'contrast' && visual.cards.length === 2) return <HookBody cards={visual.cards} link={visual.link} />;
   if (visual.kind === 'contrast') {
     // 第一格就要完整（也是封面），只讓下方數字輕輕放大一次。
     const pop = 1 + 0.12 * Math.sin(Math.PI * interpolate(frame, [34, 52], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}));
@@ -105,7 +133,7 @@ const VisualBody: React.FC<{visual: Visual}> = ({visual}) => {
     );
   }
   if (visual.kind === 'end') {
-    const p = ease(frame, 20, 14);
+    const p = ease(frame, 6, 12);
     return (
       <div style={{opacity: p, transform: `translateY(${(1 - p) * 40}px)`, background: C.panel, border: `3px solid ${C.blue}`, borderRadius: 36, padding: '44px 48px', boxShadow: SHADOW}}>
         <div style={{fontSize: 42, fontWeight: 700, color: C.muted}}>{visual.label}</div>
@@ -144,10 +172,10 @@ const SceneView: React.FC<{scene: Scene; first: boolean}> = ({scene, first}) => 
   const caption = scene.captions.find((c) => frame >= c.from && frame < c.to);
   return (
     <>
-      <div style={{position: 'absolute', top: 270, left: 80, right: 80, opacity: p, transform: `translateY(${(1 - p) * 30}px)`}}>
+      <div style={{position: 'absolute', top: first ? 225 : 270, left: 80, right: 80, opacity: p, transform: `translateY(${(1 - p) * 30}px)`}}>
         {scene.visual.kind === 'end' && <div style={{fontSize: 46, fontWeight: 800, color: C.blue, marginBottom: 14}}>一句話結論</div>}
-        <div style={{fontSize: first ? 112 : 88, fontWeight: 900, lineHeight: 1.2, whiteSpace: 'pre-line', marginBottom: 56}}>{scene.headline}</div>
-        <VisualBody visual={scene.visual} />
+        <div style={{fontSize: first ? 112 : 88, fontWeight: 900, lineHeight: first ? 1.16 : 1.2, whiteSpace: 'pre-line', marginBottom: first ? 34 : 56}}>{scene.headline}</div>
+        <VisualBody visual={scene.visual} first={first} />
       </div>
       {/* 字幕放在 Shorts 介面（標題、按鈕）蓋不到的位置 */}
       {caption && (
