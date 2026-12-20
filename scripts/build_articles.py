@@ -21,6 +21,7 @@ BASE = (os.environ.get("SITE_URL", "").strip().rstrip("/") or "https://usstock24
 BRAND = "美股觀測站 24H"
 SUBSCRIBE = "https://www.youtube.com/@usstock24?sub_confirmation=1"
 THREADS = "https://www.threads.com/@usstock24h"
+FACEBOOK = "https://www.facebook.com/usstock24h"
 CSS_VERSION = "20261218b"
 HOME_MARK = "<!-- 文章清單 -->"
 HOME_DATES = "<!-- 文章日期 -->"      # 首頁用來判斷哪天有文字版
@@ -152,7 +153,8 @@ def article_page(article: dict, newer: dict | None, older: dict | None) -> str:
     body.append(f'<h2>總結</h2>{paragraphs(article["closing"])}')
     body.append(f'<div class="follow"><p>週二到週日早上 7:30 更新，用台灣時間看懂美股。</p>'
                 f'<a class="btn" href="{SUBSCRIBE}" target="_blank" rel="noopener">訂閱 YouTube</a>'
-                f'<a class="btn plain" href="{THREADS}" target="_blank" rel="noopener">追蹤 Threads</a></div>')
+                f'<a class="btn plain" href="{THREADS}" target="_blank" rel="noopener">追蹤 Threads</a>'
+                f'<a class="btn plain" href="{FACEBOOK}" target="_blank" rel="noopener">追蹤 Facebook</a></div>')
     links = [f'<a href="/daily/{a["date"]}/"><small>{word}</small>{escape(headline(a))}</a>'
              for word, a in (("上一篇", older), ("下一篇", newer)) if a]
     if links:
