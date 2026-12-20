@@ -35,6 +35,7 @@ import build_articles  # noqa: E402
 import compare  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_video as mv  # noqa: E402
+import week_calendar  # noqa: E402
 from slots import TAIPEI  # noqa: E402
 
 LONGFORM_FILE = ROOT / "data" / "longform.json"
@@ -77,6 +78,20 @@ OUTPUT_SCHEMA = {
     "required": ["title", "intro", "indices", "stocks", "news", "taiwan", "closing"],
     "additionalProperties": False,
 }
+
+# 一週回顧多一段「本週重點行事曆」的旁白；畫面上的日期與數字由 week_calendar.py 直接填。
+CALENDAR_SCHEMA = {**OUTPUT_SCHEMA, "properties": {**OUTPUT_SCHEMA["properties"], "calendar": {"type": "string"}},
+                   "required": [*OUTPUT_SCHEMA["required"], "calendar"]}
+CALENDAR_CHARS = (80, 300)
+CALENDAR_FIELD = """
+
+另外多一個欄位：
+- calendar（本週重點行事曆，約 130～220 字）：畫面會列出資料中「本週重點行事曆」的全部項目，這段旁白帶觀眾看一遍。用「接著看本週的重點行事曆」開頭，依日期先後講，★ 的項目多講一句市場為什麼關心，其他簡單帶過，同一天的項目合在一起講。
+  - 只能講清單裡的項目，日期、時間、預估值與前值照抄；時間用口語（例如「週三晚上九點半」「週四凌晨三點」），不要念出 21:30。
+  - 沒有預估值的就不要說預估值。財報是美國日期，說「預計公布」，不要說盤前或盤後。休市和提早收盤一定要提醒。
+  - 只說公布什麼、市場在看什麼，不預測結果與漲跌。
+- 行事曆排在 taiwan 段之前。taiwan 段縮短為約 150～220 字，行事曆講過的日期、時間與數字不要重述，只講市場在觀察什麼、上週美股對本週台股的影響。
+- 其他段落也不要先把行事曆的內容講完。全片旁白合計約 1600 到 2200 字。"""
 
 KINDS = {  # 長影片類型 → 系列名稱
     "daily": "美股收盤總整理",     # 週二到週六：前一晚美股收盤
@@ -139,10 +154,11 @@ def taiwan_open(now: datetime) -> bool:
     return g.taiwan_session(now)
 
 
-def system_prompt(kind: str, tw_open: bool = True) -> str:
+def system_prompt(kind: str, tw_open: bool = True, calendar: bool = False) -> str:
     note = TAIWAN_CLOSED_NOTE if kind == "daily" and not tw_open else ""
     return (f"你是台灣財經 YouTube 頻道「美股觀測站 24H」的主編，負責早上 7:30 的橫式長影片「{KINDS[kind]}」。\n"
-            f"這是一支 5 到 8 分鐘的影片，觀眾是台灣的上班族投資人，{AUDIENCE[kind]}。\n\n" + RULES + compare.RULES + "\n\n" + FIELDS[kind] + note)
+            f"這是一支 5 到 8 分鐘的影片，觀眾是台灣的上班族投資人，{AUDIENCE[kind]}。\n\n" + RULES + compare.RULES + "\n\n" + FIELDS[kind] + note
+            + (CALENDAR_FIELD if calendar else ""))
 
 
 def kind_for(now: datetime) -> str:
@@ -246,10 +262,17 @@ def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
         "indices": series,
         "movers": [{"code": r[0], "name": r[1], "price": r[2], "change": r[col]} for r in movers],
     }
+    if weekly:
+        try:
+            data["calendar"] = week_calendar.build(now, market["stocks"])
+        except Exception as error:  # noqa: BLE001  行事曆做不出來就略過這一段，不影響影片
+            print(f"警告：本週行事曆製作失敗（{type(error).__name__}），略過這一段。", file=sys.stderr)
+        if data.get("calendar"):
+            lines += ["", *week_calendar.describe(data["calendar"])]
     return "\n".join(lines), data
 
 
-def ask(prompt: str, feedback: str | None, kind: str = "daily", tw_open: bool = True) -> dict:
+def ask(prompt: str, feedback: str | None, kind: str = "daily", tw_open: bool = True, calendar: bool = False) -> dict:
     import anthropic
 
     content = prompt if not feedback else f"{prompt}\n\n## 上一版未通過檢查，請修正\n{feedback}"
@@ -257,9 +280,9 @@ def ask(prompt: str, feedback: str | None, kind: str = "daily", tw_open: bool = 
     with anthropic.Anthropic().beta.messages.stream(
         model=g.MODEL,
         max_tokens=24000,
-        system=system_prompt(kind, tw_open),
+        system=system_prompt(kind, tw_open, calendar),
         messages=[{"role": "user", "content": content}],
-        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": CALENDAR_SCHEMA if calendar else OUTPUT_SCHEMA}},
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
     ) as stream:
@@ -272,6 +295,8 @@ def ask(prompt: str, feedback: str | None, kind: str = "daily", tw_open: bool = 
 def narration_parts(script: dict) -> list[tuple[str, str]]:
     parts = [("intro", script["intro"]), ("indices", script["indices"]), ("stocks", script["stocks"])]
     parts += [(f"news{i}", section["narration"]) for i, section in enumerate(script["news"])]
+    if script.get("calendar"):
+        parts.append(("calendar", script["calendar"].strip()))
     parts += [("taiwan", script["taiwan"]["narration"]), ("closing", script["closing"].strip()), ("outro", OUTRO)]
     return parts
 
@@ -286,6 +311,10 @@ def validate(script: dict, source: str) -> list[str]:
         problems.append(f"全片旁白共 {total} 字，要在 {SCRIPT_CHARS[0]}～{SCRIPT_CHARS[1]} 字之間")
     texts = {"title": script["title"], "intro": script["intro"], "indices": script["indices"],
              "stocks": script["stocks"], "closing": script["closing"]}
+    if "calendar" in script:
+        texts["calendar"] = script["calendar"]
+        if not CALENDAR_CHARS[0] <= len(script["calendar"]) <= CALENDAR_CHARS[1]:
+            problems.append(f"calendar 有 {len(script['calendar'])} 字，要在 {CALENDAR_CHARS[0]}～{CALENDAR_CHARS[1]} 字之間")
     for i, section in enumerate([*script["news"], script["taiwan"]]):
         name = f"news[{i}]" if i < len(script["news"]) else "taiwan"
         texts[f"{name}.narration"] = section["narration"]
@@ -309,7 +338,7 @@ def build_script(now: datetime, kind: str = "daily") -> tuple[dict, dict]:
     source, data = collect(now, kind)
     feedback = None
     for attempt in range(SCRIPT_ATTEMPTS):
-        script = ask(source, feedback, kind, taiwan_open(now))
+        script = ask(source, feedback, kind, taiwan_open(now), bool(data.get("calendar")))
         problems = validate(script, source)
         if not problems:
             return script, data
@@ -391,6 +420,8 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
             "closing": script["closing"],
             "scenes": scenes,
         }
+        if data.get("calendar"):
+            props["calendar"] = data["calendar"]
         props_file = tmp / "props.json"
         props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -414,7 +445,8 @@ def chapters(script: dict, scenes: list[dict], kind: str = "daily") -> list[tupl
     names = {"intro": "開場",
              "indices": {"daily": "美股四大指數", "weekly": "上週四大指數"}[kind],
              "stocks": {"daily": "大型股漲跌", "weekly": "上週個股漲跌"}[kind],
-             "taiwan": script["taiwan"].get("heading") or "今天美股及台股看什麼", "closing": "總結"}
+             "taiwan": script["taiwan"].get("heading") or "今天美股及台股看什麼", "closing": "總結",
+             "calendar": "本週重點行事曆"}
     out, frame = [], 0
     for scene in scenes:
         key = scene["key"]

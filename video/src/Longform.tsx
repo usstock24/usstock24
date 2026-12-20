@@ -190,7 +190,7 @@ const CalendarScene: React.FC<{calendar: WeekCalendar}> = ({calendar}) => {
     <>
       <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}>
         <Heading label="本週重點行事曆" sub={`${calendar.range} · 台灣時間`} />
-        {calendar.note && <span style={{fontSize: 30, color: C.muted}}>{calendar.note}</span>}
+        {calendar.note && <span style={{fontSize: 30, color: C.muted, whiteSpace: 'nowrap'}}>{calendar.note}</span>}
       </div>
       {calendar.days.map((day, i) => {
         const style = useEnter(8 + i * 6);

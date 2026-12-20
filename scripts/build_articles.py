@@ -142,6 +142,8 @@ def article_page(article: dict, newer: dict | None, older: dict | None) -> str:
                 f'<th scope="col">收盤（美元）</th><th scope="col">{"近 7 日" if weekly else "當日漲跌"}</th></tr></thead>'
                 f'<tbody>{rows}</tbody></table>' + paragraphs(article["stocksText"]))
     for section in [*article["news"], article["taiwan"]]:
+        if section is article["taiwan"] and article.get("calendar"):
+            body.append(calendar_table(article["calendar"]) + paragraphs(article.get("calendarText", "")))
         points = "".join(f"<li>{escape(p)}</li>" for p in section["points"])
         source = section["source"]
         body.append(f'<h2>{escape(section["heading"])}</h2><ul class="points">{points}</ul>'
@@ -164,6 +166,18 @@ def article_page(article: dict, newer: dict | None, older: dict | None) -> str:
              "image": [image], "inLanguage": "zh-Hant", "mainEntityOfPage": f"{BASE}/{path}",
              "author": organization, "publisher": organization}]
     return page(title, summary[:110], path, "\n".join(body), image, data, "article")
+
+
+def calendar_table(calendar: dict) -> str:
+    """一週回顧的「本週重點行事曆」表格。"""
+    rows = "".join(
+        f'<tr><th scope="row">{escape(day["date"])}（{escape(day["weekday"])}）{escape(e.get("time", ""))}</th>'
+        f'<td>{"財報：" if e["kind"] == "財報" else ""}{escape(e["title"])}{" ★" if e.get("star") else ""}</td>'
+        f'<td>{escape(e.get("forecast", "－") + "／" + e.get("previous", "－")) if e.get("forecast") or e.get("previous") else ""}</td></tr>'
+        for day in calendar["days"] for e in day["events"])
+    note = f'<p class="source">{escape(calendar["note"])}</p>' if calendar.get("note") else ""
+    return (f'<h2>本週重點行事曆（{escape(calendar["range"])}）</h2><table><thead><tr><th scope="col">台灣時間</th>'
+            f'<th scope="col">重點</th><th scope="col">預估／前值</th></tr></thead><tbody>{rows}</tbody></table>{note}')
 
 
 VIDEO_SCRIPT = """<script>
@@ -251,6 +265,8 @@ def save_article(script: dict, data: dict, record: dict, now: datetime) -> Path:
         "movers": data["movers"], "intro": script["intro"], "indicesText": script["indices"],
         "stocksText": script["stocks"], "news": script["news"], "taiwan": script["taiwan"], "closing": script["closing"],
     }
+    if data.get("calendar"):
+        article["calendar"], article["calendarText"] = data["calendar"], script.get("calendar", "")
     if record.get("youtube"):
         article["youtube"] = record["youtube"]
     ARTICLES.mkdir(parents=True, exist_ok=True)
