@@ -161,6 +161,7 @@ jobs:
           cp -r index.html privacy.html terms.html threads-draft.html google*.html css js data videos _site/
           cp brand/share.png brand/favicon.png _site/
           touch _site/.nojekyll
+          python scripts/post_images.py _site || echo "貼文圖片略過"
           python scripts/build_articles.py _site
           python scripts/build_sitemap.py _site
       - uses: actions/upload-pages-artifact@v3

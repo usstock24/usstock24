@@ -15,6 +15,7 @@ textarea{width:100%;min-height:76px;resize:vertical;font:inherit;color:var(--ink
 .row{display:flex;gap:10px;margin-top:14px}.btn{flex:1;min-height:48px;display:grid;place-items:center;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
 .btn.main{background:var(--peach);border-color:var(--peach);color:var(--on-peach)}.btn:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .count{font-size:14px;color:var(--muted);margin-top:10px}.count.over{color:var(--warn)}
+img.pic{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
 label.check{display:flex;align-items:center;gap:8px;color:var(--ink)}label.check input{width:20px;height:20px}
 section{margin:0 0 28px}h2{font-size:20px;margin:8px 0 0;color:var(--blue)}h2+.sub{margin-top:0}
 details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;color:var(--muted)}details article{margin-top:12px}
@@ -108,7 +109,22 @@ function textCard(name, note, text, extra = []) {
   return box;
 }
 
-// Facebook 粉專：早上一則（貼文、影片檔、留言）
+// 貼文用的圖片（當天長影片的封面）：預覽＋下載；圖片還沒準備好就不顯示
+async function imageCard(draft) {
+  const video = (await sources())[0].find(v => v.date === draft.date);
+  if (!video) return [];
+  const src = `img/post/${draft.date}.jpg`;
+  if (!(await fetch(src, {method: 'HEAD', cache: 'no-store'}).catch(() => null))?.ok) return [];
+  const box = el('article'), head = el('div', 'head'), pic = el('img', 'pic'), row = el('div', 'row');
+  head.append(el('b', '', '貼文圖片'), el('span', '', draft.kind === 'weekly' ? '和 Facebook 貼文一起發' : '發一般貼文時用，Reels 不用放'));
+  pic.src = src; pic.alt = `${video.title}（影片封面）`;
+  const save = el('a', 'btn main', '下載圖片'); save.href = src; save.download = `美股觀測站_${draft.date}.jpg`;
+  row.append(save);
+  box.append(head, pic, row, el('div', 'count', '手機和 iPad 也可以長按圖片儲存。'));
+  return [box];
+}
+
+// Facebook 粉專：早上一則（貼文、圖片、影片檔、留言）
 async function facebookCards(draft, links) {
   if (!draft.facebook) return [];
   const extra = [];
@@ -119,6 +135,7 @@ async function facebookCards(draft, links) {
   const long = links.find(l => !l.url.includes('/shorts/'));
   const comment = [long && `${long.lead}\n${long.url}`, `每天帶你看懂美股，完整影片都在 YouTube，免費訂閱 👇\n${SUBSCRIBE}`].filter(Boolean).join('\n\n');
   return [textCard('Facebook 貼文', extra.length ? '和影片一起發成 Reels' : '發在粉絲專頁', `${draft.facebook}\n\n${draft.posts[0].question}\n留言告訴我你的看法。`, extra),
+          ...await imageCard(draft),
           textCard('Facebook 留言', '貼在自己的貼文底下', comment)];
 }
 
