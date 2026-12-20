@@ -1,0 +1,23 @@
+# 檢查 Threads 授權能不能用：讀帳號、建立一則不發佈的草稿，不會公開任何內容。
+name: 檢查 Threads 授權
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: |
+          if [ -z "$THREADS_TOKEN" ]; then echo "::error::還沒有設定 THREADS_TOKEN"; exit 1; fi
+          python scripts/post_threads.py --check

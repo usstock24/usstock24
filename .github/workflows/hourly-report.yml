@@ -156,12 +156,14 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           CF_ANALYTICS_TOKEN: ${{ vars.CF_ANALYTICS_TOKEN }}   # Cloudflare Web Analytics，沒設定就不加統計
+          THREADS_AUTO: ${{ vars.THREADS_AUTO }}
         run: |
           mkdir _site
           cp -r index.html privacy.html terms.html threads-draft.html google*.html css js data videos _site/
           cp brand/share.png brand/favicon.png _site/
           touch _site/.nojekyll
           python scripts/post_images.py _site || echo "貼文圖片略過"
+          if [ "$THREADS_AUTO" = "on" ]; then echo '{"on":true}' > _site/data/threads-auto.json; fi
           python scripts/build_articles.py _site
           python scripts/build_sitemap.py _site
       - uses: actions/upload-pages-artifact@v3
@@ -178,3 +180,21 @@ jobs:
       - id: deploy-retry
         if: ${{ !cancelled() && steps.deploy.outcome == 'failure' }}
         uses: actions/deploy-pages@v4
+
+      # 自動發 Threads（變數 THREADS_AUTO=on 才會執行）：放在部署之後，等影片公開再發文，並把猜漲跌的答案回覆在原貼文。
+      - name: 自動發 Threads
+        if: ${{ !cancelled() && vars.THREADS_AUTO == 'on' }}
+        continue-on-error: true
+        env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          THREADS_AUTO: ${{ vars.THREADS_AUTO }}
+        run: python scripts/post_threads.py
+      - name: 存回發文紀錄
+        if: ${{ !cancelled() && vars.THREADS_AUTO == 'on' }}
+        run: |
+          git add data/threads.json
+          for f in data/threads-token.enc data/threads-token.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          if git diff --cached --quiet; then echo "沒有新的發文紀錄"; exit 0; fi
+          git commit -m "Threads 發文紀錄 $(TZ=Asia/Taipei date '+%m/%d %H:%M')"
+          git pull --rebase
+          git push

@@ -57,6 +57,7 @@ async function getJSON(path) {
   return res.json();
 }
 
+let AUTO = false;  // 有沒有開啟 Threads 自動發文
 let SOURCES = null;
 async function sources() {
   if (!SOURCES) SOURCES = Promise.all([getJSON('data/longform.json').then(j => j.videos).catch(() => []),
@@ -196,10 +197,22 @@ const heading = d => {
   return [el('h2', '', `${time}${seriesName(d)}`), el('p', 'sub', d.title)];
 };
 
+// 自動發文的狀態：避免和程式重複發
+function autoNote(draft) {
+  if (draft.threads) {
+    const note = el('p', 'warn', '✅ 這則已經發到 Threads，不用再發。'), link = el('a', '', '看貼文');
+    if (draft.threads.url) { link.href = draft.threads.url; link.target = '_blank'; link.rel = 'noopener'; note.append(' ', link); }
+    return [note];
+  }
+  if (!AUTO) return [];
+  const due = draft.kind === 'weekly' ? '07:31' : slotOf(draft).slice(11, 14) + '01';
+  return [el('p', 'warn', `🤖 重點版會在 ${due} 左右自動發文，不用手動發。想自己發的話，請在那之前發，程式就不會重複。`)];
+}
+
 // Threads：今天的每個時段一段（兩版草稿、發文後的留言）
 async function threadsSection(draft) {
   const box = el('section'), links = await findLinks(draft);
-  box.append(...heading(draft), ...draft.posts.map((p, i) => card(p, i, `${draft.date}-${hourOf(draft)}`, links)));
+  box.append(...heading(draft), ...autoNote(draft), ...draft.posts.map((p, i) => card(p, i, `${draft.date}-${hourOf(draft)}`, links)));
   box.append(links.length ? replyCard(links)
     : el('p', 'sub', '這個時段的影片還沒公開，公開後重新整理，這裡會出現留言文字和連結。'));
   return box;
@@ -237,6 +250,7 @@ showPane();
   const sub = document.getElementById('sub'), notice = document.getElementById('notice');
   try {
     const drafts = (await getJSON('data/threads.json')).drafts;
+    AUTO = await getJSON('data/threads-auto.json').then(j => j.on).catch(() => false);
     if (!drafts.length) throw new Error('empty');
     const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei'}).format(new Date());
     const day = drafts[0].date;
