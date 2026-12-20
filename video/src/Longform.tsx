@@ -12,6 +12,10 @@ type Scene = {key: string; frames: number; captions: Caption[]};
 type Section = {heading: string; source: string; points: string[]};
 type IndexSeries = {name: string; close: number; change: number; history: number[]; dates: string[]};
 type Mover = {code: string; name: string; price: number; change: number};
+// 本週重點行事曆：一天一張卡，事件依台灣時間排列。forecast／previous 只有經濟數據才有。
+type CalendarEvent = {kind: '數據' | '聯準會' | '財報' | '台灣' | '休市'; title: string; time?: string; forecast?: string; previous?: string; star?: boolean};
+type CalendarDay = {date: string; weekday: string; events: CalendarEvent[]};
+export type WeekCalendar = {range: string; note?: string; days: CalendarDay[]};
 export type LongformProps = {
   dateLabel: string;
   title: string;
@@ -22,6 +26,7 @@ export type LongformProps = {
   movers: Mover[];
   news: Section[];
   taiwan: Section;
+  calendar?: WeekCalendar; // 一週回顧才有
   closing?: string; // 總結那段的文字
   scenes: Scene[];
 };
@@ -167,6 +172,60 @@ const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props,
   );
 };
 
+const KIND_STYLE: Record<CalendarEvent['kind'], {background: string; color: string}> = {
+  數據: {background: '#dcefff', color: '#1f5f96'},
+  聯準會: {background: '#e9e3fb', color: '#5a43a3'},
+  財報: {background: '#ffe6d8', color: '#b34a1f'},
+  台灣: {background: '#dbf3ea', color: '#0c6b4d'},
+  休市: {background: '#e8edf2', color: '#4f6577'},
+};
+
+const CalendarScene: React.FC<{calendar: WeekCalendar}> = ({calendar}) => {
+  const rows = calendar.days.reduce((n, d) => n + d.events.length, 0);
+  // 事件多的週次縮小行高與字級，整週仍放得進一個畫面
+  const row = Math.min(68, Math.floor((600 - calendar.days.length * 30) / Math.max(1, rows)));
+  const size = Math.min(40, Math.floor(row * 0.64));
+  const columns = '120px 116px 1fr 250px 250px';
+  return (
+    <>
+      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}>
+        <Heading label="本週重點行事曆" sub={`${calendar.range} · 台灣時間`} />
+        {calendar.note && <span style={{fontSize: 30, color: C.muted}}>{calendar.note}</span>}
+      </div>
+      {calendar.days.map((day, i) => {
+        const style = useEnter(8 + i * 6);
+        return (
+          <div key={day.date} style={{...style, display: 'grid', gridTemplateColumns: '236px 1fr', background: C.panel,
+            border: `2px solid ${C.line}`, borderRadius: 18, boxShadow: SHADOW, marginBottom: 14, overflow: 'hidden'}}>
+            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, background: '#fff0e7', whiteSpace: 'nowrap'}}>
+              <span style={{fontSize: 40, fontWeight: 900}}>{day.date}</span>
+              <span style={{fontSize: 30, fontWeight: 800, color: C.blue}}>{day.weekday}</span>
+            </div>
+            <div style={{padding: '6px 28px'}}>
+              {day.events.map((event, j) => (
+                <div key={j} style={{display: 'grid', gridTemplateColumns: columns, alignItems: 'center', gap: 18, height: row,
+                  fontSize: size, whiteSpace: 'nowrap'}}>
+                  <span style={{color: C.muted, fontWeight: 700, fontSize: size * 0.88}}>{event.time ?? ''}</span>
+                  <span style={{...KIND_STYLE[event.kind], borderRadius: 999, textAlign: 'center', fontSize: size * 0.68, fontWeight: 800, padding: '3px 0'}}>{event.kind}</span>
+                  <span style={{fontWeight: 800, gridColumn: event.forecast || event.previous ? undefined : '3 / -1'}}>
+                    {event.title}{event.star && <span style={{color: C.blue}}> ★</span>}
+                  </span>
+                  {(event.forecast || event.previous) && (
+                    <>
+                      <span><span style={{color: C.muted, fontSize: size * 0.72}}>預估 </span><b>{event.forecast ?? '－'}</b></span>
+                      <span><span style={{color: C.muted, fontSize: size * 0.72}}>前值 </span><b>{event.previous ?? '－'}</b></span>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
 const SummaryScene: React.FC<{text: string}> = ({text}) => {
   const body = useEnter(8);
   return (
@@ -184,6 +243,7 @@ const SceneBody: React.FC<{scene: Scene; props: LongformProps}> = ({scene, props
   if (scene.key === 'indices') return <IndicesScene props={props} />;
   if (scene.key === 'stocks') return <StocksScene props={props} />;
   if (scene.key === 'taiwan') return <PointsScene section={props.taiwan} label={props.taiwan.heading} />;
+  if (scene.key === 'calendar') return props.calendar ? <CalendarScene calendar={props.calendar} /> : null;
   const index = Number(scene.key.replace('news', ''));
   return <PointsScene section={props.news[index]} label={`重點新聞 ${index + 1}／${props.news.length}`} />;
 };
