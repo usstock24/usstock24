@@ -54,7 +54,13 @@ SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文�
 
 每則的欄位：
 - body：60 到 150 字，2 到 4 個短段落，段落之間用一個空行。像真人聊天，句子短，不要新聞稿口吻。
-- question：最後一句，問讀者一個具體、容易回答的問題，30 字以內。不要問「你怎麼看」這種空泛的問題。
+- question：最後一句，請讀者猜漲跌，30 字以內，一眼就能用幾個字回答。要有明確的時間（依今天星期幾與台股、美股下一次開盤：「今天」「明天」「週一」「今晚」「本週」）。
+  兩則要用不同的問法，從下面挑，並換成當天主題裡的市場、族群或公司：
+  - 猜大盤：「你覺得週一台股會漲還是會跌？」「今晚那斯達克收紅還是收黑？」
+  - 猜族群：「記憶體族群明天會止跌還是續跌？」「本週半導體會續漲還是拉回？」
+  - 猜個股：「你覺得今天哪一檔半導體股會漲最多？」「台積電明天會漲還是會跌？」「這週哪一檔最可能跌？」
+  漲和跌兩種答案都要問得中立，不暗示哪個答案對，也不要問讀者買了什麼、要不要買賣。
+  不要問「最先看哪一檔」「會先看什麼」「你怎麼看」「有沒有遇過」這類問題。一句只問一個市場，不要把台股和美股放在一起比。
 - topic：最適合的主題。
 
 規則：
@@ -138,9 +144,15 @@ def source_for(now: datetime, kind: str, report: dict | None) -> str:
     return "\n\n".join(lines)
 
 
+GUESS = re.compile(r"漲|跌|收紅|收黑|走高|走低|反彈|拉回")
+WATCHING = re.compile(r"先看|最想看|會看哪|看哪一?檔|關注哪|盯哪")
+
+
 def validate(answer: dict, source: str) -> list[str]:
     problems = []
     posts = answer.get("posts") or []
+    if len({p["question"].strip() for p in posts}) < len(posts):
+        problems.append("兩則的 question 不可以相同")
     if len(posts) != 2:
         problems.append(f"posts 要剛好 2 則（目前 {len(posts)} 則）")
     allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED
@@ -151,6 +163,8 @@ def validate(answer: dict, source: str) -> list[str]:
             problems.append(f"第 {i} 則 body 有 {size} 字，要在 60 到 150 字左右")
         if len(post["question"]) > QUESTION_MAX:
             problems.append(f"第 {i} 則 question 太長，請縮到 30 字以內")
+        if not GUESS.search(post["question"]) or WATCHING.search(post["question"]):
+            problems.append(f"第 {i} 則 question「{post['question']}」要改成請讀者猜大盤、族群或個股會漲還是會跌，不要問看哪一檔")
         for number in g.numbers_in(text) - allowed:
             problems.append(f"第 {i} 則的數字「{number}」在資料裡找不到")
         if len(re.findall(r"\d[\d,]*\.\d+", text)) > NUMBERS_MAX:
@@ -205,6 +219,10 @@ def main() -> int:
             return 0
 
     source = source_for(now, kind, report)
+    asked = [p["question"] for d in drafts if d["date"] != day or draft_slot(d) != (report["slot"] if report else "weekly")
+             for p in d["posts"]][:8]
+    if asked:
+        source += "\n\n## 最近問過的問題（question 不要重複同樣的句子）\n" + "\n".join(f"- {q}" for q in asked)
     prompt = source
     for attempt in range(ATTEMPTS):
         answer = ask(prompt)
