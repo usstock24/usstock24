@@ -573,6 +573,9 @@ function renderDaily(data) {
   section.hidden = false;
   const id = latest.youtube.id;
   const player = query('#daily-player');
+  const watch = query('#daily-watch');
+  watch.href = latest.youtube.url || 'https://youtu.be/'+id;
+  watch.hidden = false;
   const play = (start = 0) => {
     player.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&start='+start+'" title="'+(latest.series || '美股收盤總整理')+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   };

@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://usstock24.net/">
 <meta property="og:image" content="https://usstock24.net/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/styles.css?v=20261218e">
+<link rel="stylesheet" href="css/styles.css?v=20261220a">
 </head>
 <body>
 <header class="top"><div class="shell mast"><a class="brand" href="#overview"><span class="logo">↗</span><span>美股觀測站<span class="brand24">24H</span></span></a><nav aria-label="主選單"><a href="#overview">市場總覽</a><a href="#daily">今天重點</a><a href="#reports">每日三報</a><a href="#stocks">市值排行</a></nav><div class="timezone">台北 <time id="clock"></time></div></div></header>
@@ -24,9 +24,12 @@
 <section id="indices" class="indices" aria-label="四大指數"></section>
 
 <section class="panel daily" id="daily" data-articles="<!-- 文章日期 -->" aria-labelledby="daily-title">
-<div class="panel-head"><div><div class="eyebrow">週二到週日早上 7:30 更新</div><h2 id="daily-title">美股收盤總整理</h2></div><a class="yt-btn yt-sub" href="https://www.youtube.com/@usstock24?sub_confirmation=1" target="_blank" rel="noopener">訂閱 YouTube 頻道</a></div>
+<div class="panel-head"><div><div class="eyebrow">週二到週日早上 7:30 更新</div><h2 id="daily-title">美股收盤總整理</h2></div></div>
 <div class="daily-body">
+<div class="daily-watch">
 <div class="daily-player" id="daily-player"></div>
+<p class="yt-links"><a id="daily-watch" class="yt-btn" target="_blank" rel="noopener" hidden>▶ 在 YouTube 觀看</a><a class="yt-btn yt-sub" href="https://www.youtube.com/@usstock24?sub_confirmation=1" target="_blank" rel="noopener">訂閱 YouTube 頻道</a><a class="yt-btn" href="https://www.threads.com/@usstock24h" target="_blank" rel="noopener">追蹤 Threads</a><a class="yt-btn" href="https://www.facebook.com/usstock24h" target="_blank" rel="noopener">追蹤 Facebook</a></p>
+</div>
 <div class="daily-info">
 <p class="muted" id="daily-date"></p>
 <h3 id="daily-headline">載入中</h3>
@@ -111,5 +114,5 @@
 </main>
 <dialog id="video-dialog"><div class="modal-head"><h2 id="video-title">美股快報</h2><button id="close-video" aria-label="關閉快報">×</button></div><video id="report-video" class="report-video" controls playsinline preload="none" hidden></video><div id="slide" class="slide"></div><progress id="progress" max="45" value="0" aria-label="影片進度"></progress><button id="toggle-video" class="submit">暫停</button></dialog>
 <script src="js/data.js?v=20261212a"></script>
-<script src="js/app.js?v=20261218d"></script>
+<script src="js/app.js?v=20261220a"></script>
 </body></html>
