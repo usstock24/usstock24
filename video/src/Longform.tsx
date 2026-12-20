@@ -133,15 +133,32 @@ const PointsScene: React.FC<{section: Section; label: string}> = ({section, labe
   );
 };
 
+// 標題用空格隔開各個內容。每個內容整段留在同一行，只在內容之間換行；太長放不下時縮小字級。
+const TITLE_WIDTH = 1600;
+const titlePhrases = (title: string) => title.trim().split(/\s+/).reduce<string[]>((out, word) => {
+  // 「S&P 500」「AI PC」這類英數字之間的空格不算分隔
+  const last = out[out.length - 1];
+  if (last && /[A-Za-z0-9&]$/.test(last) && /^[A-Za-z0-9]/.test(word)) out[out.length - 1] = `${last} ${word}`;
+  else out.push(word);
+  return out;
+}, []);
+const titleSize = (phrases: string[], max: number) => {
+  const units = Math.max(1, ...phrases.map((p) => [...p].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 0.7 : 1), 0)));
+  return Math.min(max, Math.floor(TITLE_WIDTH / units));
+};
+
 const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props, closing}) => {
   const a = useEnter(0), b = useEnter(8), c = useEnter(16);
+  const phrases = titlePhrases(props.title);
   return (
     <div style={{display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%'}}>
       <div style={{...a, fontSize: 40, color: C.blue, fontWeight: 800, letterSpacing: 6}}>
         {closing ? '感謝收看' : (props.series ?? '美股收盤總整理')}
       </div>
-      <div style={{...b, fontSize: closing ? 96 : 104, fontWeight: 900, lineHeight: 1.2, margin: '28px 0', maxWidth: 1600}}>
-        {closing ? '免費提供即時資訊，按讚加訂閱支持一下！' : props.title}
+      <div style={{...b, fontSize: closing ? 96 : titleSize(phrases, 104), fontWeight: 900, lineHeight: 1.2, margin: '28px 0', maxWidth: TITLE_WIDTH, textWrap: closing ? undefined : 'balance'}}>
+        {closing ? '免費提供即時資訊，按讚加訂閱支持一下！' : phrases.map((phrase, i) => (
+          <React.Fragment key={i}>{i > 0 && ' '}<span style={{display: 'inline-block', whiteSpace: 'nowrap'}}>{phrase}</span></React.Fragment>
+        ))}
       </div>
       <div style={{...c, fontSize: 40, color: C.muted}}>
         {closing ? '行情每小時更新 · usstock24.net' : `${props.dateLabel} · 台灣時間早上 7:30`}
