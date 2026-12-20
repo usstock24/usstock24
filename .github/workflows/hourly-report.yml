@@ -118,6 +118,12 @@ jobs:
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
         run: python scripts/make_threads_draft.py ${{ inputs.threads && '--force' || '' }}
 
+      # 昨天或今早問的「猜漲跌」，收盤後由程式查收盤價、寫好公布答案的文字。
+      - name: 猜漲跌公布答案
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python scripts/guess.py
+
       - name: 刪除授權檔
         if: always()
         run: rm -rf .secrets

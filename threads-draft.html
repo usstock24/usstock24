@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>今天的 Threads 草稿｜美股觀測站 24H</title>
+<title>今天的貼文草稿｜美股觀測站 24H</title>
 <style>
 :root{color-scheme:light;--bg:#f6fbff;--panel:#ffffff;--line:#dceaf5;--ink:#23384a;--muted:#5f7689;--blue:#cf5a2c;--peach:#ff8a5c;--on-peach:#3a1d10;--warn:#9a5b00}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
@@ -20,14 +20,17 @@ section{margin:0 0 28px}h2{font-size:20px;margin:8px 0 0;color:var(--blue)}h2+.s
 details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;color:var(--muted)}details article{margin-top:12px}
 </style></head>
 <body><main>
-<h1 id="title">今天的 Threads 草稿</h1>
+<h1 id="title">今天的貼文草稿</h1>
 <p class="sub" id="sub">讀取中</p>
 <div id="notice" class="warn" hidden></div>
+<div id="answers"></div>
 <div id="today"></div>
 <div id="older"></div>
 </main>
 <script>
 const LIMIT = 500, NAMES = ['重點版', '好奇版'];
+const SUBSCRIBE = 'https://www.youtube.com/@usstock24?sub_confirmation=1';
+const HIT = '猜對了 👏 下一題也來猜猜看！', MISS = '這次差一點 💪 下一題再來！';
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 const label = iso => { const d = new Date(iso + 'T12:00:00+08:00'); return new Intl.DateTimeFormat('zh-TW', {timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'long'}).format(d); };
 
@@ -83,7 +86,7 @@ const linkText = links => links.map(l => `${l.lead}\n${l.url}`).join('\n\n');
 function replyCard(links) {
   const text = linkText(links);
   const box = el('article'), head = el('div', 'head');
-  head.append(el('b', '', '發文後的留言'), el('span', '', '貼在自己的貼文底下'));
+  head.append(el('b', '', 'Threads 發文後的留言'), el('span', '', '貼在自己的貼文底下'));
   const preview = el('p', 'text', text), row = el('div', 'row');
   const copy = el('button', 'btn main', '複製'); copy.type = 'button';
   copy.addEventListener('click', () => copyText(copy, text, preview));
@@ -93,10 +96,51 @@ function replyCard(links) {
   return box;
 }
 
+// 一段固定文字＋複製按鈕；extra 是其他按鈕
+function textCard(name, note, text, extra = []) {
+  const box = el('article'), head = el('div', 'head');
+  head.append(el('b', '', name), el('span', '', note));
+  const preview = el('p', 'text', text), row = el('div', 'row');
+  const copy = el('button', 'btn main', '複製'); copy.type = 'button';
+  copy.addEventListener('click', () => copyText(copy, text, preview));
+  row.append(copy, ...extra);
+  box.append(head, preview, row);
+  return box;
+}
+
+// Facebook 粉專：早上一則（貼文、影片檔、留言）
+async function facebookCards(draft, links) {
+  if (!draft.facebook) return [];
+  const extra = [];
+  if (draft.kind !== 'weekly') {
+    const video = (await sources())[1].find(r => r.slot === slotOf(draft))?.video;
+    if (video) { const a = el('a', 'btn', '下載影片'); a.href = video; a.download = ''; extra.push(a); }
+  }
+  const long = links.find(l => !l.url.includes('/shorts/'));
+  const comment = [long && `${long.lead}\n${long.url}`, `每天早上的美股整理都在 YouTube，免費訂閱 👇\n${SUBSCRIBE}`].filter(Boolean).join('\n\n');
+  return [textCard('Facebook 貼文', extra.length ? '和影片一起發成 Reels' : '發在粉絲專頁', `${draft.facebook}\n\n${draft.posts[0].question}\n留言告訴我您的看法。`, extra),
+          textCard('Facebook 留言', '貼在自己的貼文底下', comment)];
+}
+
+// 猜漲跌的答案：只列最近 24 小時內揭曉的
+function answerSection(drafts) {
+  const found = drafts.flatMap(d => d.posts.map((p, i) => ({d, p, i}))).filter(({p}) => p.answer && Date.now() - Date.parse(p.answer.at) < 864e5)
+    .sort((a, b) => Date.parse(b.p.answer.at) - Date.parse(a.p.answer.at));
+  if (!found.length) return;
+  const box = el('section');
+  box.append(el('h2', '', '公布答案'), el('p', 'sub', '只回覆你有發的那幾則，貼在原本的貼文底下。Facebook 只回覆早上那則的「重點版」答案。'));
+  for (const {d, p, i} of found) {
+    const time = slotOf(d) === 'weekly' ? '一週回顧' : slotOf(d).slice(11, 16);
+    box.append(textCard('回覆這則', `${label(d.date)} ${time} ${NAMES[i]}`, p.answer.text));
+  }
+  box.append(textCard('回給猜對的人', '每個留言都可以用', HIT), textCard('回給沒猜對的人', '每個留言都可以用', MISS));
+  document.getElementById('answers').append(box);
+}
+
 function card(post, i, key, links = []) {
   const box = el('article');
   const head = el('div', 'head');
-  head.append(el('b', '', NAMES[i] || '草稿'), el('span', '', '主題填：' + post.topic));
+  head.append(el('b', '', 'Threads ' + (NAMES[i] || '草稿')), el('span', '', '主題填：' + post.topic));
   const preview = el('p', 'text');
   const id = `view-${key}-${i}`;
   const lab = el('label', '', '你的一句看法（會放在問題前面，可不填）'); lab.htmlFor = id;
@@ -137,6 +181,7 @@ async function section(draft) {
   box.append(...draft.posts.map((p, i) => card(p, i, key, links)));
   box.append(links.length ? replyCard(links)
     : el('p', 'sub', '這個時段的影片還沒公開，公開後重新整理，這裡會出現留言文字和連結。'));
+  box.append(...await facebookCards(draft, links));
   return box;
 }
 
@@ -148,12 +193,13 @@ async function section(draft) {
     const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei'}).format(new Date());
     const day = drafts[0].date;
     if (day !== today) {
-      document.getElementById('title').textContent = '最近一次的 Threads 草稿';
+      document.getElementById('title').textContent = '最近一次的貼文草稿';
       notice.hidden = false;
       notice.textContent = `今天的草稿還沒好，下面是 ${label(day)} 的，數字可能過時。早上的草稿約 8 點前更新。`;
     }
     const current = drafts.filter(d => d.date === day), rest = drafts.filter(d => d.date !== day);
     sub.textContent = `${label(day)}・共 ${current.length} 則，最新的在最上面`;
+    answerSection(drafts);
     for (const d of current) document.getElementById('today').append(await section(d));
     for (const d of rest) {
       const box = el('details');

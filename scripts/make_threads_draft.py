@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""每則 Shorts 都寫好兩版 Threads 貼文草稿，存到 data/threads.json，給 threads-draft.html 顯示。
+"""每則 Shorts 都寫好兩版 Threads 貼文草稿（早上另有一則 Facebook 貼文），存到 data/threads.json，給 threads-draft.html 顯示。
 
   python scripts/make_threads_draft.py            # 排程用：重點時段的快報做好後、這個時段還沒寫過才做
   python scripts/make_threads_draft.py --force    # 立刻重寫最近一個重點時段的草稿
@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import compare  # noqa: E402
+import guess as gs  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_longform as lf  # noqa: E402
 from slots import MORNING_HOUR, TAIPEI, key_series, short_series, taiwan_session  # noqa: E402
@@ -40,10 +41,19 @@ SCHEMA = {
     "properties": {"posts": {"type": "array", "items": {
         "type": "object",
         "properties": {"body": {"type": "string"}, "question": {"type": "string"},
-                       "topic": {"type": "string", "enum": TOPICS}},
-        "required": ["body", "question", "topic"], "additionalProperties": False}}},
+                       "topic": {"type": "string", "enum": TOPICS}, "guess": gs.SCHEMA},
+        "required": ["body", "question", "topic", "guess"], "additionalProperties": False}}},
     "required": ["posts"], "additionalProperties": False,
 }
+
+FACEBOOK_CHARS = (90, 300)
+FACEBOOK_NUMBERS = 6
+FACEBOOK_NOTE = """## 另外寫一則 Facebook 貼文（facebook 欄位）
+和早上的影片一起發在粉絲專頁，讀者多半是 50 歲以上、有在看台股的人。
+- 130 到 220 字。第一行是一句話重點（20 字以內），會決定讀者要不要點開。
+- 空一行後列 3 點，每點一行、以「・」開頭，一點只講一件事、最多 2 個數字；至少一點講和台股的關係。
+- 用完整、好懂的句子，不用網路用語、英文縮寫或專有名詞；一定要用時用幾個字解釋。語氣親切有禮，不用表情符號。
+- 最後不要寫問題（程式會接上第 1 則的 question）。其他規則和 Threads 相同，可以用「・」。"""
 
 SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文草稿。讀者是台灣的上班族投資人，用手機滑 Threads。
 帳號主人會在草稿後面加上自己的一句看法，再自己發布。
@@ -62,6 +72,11 @@ SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文�
   漲和跌兩種答案都要問得中立，不暗示哪個答案對，也不要問讀者買了什麼、要不要買賣。
   不要問「最先看哪一檔」「會先看什麼」「你怎麼看」「有沒有遇過」這類問題。一句只問一個市場，不要把台股和美股放在一起比。
 - topic：最適合的主題。
+- guess：收盤後程式會依這個設定自動公布答案，要和 question 問的完全一致。代號與日期說法見資料最後的「問題的對答案設定」。
+  - kind：direction＝猜漲或跌；most_up＝猜哪一檔漲最多；most_down＝猜哪一檔跌最多。
+  - symbols：猜大盤或個股填 1 個代號；猜族群填 2 到 4 檔代表股；猜哪一檔時填 3 到 6 檔候選，question 要把候選的名稱寫出來或寫明族群。
+    清單裡找不到兩檔以上代表股的族群就不要問。
+  - period：next＝下一次收盤；week＝整週。
 
 規則：
 - 只能用資料裡的數字、公司、事件與原因；資料沒寫原因就不要猜。漲跌幅照抄，保留小數。每則最多 3 個數字。
@@ -148,7 +163,7 @@ GUESS = re.compile(r"漲|跌|收紅|收黑|走高|走低|反彈|拉回")
 WATCHING = re.compile(r"先看|最想看|會看哪|看哪一?檔|關注哪|盯哪")
 
 
-def validate(answer: dict, source: str) -> list[str]:
+def validate(answer: dict, source: str, asked: datetime, facebook: bool) -> list[str]:
     problems = []
     posts = answer.get("posts") or []
     if len({p["question"].strip() for p in posts}) < len(posts):
@@ -165,6 +180,7 @@ def validate(answer: dict, source: str) -> list[str]:
             problems.append(f"第 {i} 則 question 太長，請縮到 30 字以內")
         if not GUESS.search(post["question"]) or WATCHING.search(post["question"]):
             problems.append(f"第 {i} 則 question「{post['question']}」要改成請讀者猜大盤、族群或個股會漲還是會跌，不要問看哪一檔")
+        problems += [f"第 {i} 則：{p}" for p in gs.problems(post["question"], post["guess"], asked)]
         for number in g.numbers_in(text) - allowed:
             problems.append(f"第 {i} 則的數字「{number}」在資料裡找不到")
         if len(re.findall(r"\d[\d,]*\.\d+", text)) > NUMBERS_MAX:
@@ -177,16 +193,35 @@ def validate(answer: dict, source: str) -> list[str]:
                 problems.append(f"第 {i} 則出現不可使用的字眼「{word}」")
         if re.search(r"https?://|www\.|#", text):
             problems.append(f"第 {i} 則不可有網址或主題標籤")
+    if facebook:
+        text = answer["facebook"]
+        if not FACEBOOK_CHARS[0] <= len(text) <= FACEBOOK_CHARS[1]:
+            problems.append(f"facebook 有 {len(text)} 字，要在 130 到 220 字左右")
+        if len(re.findall(r"(?m)^・", text)) != 3:
+            problems.append("facebook 要剛好 3 點，每點一行、以「・」開頭")
+        for number in g.numbers_in(text) - allowed:
+            problems.append(f"facebook 的數字「{number}」在資料裡找不到")
+        if len(re.findall(r"\d[\d,]*\.\d+", text)) > FACEBOOK_NUMBERS:
+            problems.append("facebook 數字太多，最多 6 個")
+        if compare.mixed(text):
+            problems.append(f"facebook 的{compare.mixed(text)}")
+        problems += [f"facebook 出現不可使用的字眼「{word}」" for word in g.BANNED_WORDS if word in text]
+        if re.search(r"https?://|www\.|#", text):
+            problems.append("facebook 不可有網址或主題標籤")
     return problems
 
 
-def ask(prompt: str) -> dict:
+def ask(prompt: str, facebook: bool) -> dict:
     import anthropic
 
+    system, schema = SYSTEM, SCHEMA
+    if facebook:
+        system = f"{SYSTEM}\n\n{FACEBOOK_NOTE}"
+        schema = {**SCHEMA, "properties": {**SCHEMA["properties"], "facebook": {"type": "string"}}, "required": ["posts", "facebook"]}
     response = anthropic.Anthropic().beta.messages.create(
-        model=g.MODEL, max_tokens=8000, system=SYSTEM,
+        model=g.MODEL, max_tokens=8000, system=system,
         messages=[{"role": "user", "content": prompt}],
-        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": schema}},
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
     )
     if response.stop_reason in ("refusal", "max_tokens"):
@@ -197,9 +232,10 @@ def ask(prompt: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--force", action="store_true", help="不管時間與是否寫過，立刻重寫今天的草稿")
+    parser.add_argument("--now", help="測試用：模擬的執行時間，例如 2026-12-19T07:50:00+08:00")
     args = parser.parse_args()
     g.load_env_file()
-    now = datetime.now(timezone.utc)
+    now = datetime.fromisoformat(args.now).astimezone(timezone.utc) if args.now else datetime.now(timezone.utc)
     local = now.astimezone(TAIPEI)
     day = local.date().isoformat()
     drafts = read_drafts()
@@ -219,14 +255,17 @@ def main() -> int:
             return 0
 
     source = source_for(now, kind, report)
+    facebook = kind == "weekly" or slot_kind(datetime.fromisoformat(report["slot"])) == "morning"  # 粉專一天一則，早上發
     asked = [p["question"] for d in drafts if d["date"] != day or draft_slot(d) != (report["slot"] if report else "weekly")
              for p in d["posts"]][:8]
     if asked:
         source += "\n\n## 最近問過的問題（question 不要重複同樣的句子）\n" + "\n".join(f"- {q}" for q in asked)
+    allowed_source = source  # 設定說明裡的日期與代號不算資料，不能拿來當數字來源
+    source += "\n\n" + gs.prompt_note(now)
     prompt = source
     for attempt in range(ATTEMPTS):
-        answer = ask(prompt)
-        problems = validate(answer, source)
+        answer = ask(prompt, facebook)
+        problems = validate(answer, allowed_source, now, facebook)
         if not problems:
             break
         print(f"第 {attempt + 1} 次草稿未通過：", *problems, sep="\n  - ", file=sys.stderr)
@@ -242,7 +281,8 @@ def main() -> int:
              "series": short_series(datetime.fromisoformat(slot)) if report else "一週回顧",
              "title": report["title"] if report else "美股一週回顧",
              "generatedAt": local.replace(microsecond=0).isoformat(),
-             "posts": [{k: p[k].strip() for k in ("body", "question", "topic")} for p in answer["posts"]]}
+             "posts": [{**{k: p[k].strip() for k in ("body", "question", "topic")}, "guess": p["guess"]} for p in answer["posts"]],
+             **({"facebook": answer["facebook"].strip()} if facebook else {})}
     keep = [d for d in drafts if d["date"] > cutoff and not (d["date"] == day and draft_slot(d) == slot)]
     drafts = sorted([entry, *keep], key=lambda d: (d["date"], draft_slot(d).replace("weekly", "T07")), reverse=True)
     DRAFT_FILE.write_text(json.dumps({"drafts": drafts}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
