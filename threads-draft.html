@@ -16,6 +16,9 @@ textarea{width:100%;min-height:76px;resize:vertical;font:inherit;color:var(--ink
 .btn.main{background:var(--peach);border-color:var(--peach);color:var(--on-peach)}.btn:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .count{font-size:14px;color:var(--muted);margin-top:10px}.count.over{color:var(--warn)}
 img.pic{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
+.tabs{display:flex;gap:8px;margin:0 0 20px;position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0}
+.tabs a{flex:1;min-height:48px;display:grid;place-items:center;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;text-decoration:none}
+.tabs a[aria-current]{background:var(--ink);border-color:var(--ink);color:#fff}.tabs a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 label.check{display:flex;align-items:center;gap:8px;color:var(--ink)}label.check input{width:20px;height:20px}
 section{margin:0 0 28px}h2{font-size:20px;margin:8px 0 0;color:var(--blue)}h2+.sub{margin-top:0}
 details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;color:var(--muted)}details article{margin-top:12px}
@@ -24,9 +27,9 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;c
 <h1 id="title">今天的貼文草稿</h1>
 <p class="sub" id="sub">讀取中</p>
 <div id="notice" class="warn" hidden></div>
-<div id="answers"></div>
-<div id="today"></div>
-<div id="older"></div>
+<nav class="tabs" aria-label="選擇平台"><a href="#threads">Threads</a><a href="#facebook">Facebook</a></nav>
+<div id="pane-threads"></div>
+<div id="pane-facebook" hidden></div>
 </main>
 <script>
 const LIMIT = 500, NAMES = ['重點版', '好奇版'];
@@ -87,7 +90,7 @@ const linkText = links => links.map(l => `${l.lead}\n${l.url}`).join('\n\n');
 function replyCard(links) {
   const text = linkText(links);
   const box = el('article'), head = el('div', 'head');
-  head.append(el('b', '', 'Threads 發文後的留言'), el('span', '', '貼在自己的貼文底下'));
+  head.append(el('b', '', '發文後的留言'), el('span', '', '貼在自己的貼文底下'));
   const preview = el('p', 'text', text), row = el('div', 'row');
   const copy = el('button', 'btn main', '複製'); copy.type = 'button';
   copy.addEventListener('click', () => copyText(copy, text, preview));
@@ -116,7 +119,7 @@ async function imageCard(draft) {
   const src = `img/post/${draft.date}.jpg`;
   if (!(await fetch(src, {method: 'HEAD', cache: 'no-store'}).catch(() => null))?.ok) return [];
   const box = el('article'), head = el('div', 'head'), pic = el('img', 'pic'), row = el('div', 'row');
-  head.append(el('b', '', '貼文圖片'), el('span', '', draft.kind === 'weekly' ? '和 Facebook 貼文一起發' : '發一般貼文時用，Reels 不用放'));
+  head.append(el('b', '', '貼文圖片'), el('span', '', draft.kind === 'weekly' ? '和貼文一起發' : '發一般貼文時用，Reels 不用放'));
   pic.src = src; pic.alt = `${video.title}（影片封面）`;
   const save = el('a', 'btn main', '下載圖片'); save.href = src; save.download = `美股觀測站_${draft.date}.jpg`;
   row.append(save);
@@ -134,30 +137,30 @@ async function facebookCards(draft, links) {
   }
   const long = links.find(l => !l.url.includes('/shorts/'));
   const comment = [long && `${long.lead}\n${long.url}`, `每天帶你看懂美股，完整影片都在 YouTube，免費訂閱 👇\n${SUBSCRIBE}`].filter(Boolean).join('\n\n');
-  return [textCard('Facebook 貼文', extra.length ? '和影片一起發成 Reels' : '發在粉絲專頁', `${draft.facebook}\n\n${draft.posts[0].question}\n留言告訴我你的看法。`, extra),
+  return [textCard('貼文', extra.length ? '和影片一起發成 Reels' : '發在粉絲專頁', `${draft.facebook}\n\n${draft.posts[0].question}\n留言告訴我你的看法。`, extra),
           ...await imageCard(draft),
-          textCard('Facebook 留言', '貼在自己的貼文底下', comment)];
+          textCard('留言', '貼在自己的貼文底下', comment)];
 }
 
-// 猜漲跌的答案：只列最近 24 小時內揭曉的
-function answerSection(drafts) {
-  const found = drafts.flatMap(d => d.posts.map((p, i) => ({d, p, i}))).filter(({p}) => p.answer && Date.now() - Date.parse(p.answer.at) < 864e5)
+// 猜漲跌的答案：只列最近 24 小時內揭曉的；Facebook 只有早上那則的重點版題目
+function answerSection(drafts, facebook) {
+  const found = drafts.flatMap(d => d.posts.map((p, i) => ({d, p, i}))).filter(({d, p, i}) => p.answer && (!facebook || (d.facebook && i === 0)) && Date.now() - Date.parse(p.answer.at) < 864e5)
     .sort((a, b) => Date.parse(b.p.answer.at) - Date.parse(a.p.answer.at));
-  if (!found.length) return;
+  if (!found.length) return [];
   const box = el('section');
-  box.append(el('h2', '', '公布答案'), el('p', 'sub', '只回覆你有發的那幾則，貼在原本的貼文底下。Facebook 只回覆早上那則的「重點版」答案。'));
+  box.append(el('h2', '', '公布答案'), el('p', 'sub', facebook ? '貼在原本的貼文底下。' : '只回覆你有發的那幾則，貼在原本的貼文底下。'));
   for (const {d, p, i} of found) {
     const time = slotOf(d) === 'weekly' ? '一週回顧' : slotOf(d).slice(11, 16);
-    box.append(textCard('回覆這則', `${label(d.date)} ${time} ${NAMES[i]}`, p.answer.text));
+    box.append(textCard('回覆這則', `${label(d.date)} ${time}${facebook ? '' : ' ' + NAMES[i]}`, p.answer.text));
   }
   box.append(textCard('回給猜對的人', '每個留言都可以用', HIT), textCard('回給沒猜對的人', '每個留言都可以用', MISS));
-  document.getElementById('answers').append(box);
+  return [box];
 }
 
 function card(post, i, key, links = []) {
   const box = el('article');
   const head = el('div', 'head');
-  head.append(el('b', '', 'Threads ' + (NAMES[i] || '草稿')), el('span', '', '主題填：' + post.topic));
+  head.append(el('b', '', NAMES[i] || '草稿'), el('span', '', '主題填：' + post.topic));
   const preview = el('p', 'text');
   const id = `view-${key}-${i}`;
   const lab = el('label', '', '你的一句看法（會放在問題前面，可不填）'); lab.htmlFor = id;
@@ -188,19 +191,47 @@ function card(post, i, key, links = []) {
   return box;
 }
 
-// 今天的每個時段一段：標題、兩版草稿、發文後的留言
-async function section(draft) {
-  const box = el('section');
-  const time = slotOf(draft) === 'weekly' ? '' : slotOf(draft).slice(11, 16) + ' ';
-  box.append(el('h2', '', `${time}${seriesName(draft)}`), el('p', 'sub', draft.title));
-  const links = await findLinks(draft);
-  const key = `${draft.date}-${hourOf(draft)}`;
-  box.append(...draft.posts.map((p, i) => card(p, i, key, links)));
+const heading = d => {
+  const time = slotOf(d) === 'weekly' ? '' : slotOf(d).slice(11, 16) + ' ';
+  return [el('h2', '', `${time}${seriesName(d)}`), el('p', 'sub', d.title)];
+};
+
+// Threads：今天的每個時段一段（兩版草稿、發文後的留言）
+async function threadsSection(draft) {
+  const box = el('section'), links = await findLinks(draft);
+  box.append(...heading(draft), ...draft.posts.map((p, i) => card(p, i, `${draft.date}-${hourOf(draft)}`, links)));
   box.append(links.length ? replyCard(links)
     : el('p', 'sub', '這個時段的影片還沒公開，公開後重新整理，這裡會出現留言文字和連結。'));
-  box.append(...await facebookCards(draft, links));
   return box;
 }
+
+// Facebook：一天一則
+async function facebookSection(draft) {
+  const box = el('section');
+  box.append(...heading(draft), ...await facebookCards(draft, await findLinks(draft)));
+  return box;
+}
+
+function olderList(drafts, cards) {
+  return drafts.map(d => {
+    const box = el('details');
+    box.append(el('summary', '', `${label(d.date)} ${seriesName(d)}・${d.title}`), ...cards(d));
+    return box;
+  });
+}
+
+// 分頁：網址 #threads、#facebook 可各自存成書籤
+function showPane() {
+  const name = location.hash === '#facebook' ? 'facebook' : 'threads';
+  for (const key of ['threads', 'facebook']) {
+    document.getElementById('pane-' + key).hidden = key !== name;
+    const tab = document.querySelector(`.tabs a[href="#${key}"]`);
+    if (key === name) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+  }
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', showPane);
+showPane();
 
 (async () => {
   const sub = document.getElementById('sub'), notice = document.getElementById('notice');
@@ -215,14 +246,17 @@ async function section(draft) {
       notice.textContent = `今天的草稿還沒好，下面是 ${label(day)} 的，數字可能過時。早上的草稿約 8 點前更新。`;
     }
     const current = drafts.filter(d => d.date === day), rest = drafts.filter(d => d.date !== day);
-    sub.textContent = `${label(day)}・共 ${current.length} 則，最新的在最上面`;
-    answerSection(drafts);
-    for (const d of current) document.getElementById('today').append(await section(d));
-    for (const d of rest) {
-      const box = el('details');
-      box.append(el('summary', '', `${label(d.date)} ${seriesName(d)}・${d.title}`), ...d.posts.map((p, i) => card(p, i, `${d.date}-${hourOf(d)}`)));
-      document.getElementById('older').append(box);
-    }
+    sub.textContent = label(day);
+    const threads = document.getElementById('pane-threads'), facebook = document.getElementById('pane-facebook');
+    threads.append(...answerSection(drafts, false));
+    for (const d of current) threads.append(await threadsSection(d));
+    threads.append(...olderList(rest, d => d.posts.map((p, i) => card(p, i, `${d.date}-${hourOf(d)}`))));
+
+    const withFacebook = drafts.filter(d => d.facebook), now = withFacebook.filter(d => d.date === day);
+    facebook.append(...answerSection(drafts, true));
+    for (const d of now) facebook.append(await facebookSection(d));
+    if (!now.length) facebook.append(el('p', 'sub', '今天的 Facebook 貼文還沒好，早上的草稿約 8 點前更新。'));
+    facebook.append(...olderList(withFacebook.filter(d => d.date !== day), d => [textCard('貼文', '', `${d.facebook}\n\n${d.posts[0].question}`)]));
   } catch {
     sub.textContent = '';
     notice.hidden = false;
