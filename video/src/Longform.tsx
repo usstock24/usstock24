@@ -149,14 +149,14 @@ const titleSize = (phrases: string[], max: number) => {
 
 const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props, closing}) => {
   const a = useEnter(0), b = useEnter(8), c = useEnter(16);
-  const phrases = titlePhrases(props.title);
+  const phrases = closing ? ['免費提供即時資訊，', '按讚加訂閱支持一下！'] : titlePhrases(props.title);
   return (
     <div style={{display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%'}}>
       <div style={{...a, fontSize: 40, color: C.blue, fontWeight: 800, letterSpacing: 6}}>
         {closing ? '感謝收看' : (props.series ?? '美股收盤總整理')}
       </div>
-      <div style={{...b, fontSize: closing ? 96 : titleSize(phrases, 104), fontWeight: 900, lineHeight: 1.2, margin: '28px 0', maxWidth: TITLE_WIDTH, textWrap: closing ? undefined : 'balance'}}>
-        {closing ? '免費提供即時資訊，按讚加訂閱支持一下！' : phrases.map((phrase, i) => (
+      <div style={{...b, fontSize: titleSize(phrases, closing ? 96 : 104), fontWeight: 900, lineHeight: 1.2, margin: '28px 0', maxWidth: TITLE_WIDTH, textWrap: 'balance'}}>
+        {phrases.map((phrase, i) => (
           <React.Fragment key={i}>{i > 0 && ' '}<span style={{display: 'inline-block', whiteSpace: 'nowrap'}}>{phrase}</span></React.Fragment>
         ))}
       </div>
