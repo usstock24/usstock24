@@ -72,9 +72,10 @@ SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文�
   漲和跌兩種答案都要問得中立，不暗示哪個答案對，也不要問讀者買了什麼、要不要買賣。
   不要問「最先看哪一檔」「會先看什麼」「你怎麼看」「有沒有遇過」這類問題。一句只問一個市場，不要把台股和美股放在一起比。
 - topic：最適合的主題。
+- 第 1 則只問大盤或單一個股的漲跌（答案一定明確）；族群和「哪一檔」留給第 2 則。
 - guess：收盤後程式會依這個設定自動公布答案，要和 question 問的完全一致。代號與日期說法見資料最後的「問題的對答案設定」。
   - kind：direction＝猜漲或跌；most_up＝猜哪一檔漲最多；most_down＝猜哪一檔跌最多。
-  - symbols：猜大盤或個股填 1 個代號；猜族群填 2 到 4 檔代表股；猜哪一檔時填 3 到 6 檔候選，question 要把候選的名稱寫出來或寫明族群。
+  - symbols：猜大盤或個股填 1 個代號；猜族群填 2 到 3 檔代表股（優先 3 檔，多數漲就算漲）；猜哪一檔時填 3 到 6 檔候選，question 要把候選的名稱寫出來或寫明族群。
     清單裡找不到兩檔以上代表股的族群就不要問。
   - period：next＝下一次收盤；week＝整週。
 
@@ -168,6 +169,8 @@ def validate(answer: dict, source: str, asked: datetime, facebook: bool) -> list
     posts = answer.get("posts") or []
     if len({p["question"].strip() for p in posts}) < len(posts):
         problems.append("兩則的 question 不可以相同")
+    if posts and len(posts[0]["guess"]["symbols"]) != 1:
+        problems.append("第 1 則只能問大盤或單一個股（guess 的 symbols 剛好 1 個）；族群和「哪一檔」請放第 2 則")
     if len(posts) != 2:
         problems.append(f"posts 要剛好 2 則（目前 {len(posts)} 則）")
     allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED

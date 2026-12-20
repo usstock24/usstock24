@@ -118,7 +118,7 @@ async function facebookCards(draft, links) {
   }
   const long = links.find(l => !l.url.includes('/shorts/'));
   const comment = [long && `${long.lead}\n${long.url}`, `每天早上的美股整理都在 YouTube，免費訂閱 👇\n${SUBSCRIBE}`].filter(Boolean).join('\n\n');
-  return [textCard('Facebook 貼文', extra.length ? '和影片一起發成 Reels' : '發在粉絲專頁', `${draft.facebook}\n\n${draft.posts[0].question}\n留言告訴我您的看法。`, extra),
+  return [textCard('Facebook 貼文', extra.length ? '和影片一起發成 Reels' : '發在粉絲專頁', `${draft.facebook}\n\n${draft.posts[0].question}\n留言告訴我你的看法。`, extra),
           textCard('Facebook 留言', '貼在自己的貼文底下', comment)];
 }
 

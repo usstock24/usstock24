@@ -1,6 +1,6 @@
 import React from 'react';
 import {Composition, Still} from 'remotion';
-import {Avatar, Banner, Favicon, Share} from './Brand';
+import {Avatar, Banner, FacebookCover, Favicon, Share} from './Brand';
 import {Report, ReportProps, sampleProps} from './Report';
 import {QuickShort, QuickShortProps} from './QuickShort';
 import {Longform, LongformProps, LongThumb, longformSample} from './Longform';
@@ -11,6 +11,7 @@ export const RemotionRoot: React.FC = () => (
   <>
   <Still id="Avatar" component={Avatar} width={800} height={800} />
   <Still id="Banner" component={Banner} width={2560} height={1440} />
+  <Still id="FacebookCover" component={FacebookCover} width={1640} height={624} />
   <Still id="Favicon" component={Favicon} width={192} height={192} />
   <Still id="Share" component={Share} width={1200} height={630} />
   <Still id="LongThumb" component={LongThumb} width={1280} height={720} defaultProps={longformSample} />

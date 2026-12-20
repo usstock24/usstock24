@@ -106,8 +106,8 @@ def problems(question: str, guess: dict, asked: datetime) -> list[str]:
     if other:
         found.append(f"question 寫了「{other.group(0)}」，和 guess 的市場不同；一題只問一個市場")
     if guess["kind"] == "direction":
-        if len(symbols) > 4:
-            found.append("direction 的 symbols 最多 4 檔")
+        if len(symbols) > 3:
+            found.append("猜族群時 symbols 用 2 到 3 檔代表股，優先 3 檔（看多數漲還是跌）")
         if len(symbols) == 1 and not re.search(ALIASES.get(symbols[0]) or re.escape(NAMES[symbols[0]]), question):
             found.append(f"question 沒有提到 guess 的「{NAMES[symbols[0]]}」")
         if re.search(r"哪一?檔|誰", question):
@@ -158,14 +158,16 @@ def result_text(guess: dict, moves: dict[str, float], base: date, day: date) -> 
     when = f"{day.month}/{day.day}（週{WEEK[day.weekday()]}）收盤"
     if weekly:
         when = f"這一週到 {day.month}/{day.day} 收盤"
-    names = {s: NAMES[s] for s in moves}
-    listing = "、".join(f"{names[s]}{move(v)}".replace("ADR漲", "ADR 漲").replace("ADR跌", "ADR 跌") for s, v in moves.items())
+    names = {s: NAMES[s] + (' ' if NAMES[s][-1].isascii() else '') for s in moves}  # 英文結尾的名稱後面空一格
+    listing = "、".join(f"{names[s]}{move(v)}" for s, v in moves.items())
     values = [round(v, 2) for v in moves.values()]
     if guess["kind"] == "direction":
         if len(values) == 1:
             verdict = "平盤" if values[0] == 0 else "漲" if values[0] > 0 else "跌"
             return f"{when}，{listing}。\n答案是「{verdict}」！"
-        verdict = ("全部都漲，答案是「漲」！" if min(values) > 0 else "全部都跌，答案是「跌」！" if max(values) < 0 else "有漲有跌，這題沒有標準答案 😅")
+        ups, downs = sum(v > 0 for v in values), sum(v < 0 for v in values)
+        verdict = ("漲跌各半，這題算平手 😅" if ups == downs else
+                   f"{'全部' if max(ups, downs) == len(values) else '多數'}{'上漲' if ups > downs else '下跌'}，答案是「{'漲' if ups > downs else '跌'}」！")
         return f"{when}，{listing}。\n{verdict}"
     up = guess["kind"] == "most_up"
     order = sorted(moves, key=lambda s: moves[s], reverse=up)
@@ -173,7 +175,7 @@ def result_text(guess: dict, moves: dict[str, float], base: date, day: date) -> 
     matched = round(moves[top], 2) > 0 if up else round(moves[top], 2) < 0
     title = ("漲最多" if up else "跌最多") if matched else ("都沒有漲，表現最好" if up else "都沒有跌，表現最弱")
     rest = "、".join(f"{names[s]}{move(moves[s])}" for s in order[1:])
-    return f"{when}，我們比的 {len(order)} 檔裡，{title}的是「{names[top]}」，{move(moves[top])}。\n其他：{rest}。"
+    return f"{when}，我們比的 {len(order)} 檔裡，{title}的是「{NAMES[top]}」，{move(moves[top])}。\n其他：{rest}。"
 
 
 def answer_for(post: dict, asked: datetime, now: datetime) -> dict | None:
@@ -189,7 +191,9 @@ def answer_for(post: dict, asked: datetime, now: datetime) -> dict | None:
             print(f"猜漲跌：{symbol} 還查不到 {goal[1]} 的收盤價，下次再試。", file=sys.stderr)
             return None
         moves[symbol] = value
-    return {"text": f"公布答案 ✅\n\n題目：{post['question']}\n\n{result_text(guess, moves, *goal)}\n\n猜對的留言舉手 🙋 下一題在新的貼文，再來猜猜看。",
+    result = result_text(guess, moves, *goal)
+    close = "謝謝大家參加 🙌" if "平手" in result or "「平盤」" in result else "猜對的留言舉手 🙋"
+    return {"text": f"公布答案 ✅\n\n題目：{post['question']}\n\n{result}\n\n{close} 下一題在新的貼文，再來猜猜看。",
             "date": goal[1].isoformat(), "at": now.astimezone(TAIPEI).replace(microsecond=0).isoformat()}
 
 

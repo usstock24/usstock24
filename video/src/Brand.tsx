@@ -126,6 +126,21 @@ export const Banner: React.FC = () => (
   </AbsoluteFill>
 );
 
+// Facebook 粉絲專頁封面。手機會裁掉左右、電腦左下角會被大頭貼蓋到，所以文字集中在中間偏上。
+export const FacebookCover: React.FC = () => (
+  <AbsoluteFill style={{background: BG, fontFamily: FONT, color: C.ink}}>
+    <Candles w={1640} h={624} opacity={0.1} />
+    <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 45%, rgba(246,251,255,0.96) 35%, transparent 75%)'}} />
+    <div style={{position: 'absolute', inset: '0 0 60px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 26}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 28, fontSize: 60, fontWeight: 900, letterSpacing: 2}}>
+        <Logo size={110} /><span>美股觀測站<span style={{color: C.peach, marginLeft: 14}}>24H</span></span>
+      </div>
+      <div style={{fontSize: 80, fontWeight: 900, lineHeight: 1.25, textAlign: 'center'}}>每天早上半分鐘<br />看懂美股怎麼影響台股</div>
+      <div style={{fontSize: 36, color: C.muted, fontWeight: 600}}>早上 8 點更新・usstock24.net</div>
+    </div>
+  </AbsoluteFill>
+);
+
 // 網站分享到 LINE、Facebook、Threads 時的預覽圖。
 export const Share: React.FC = () => (
   <AbsoluteFill style={{background: BG, fontFamily: FONT, color: C.ink}}>
