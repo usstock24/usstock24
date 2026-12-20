@@ -135,8 +135,8 @@ export const FacebookCover: React.FC = () => (
       <div style={{display: 'flex', alignItems: 'center', gap: 28, fontSize: 60, fontWeight: 900, letterSpacing: 2}}>
         <Logo size={110} /><span>美股觀測站<span style={{color: C.peach, marginLeft: 14}}>24H</span></span>
       </div>
-      <div style={{fontSize: 92, fontWeight: 900, lineHeight: 1.22, textAlign: 'center'}}>每天早上半分鐘<br />看懂昨晚美股</div>
-      <div style={{fontSize: 42, color: C.muted, fontWeight: 700}}>美股重點分析・今天台股要注意什麼</div>
+      <div style={{fontSize: 124, fontWeight: 900, lineHeight: 1.2, textAlign: 'center'}}>每天美股分析</div>
+      <div style={{fontSize: 42, color: C.muted, fontWeight: 700}}>長影片完整解析・Shorts 快速看重點</div>
     </div>
   </AbsoluteFill>
 );
