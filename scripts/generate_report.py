@@ -28,7 +28,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -376,6 +376,30 @@ def session_day(symbol: str, timestamp: int, tz: ZoneInfo):
     return (datetime.fromtimestamp(timestamp, tz) + timedelta(hours=shift)).date()
 
 
+INDEX_FUTURES = {"ES=F": ("ES", "CME"), "NQ=F": ("NQ", "CME"), "YM=F": ("YM", "CBT")}
+
+
+def futures_contract(symbol: str, day) -> str | None:
+    """美股指數期貨的當季合約代號（例如 NQH27.CME）。
+
+    Yahoo 的 NQ=F 在 3、6、9、12 月第三個星期五換約；換約後拿新合約的現價去比舊合約的結算價會差好幾 %
+    （2026/12/21 那斯達克期貨實際約漲 0.3%，卻算成漲 3.17%）。所以前收一律用同一口合約自己的收盤價。
+    """
+    if symbol not in INDEX_FUTURES:
+        return None
+    root, exchange = INDEX_FUTURES[symbol]
+    year, month = day.year, day.month
+    while True:
+        if month % 3 == 0:
+            first = date(year, month, 1)
+            third_friday = first + timedelta(days=(4 - first.weekday()) % 7 + 14)
+            if third_friday > day:  # 到期日當天 Yahoo 就已換成下一口
+                return f"{root}{'HMUZ'[month // 3 - 1]}{year % 100:02d}.{exchange}"
+        month += 1
+        if month > 12:
+            year, month = year + 1, 1
+
+
 def previous_close(symbol: str, market_time: int) -> float | None:
     """自己從歷史資料找「前一個交易日收盤」。
 
@@ -383,10 +407,10 @@ def previous_close(symbol: str, market_time: int) -> float | None:
     以日線為準，再用 5 分鐘線確認前一個交易日是哪天；日線還沒更新時改用 5 分鐘線最後一筆。
     兩種資料對不起來就回傳 None（這個市場這次不報漲跌，寧可不講也不要講錯）。
     """
-    def closes(span: str, interval: str) -> tuple[dict, ZoneInfo]:
+    def closes(span: str, interval: str, source: str = symbol) -> tuple[dict, ZoneInfo]:
         query = urllib.parse.urlencode({"range": span, "interval": interval})
         request = urllib.request.Request(
-            f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{query}",
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(source)}?{query}",
             headers={"User-Agent": "Mozilla/5.0 (us-market-watch)"},
         )
         with urllib.request.urlopen(request, timeout=15) as response:
@@ -402,8 +426,17 @@ def previous_close(symbol: str, market_time: int) -> float | None:
         return by_day, tz
 
     daily, tz = closes("1mo", "1d")
-    intraday, _ = closes("5d", "5m")
     today = session_day(symbol, market_time, tz)
+    contract = futures_contract(symbol, today)
+    if contract:  # 換約週也要和同一口合約比
+        try:
+            daily, _ = closes("1mo", "1d", contract)
+            intraday, _ = closes("5d", "5m", contract)
+        except Exception as error:  # noqa: BLE001
+            print(f"警告：{symbol} 讀不到當季合約 {contract}（{error}），這次不報漲跌。", file=sys.stderr)
+            return None
+    else:
+        intraday, _ = closes("5d", "5m")
     days = [day for day in {*daily, *intraday} if day < today and day.weekday() < 5 or (symbol == "BTC-USD" and day < today)]
     if not days:
         return None
@@ -411,7 +444,7 @@ def previous_close(symbol: str, market_time: int) -> float | None:
     exact, rough = daily.get(last_day), intraday.get(last_day)
     if exact and rough:
         # 期貨的日線是結算價、5 分鐘線是最後成交價，正常就會差一點；現貨指數兩者應該幾乎相同。
-        tolerance = 0.03 if symbol.endswith("=F") else 0.01
+        tolerance = 0.015 if symbol in INDEX_FUTURES else 0.03 if symbol.endswith("=F") else 0.01
         return exact if abs(exact / rough - 1) < tolerance else None
     return exact or rough
 
