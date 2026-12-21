@@ -1,102 +1,101 @@
 {
-  "updatedAt": "2026-12-21T21:46:11+08:00",
+  "updatedAt": "2026-12-21T21:46:00+08:00",
   "reports": [
     {
       "slot": "2026-12-21T22:00:00+08:00",
-      "published": "2026-12-21T11:09:03Z",
+      "published": "2026-12-21T13:07:56Z",
       "approx": false,
       "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=1d271f95a9ea4189560dc7abb10bbc1b84dfa1a11cc4176aed59d80df08af312",
-      "title": "那斯達克期貨漲 3.17% 科技股領頭？",
-      "market": "美股開盤前，那斯達克 100 期貨漲 3.17%、標普 500 期貨漲 2.74%、道瓊期貨漲 1.44%；歐股盤中走高，德國 DAX 漲 1.23%。",
-      "news": "據 Yahoo 報導，美股期貨盤前走高，上週的科技股漲勢延續，亞股與歐股同步上漲。",
-      "tone": "偏多",
-      "watch": "觀察台積電 ADR 今晚收盤能否守住盤前 1.27% 的漲幅，作為明天台股半導體的參考。",
-      "conclusion": "今晚主角是科技股，那斯達克期貨漲最多。",
+      "url": "https://finnhub.io/api/news?id=38dd791bd118c6dc0a1e916eeacd1daa226f2c74c98fc7f1084515e92db3923f",
+      "title": "升息機率 83% 美股期貨卻上漲？",
+      "market": "美股期貨今晚 21:45 全面走高，標普 500 期貨漲 0.54%、道瓊期貨漲 0.48%、那斯達克 100 期貨漲 0.39%；美國 10 年期公債殖利率升至 5.01%。",
+      "news": "據 Yahoo 轉載 The Morning Bull 報導，期貨市場定價顯示聯準會 2027 年 1 月會議升息機率約 83%，美股預計開高，投資人焦點從地緣政治轉回聯準會。",
+      "tone": "中性",
+      "watch": "觀察今晚台積電 ADR 能否守住盤前 1.36% 的漲幅，以及 10 年期公債殖利率是否站穩 5%，可能影響明天台股走勢。",
+      "conclusion": "升息預期升溫，期貨暫時沒被嚇到。",
       "narration": {
-        "intro": "那斯達克期貨大漲 3.17%，三大期貨裡最強。",
-        "market": "標普 500 期貨漲 2.74%，道瓊期貨只漲 1.44%，科技股比重高的漲最多。",
-        "news": "今晚科技股若收漲，明天台股半導體有機會跟漲。",
-        "watch": "看台積電 ADR 今晚能否守住盤前漲幅。",
-        "conclusion": "今晚主角是科技股，那斯達克期貨漲最多。訂閱頻道，每天早上看懂美股怎麼影響台股。"
+        "intro": "升息機率 83%，美股期貨卻漲。",
+        "market": "標普 500 期貨漲 0.54%，報導指市場押注聯準會 1 月升息。",
+        "news": "10 年期殖利率升到 5.01%，通常壓科技股；台積電 ADR 盤前仍漲 1.36%。",
+        "watch": "今晚看台積電 ADR 收盤，可能影響明天台股。",
+        "conclusion": "升息預期升溫，期貨暫時沒被嚇到。訂閱頻道，每天早上看懂美股怎麼影響台股。"
       },
       "quick": {
         "dataTime": "12/21 21:46",
         "scenes": [
           {
             "key": "intro",
-            "headline": "美股期貨齊漲\n科技股領頭？",
+            "headline": "升息機率 83%\n期貨怎麼還漲？",
             "visual": {
               "kind": "contrast",
               "cards": [
                 {
-                  "label": "道瓊期貨",
-                  "value": "+1.44%",
-                  "change": 1.44,
-                  "note": "今晚 21:35"
+                  "label": "1 月升息",
+                  "value": "8 成",
+                  "note": "期貨市場定價約 83%，Yahoo 轉載"
                 },
                 {
-                  "label": "那斯達克期貨",
-                  "value": "+3.17%",
-                  "change": 3.17,
-                  "note": "那斯達克 100 期貨 · 今晚 21:36"
+                  "label": "標普期貨",
+                  "value": "+0.54%",
+                  "change": 0.54,
+                  "note": "標普 500 期貨 · 今晚 21:45"
                 }
               ]
             }
           },
           {
             "key": "market",
-            "headline": "那斯達克期貨\n漲幅最大",
+            "headline": "押注 1 月升息\n標普期貨仍漲",
             "visual": {
               "kind": "bars",
               "items": [
                 {
-                  "name": "那斯達克 100 期貨",
-                  "when": "今晚 21:36",
-                  "change": 3.17
-                },
-                {
                   "name": "標普 500 期貨",
-                  "when": "今晚 21:36",
-                  "change": 2.74
+                  "when": "今晚 21:45",
+                  "change": 0.54
                 },
                 {
                   "name": "道瓊期貨",
-                  "when": "今晚 21:35",
-                  "change": 1.44
+                  "when": "今晚 21:45",
+                  "change": 0.48
+                },
+                {
+                  "name": "那斯達克 100 期貨",
+                  "when": "今晚 21:45",
+                  "change": 0.39
                 }
               ]
             }
           },
           {
             "key": "news",
-            "headline": "美股科技若收漲\n台股半導體跟漲？",
+            "headline": "殖利率破 5%\n台積電 ADR 盤前漲",
             "visual": {
               "kind": "bars",
               "items": [
                 {
-                  "name": "輝達",
-                  "when": "盤前 21:46",
-                  "change": 1.57
-                },
-                {
                   "name": "台積電 ADR",
                   "when": "盤前 21:45",
-                  "change": 1.27
+                  "change": 1.36
+                },
+                {
+                  "name": "輝達",
+                  "when": "盤前 21:45",
+                  "change": 1.61
                 }
               ]
             }
           },
           {
             "key": "watch",
-            "headline": "台積電 ADR\n守不守得住？",
+            "headline": "台積電 ADR\n漲勢守不守得住",
             "visual": {
               "kind": "line",
               "label": "台積電 ADR 盤前 21:45",
-              "value": 359.57,
+              "value": 359.7,
               "digits": 2,
               "unit": "美元",
-              "change": 1.27,
+              "change": 1.36,
               "chart": {
                 "values": [
                   378.32,
@@ -113,16 +112,16 @@
                   333.4,
                   357.07,
                   355.06,
-                  359.57
+                  359.7
                 ],
-                "level": 355.06,
+                "level": 354.87,
                 "note": "近 15 日走勢，最後一點是盤前 21:45，虛線是前一次收盤價"
               }
             }
           },
           {
             "key": "conclusion",
-            "headline": "今晚主角是科技股\n那斯達克期貨最強",
+            "headline": "升息預期升溫\n期貨暫時沒被嚇到",
             "visual": {
               "kind": "end",
               "label": "訂閱就能",
@@ -133,14 +132,7 @@
         ]
       },
       "video": "videos/2026-12-21-2200.mp4",
-      "videoSeconds": 31.4,
-      "youtube": {
-        "id": "MDmg_vLaEXg",
-        "url": "https://youtube.com/shorts/MDmg_vLaEXg",
-        "privacy": "private",
-        "publishAt": "2026-12-21T14:00:00Z",
-        "uploadedAt": "2026-12-21T13:48:04+00:00"
-      }
+      "videoSeconds": 30.7
     },
     {
       "slot": "2026-12-21T14:00:00+08:00",
