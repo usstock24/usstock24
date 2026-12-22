@@ -98,8 +98,7 @@ def analytics() -> str:
     token = os.environ.get("CF_ANALYTICS_TOKEN", "").strip()
     if not re.fullmatch(r"[0-9a-f]{32}", token):
         return ""
-    return ('<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
-            f"data-cf-beacon='{{\"token\": \"{token}\"}}'></script>")
+    return f'<script src="/js/stats.js?v=20261222" data-token="{token}"></script>'
 
 
 def page(title: str, description: str, path: str, body: str, image: str, data: list[dict] | None = None,
