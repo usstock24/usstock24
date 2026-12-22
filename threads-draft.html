@@ -21,6 +21,7 @@ img.pic{display:block;width:100%;height:auto;border-radius:10px;border:1px solid
 .tabs a[aria-current]{background:var(--ink);border-color:var(--ink);color:#fff}.tabs a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 label.check{display:flex;align-items:center;gap:8px;color:var(--ink)}label.check input{width:20px;height:20px}
 section{margin:0 0 28px}h2{font-size:20px;margin:8px 0 0;color:var(--blue)}h2+.sub{margin-top:0}
+.day{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;margin:0}.day+h2{margin-top:2px}.new{background:var(--peach);color:var(--on-peach);border-radius:999px;padding:2px 12px;font-size:14px}
 details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;color:var(--muted)}details article{margin-top:12px}
 </style></head>
 <body><main>
@@ -192,9 +193,12 @@ function card(post, i, key, links = []) {
   return box;
 }
 
-const heading = d => {
+// 每段標題：日期在最前面，最新的那則加「最新」標記
+const heading = (d, newest) => {
   const time = slotOf(d) === 'weekly' ? '' : slotOf(d).slice(11, 16) + ' ';
-  return [el('h2', '', `${time}${seriesName(d)}`), el('p', 'sub', d.title)];
+  const day = el('p', 'day', label(d.date));
+  if (newest) day.prepend(el('span', 'new', '最新'));
+  return [day, el('h2', '', `${time}${seriesName(d)}`), el('p', 'sub', d.title)];
 };
 
 // 自動發文的狀態：避免和程式重複發
@@ -210,18 +214,18 @@ function autoNote(draft) {
 }
 
 // Threads：今天的每個時段一段（兩版草稿、發文後的留言）
-async function threadsSection(draft) {
+async function threadsSection(draft, newest) {
   const box = el('section'), links = await findLinks(draft);
-  box.append(...heading(draft), ...autoNote(draft), ...draft.posts.map((p, i) => card(p, i, `${draft.date}-${hourOf(draft)}`, links)));
+  box.append(...heading(draft, newest), ...autoNote(draft), ...draft.posts.map((p, i) => card(p, i, `${draft.date}-${hourOf(draft)}`, links)));
   box.append(links.length ? replyCard(links)
     : el('p', 'sub', '這個時段的影片還沒公開，公開後重新整理，這裡會出現留言文字和連結。'));
   return box;
 }
 
 // Facebook：一天一則
-async function facebookSection(draft) {
+async function facebookSection(draft, newest) {
   const box = el('section');
-  box.append(...heading(draft), ...await facebookCards(draft, await findLinks(draft)));
+  box.append(...heading(draft, newest), ...await facebookCards(draft, await findLinks(draft)));
   return box;
 }
 
@@ -260,16 +264,17 @@ showPane();
       notice.textContent = `今天的草稿還沒好，下面是 ${label(day)} 的，數字可能過時。早上的草稿約 8 點前更新。`;
     }
     const current = drafts.filter(d => d.date === day), rest = drafts.filter(d => d.date !== day);
-    sub.textContent = label(day);
+    sub.textContent = '最新的放最上面，做好就會自動更新。';
     const threads = document.getElementById('pane-threads'), facebook = document.getElementById('pane-facebook');
-    threads.append(...answerSection(drafts, false));
-    for (const d of current) threads.append(await threadsSection(d));
+    // 最新要貼的放最上面，接著是公布答案，再來是今天稍早的
+    threads.append(await threadsSection(current[0], true), ...answerSection(drafts, false));
+    for (const d of current.slice(1)) threads.append(await threadsSection(d));
     threads.append(...olderList(rest, d => d.posts.map((p, i) => card(p, i, `${d.date}-${hourOf(d)}`))));
 
     const withFacebook = drafts.filter(d => d.facebook), now = withFacebook.filter(d => d.date === day);
-    facebook.append(...answerSection(drafts, true));
-    for (const d of now) facebook.append(await facebookSection(d));
+    for (const [i, d] of now.entries()) facebook.append(await facebookSection(d, i === 0));
     if (!now.length) facebook.append(el('p', 'sub', '今天的 Facebook 貼文還沒好，早上的草稿約 8 點前更新。'));
+    facebook.append(...answerSection(drafts, true));
     facebook.append(...olderList(withFacebook.filter(d => d.date !== day), d => [textCard('貼文', '', `${d.facebook}\n\n${d.posts[0].question}`)]));
   } catch {
     sub.textContent = '';
