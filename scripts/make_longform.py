@@ -130,7 +130,7 @@ FIELDS = {
     "weekly": """各欄位：
 - title：影片標題，22 字以內，點出上週美股最重要的主線，可帶到本週最大看點，例如「聯準會升息 美股週線收跌 本週看美光財報」。用半形空格隔開各個內容（每個內容 12 字以內），同一個內容裡面不要有空格。
 - intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期日，」接著說這是美股一週回顧，用兩三句預告上週主線與本週看點。用詞統一：剛結束的這一週（週一到週五）叫「上週」，明天開始的一週叫「本週」。
-- indices（指數，約 110～180 字）：美股四大指數上週漲跌幅（資料已算好，照抄；只講 %，不念點位），上週每天的起伏（哪天大跌、哪天反彈，對照「上週每天的重點」），以及和約一個月前相比的方向（只說方向，不要自己算新的百分比）。
+- indices（指數，約 110～180 字）：美股四大指數上週漲跌幅（資料已算好，照抄；只講 %，不念點位），一開始就講完四大指數的整週漲跌幅；上週的起伏挑最重要的一兩天講（對照「上週每天的重點」），不要逐日把每個指數都念一遍，以及和約一個月前相比的方向（只說方向，不要自己算新的百分比）。
 - stocks（個股，約 150～220 字）：從大型股「近 7 日漲跌」挑出漲跌最大、最值得一提的 4 到 6 檔，說明漲跌幅；每日重點或新聞有提到原因才講原因。
 - news（3 到 5 段，每段約 180～260 字）：先講上週最重要的 2 到 3 件大事，再講 1 到 2 則週末（上週五收盤後到現在）的新消息。同一件事只講一次：週末消息若是上週大事的後續，就併進同一段。每段：
   - heading：12 字以內的小標
@@ -308,8 +308,17 @@ def narration_parts(script: dict) -> list[tuple[str, str]]:
 LEVEL = re.compile(r"\d[\d,]{2,}(?:\.\d+)?\s*點|\d+\.\d+\s*點|[一二兩三四五六七八九十]+[百千萬][一二三四五六七八九十百千萬]*點")
 
 
-def validate(script: dict, source: str) -> list[str]:
+INDEX_PERCENTS = 8  # indices 段最多幾個百分比，太多聽不進去
+
+
+def validate(script: dict, source: str, indices: list[dict] | None = None) -> list[str]:
     problems = []
+    missing = [f"{i['name']} {abs(i['change']):.2f}%" for i in indices or [] if f"{abs(i['change']):.2f}" not in script["indices"]]
+    if missing:
+        problems.append(f"indices 要講到四大指數這次的漲跌幅，還缺：{'、'.join(missing)}")
+    percents = len(re.findall(r"\d\s*%", script["indices"]))
+    if percents > INDEX_PERCENTS:
+        problems.append(f"indices 有 {percents} 個百分比，太多了，最多 {INDEX_PERCENTS} 個；四大指數本身的漲跌幅要留著，其他只挑最重要的")
     allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED
     if not NEWS_SECTIONS[0] <= len(script.get("news", [])) <= NEWS_SECTIONS[1]:
         problems.append(f"news 要有 {NEWS_SECTIONS[0]} 到 {NEWS_SECTIONS[1]} 段（目前 {len(script.get('news', []))} 段）")
@@ -348,7 +357,7 @@ def build_script(now: datetime, kind: str = "daily") -> tuple[dict, dict]:
     feedback = None
     for attempt in range(SCRIPT_ATTEMPTS):
         script = ask(source, feedback, kind, taiwan_open(now), bool(data.get("calendar")))
-        problems = validate(script, source)
+        problems = validate(script, source, data["indices"])
         if not problems:
             return script, data
         print(f"第 {attempt + 1} 次腳本未通過：", *problems, sep="\n  - ", file=sys.stderr)
