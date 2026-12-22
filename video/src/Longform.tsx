@@ -1,7 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
 import {Logo} from './Brand';
-import {Pct, setRedUp, tint} from './trend';
+import {Arrow, Pct, setRedUp, tint} from './trend';
 
 // 橫式長影片（1920×1080）：每日美股收盤總整理。配色與網站、Shorts 相同。
 const C = {bg: '#f6fbff', panel: '#ffffff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689', blue: '#e8703f'};
@@ -10,7 +10,8 @@ const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC
 
 type Caption = {text: string; from: number; to: number};
 type Scene = {key: string; frames: number; captions: Caption[]};
-type Section = {heading: string; source: string; points: string[]};
+type Impact = {name: string; direction: 'up' | 'down' | 'unknown'};
+type Section = {heading: string; source: string; points: string[]; impacts?: Impact[]};
 type IndexSeries = {name: string; close: number; change: number; history: number[]; dates: string[]};
 type Mover = {code: string; name: string; price: number; change: number};
 // 本週重點行事曆：一天一張卡，事件依台灣時間排列。forecast／previous 只有經濟數據才有。
@@ -116,6 +117,25 @@ const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
   );
 };
 
+// 這則新聞可能影響的個股或大盤：有方向的標 ▲ 可能漲／▼ 可能跌，看不準的只標名稱。
+const INDEX_EN: Record<string, string> = {'標普 500': 'S&P 500', '那斯達克': 'Nasdaq', '道瓊': 'Dow Jones', '費城半導體': 'SOX'};
+const Impacts: React.FC<{impacts: Impact[]; delay: number}> = ({impacts, delay}) => (
+  <div style={{...useEnter(delay), display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px 18px', marginTop: 34}}>
+    <span style={{fontSize: 36, fontWeight: 800, color: C.muted, marginRight: 6}}>可能影響</span>
+    {impacts.map(({name, direction}) => {
+      const value = direction === 'up' ? 1 : direction === 'down' ? -1 : 0;
+      const color = value ? tint(value) : C.ink;
+      return (
+        <span key={name} style={{display: 'inline-flex', alignItems: 'center', gap: 12, padding: '10px 24px', borderRadius: 999,
+          background: '#fff', border: `3px solid ${value ? color : C.line}`, fontSize: 36, fontWeight: 800, whiteSpace: 'nowrap'}}>
+          <span>{name}{INDEX_EN[name] && <span style={{fontSize: 28, fontWeight: 700, color: C.muted, marginLeft: 10}}>{INDEX_EN[name]}</span>}</span>
+          {value !== 0 && <span style={{color, display: 'inline-flex', alignItems: 'center', gap: 8}}><Arrow up={value > 0} />{value > 0 ? '可能漲' : '可能跌'}</span>}
+        </span>
+      );
+    })}
+  </div>
+);
+
 const PointsScene: React.FC<{section: Section; label: string}> = ({section, label}) => {
   const sub = useEnter(6);
   return (
@@ -133,7 +153,8 @@ const PointsScene: React.FC<{section: Section; label: string}> = ({section, labe
           </div>
         );
       })}
-      <div style={{...useEnter(30), fontSize: 30, color: C.muted, marginTop: 20}}>來源：{section.source}</div>
+      {section.impacts?.length ? <Impacts impacts={section.impacts} delay={14 + section.points.length * 8} /> : null}
+      <div style={{...useEnter(30), fontSize: 30, color: C.muted, marginTop: 20}}>來源：{section.source}{section.impacts?.length ? '　｜　可能影響依新聞內容推估，僅供參考' : ''}</div>
     </>
   );
 };
@@ -307,7 +328,8 @@ export const longformSample: LongformProps = {
     {code: 'AMD', name: '超微', price: 437.85, change: 4.51},
     {code: 'MSFT', name: '微軟', price: 457.89, change: -3.98},
   ],
-  news: [{heading: '聯準會升息一碼', source: 'CNBC', points: ['華許暗示還會再升息', 'AI 生產力有助壓低通膨']}],
+  news: [{heading: '聯準會升息一碼', source: 'CNBC', points: ['華許暗示還會再升息', 'AI 生產力有助壓低通膨'],
+    impacts: [{name: '那斯達克', direction: 'down'}, {name: '標普 500', direction: 'unknown'}]}],
   taiwan: {heading: '今天美股及台股看什麼', source: '綜合整理', points: ['台積電 ADR 上漲 1.12%', '美光大漲帶動記憶體族群']},
   scenes: [
     {key: 'intro', frames: 150, captions: [{text: '早安，這裡是美股觀測站。', from: 0, to: 150}]},

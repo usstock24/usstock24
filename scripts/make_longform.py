@@ -65,6 +65,23 @@ SECTION_SCHEMA = {
     "required": ["heading", "source", "points", "narration"],
     "additionalProperties": False,
 }
+# 重點新聞可能影響的個股或大盤。direction：up 可能漲、down 可能跌、unknown 看不準（畫面只標名稱）。
+IMPACT_MAX = 4
+IMPACT_NAME_MAX = 12
+NEWS_SCHEMA = {
+    **SECTION_SCHEMA,
+    "properties": {
+        **SECTION_SCHEMA["properties"],
+        "impacts": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "reason": {"type": "string"},
+                           "direction": {"type": "string", "enum": ["up", "down", "unknown"]}},
+            "required": ["name", "reason", "direction"],
+            "additionalProperties": False,
+        }},
+    },
+    "required": [*SECTION_SCHEMA["required"], "impacts"],
+}
 OUTPUT_SCHEMA = {
     "type": "object",
     "properties": {
@@ -72,7 +89,7 @@ OUTPUT_SCHEMA = {
         "intro": {"type": "string"},
         "indices": {"type": "string"},
         "stocks": {"type": "string"},
-        "news": {"type": "array", "items": SECTION_SCHEMA},
+        "news": {"type": "array", "items": NEWS_SCHEMA},
         "taiwan": SECTION_SCHEMA,
         "closing": {"type": "string"},
     },
@@ -112,6 +129,17 @@ RULES = """寫作規則：
 - 旁白不用括號、網址或英文代號的解釋；公司用中文名稱（例如輝達、台積電 ADR）。
 
 """
+IMPACT_RULES = """
+
+news 每段另有 impacts（畫面上標示「可能影響」的個股或大盤，不會念出來），1 到 4 個，最重要的放前面：
+- name：大盤只能寫「標普 500」「那斯達克」「道瓊」「費城半導體」；個股寫中文名稱，要和這段旁白用的名稱相同，而且這段旁白、重點或小標有提到。不要寫產業、商品、殖利率或還沒上市的公司。
+- reason：一句話說明這則新聞為什麼可能影響它（只供檢查，不會顯示）。
+- direction：這則新聞接下來對它的可能影響。新聞內容明確偏多寫 up，明確偏空寫 down；利多利空都有、消息已經反映、還沒定案，或看不出方向，一律寫 unknown。寧可寫 unknown，也不要硬猜。不要只因為昨晚漲或跌，就寫同一個方向。
+- 整體利率、通膨、政策、地緣政治的消息優先標大盤；只和個別公司有關的消息優先標個股。
+- 同一個名稱在不同段落不能一個 up、一個 down；方向不同時都寫 unknown。
+- 這是依新聞推估，旁白不要因此加上漲跌預測。"""
+
+
 FIELDS = {
     "daily": """各欄位：
 - title：影片標題，22 字以內，點出昨晚美股最重要的事，例如「聯準會升息 科技股重挫 美光逆勢大漲」。用半形空格隔開各個內容（每個內容 12 字以內），同一個內容裡面不要有空格。
@@ -160,7 +188,7 @@ def taiwan_open(now: datetime) -> bool:
 def system_prompt(kind: str, tw_open: bool = True, calendar: bool = False) -> str:
     note = TAIWAN_CLOSED_NOTE if kind == "daily" and not tw_open else ""
     return (f"你是台灣財經 YouTube 頻道「美股觀測站 24H」的主編，負責早上 7:30 的橫式長影片「{KINDS[kind]}」。\n"
-            f"這是一支 5 到 8 分鐘的影片，觀眾是台灣的上班族投資人，{AUDIENCE[kind]}。\n\n" + RULES + compare.RULES + "\n\n" + FIELDS[kind] + note
+            f"這是一支 5 到 8 分鐘的影片，觀眾是台灣的上班族投資人，{AUDIENCE[kind]}。\n\n" + RULES + compare.RULES + "\n\n" + FIELDS[kind] + IMPACT_RULES + note
             + (CALENDAR_FIELD if calendar else ""))
 
 
@@ -308,6 +336,28 @@ def narration_parts(script: dict) -> list[tuple[str, str]]:
 LEVEL = re.compile(r"\d[\d,]{2,}(?:\.\d+)?\s*點|\d+\.\d+\s*點|[一二兩三四五六七八九十]+[百千萬][一二三四五六七八九十百千萬]*點")
 
 
+def impact_problems(news: list[dict]) -> list[str]:
+    problems, seen = [], {}
+    for i, section in enumerate(news):
+        impacts = section["impacts"]
+        if not 1 <= len(impacts) <= IMPACT_MAX:
+            problems.append(f"news[{i}].impacts 要有 1 到 {IMPACT_MAX} 個（目前 {len(impacts)} 個）")
+        text = " ".join([section["heading"], *section["points"], section["narration"]])
+        names = [impact["name"] for impact in impacts]
+        if len(set(names)) != len(names):
+            problems.append(f"news[{i}].impacts 有重複的名稱")
+        for impact in impacts:
+            name = impact["name"]
+            if len(name) > IMPACT_NAME_MAX:
+                problems.append(f"news[{i}].impacts 的名稱「{name}」太長，最多 {IMPACT_NAME_MAX} 字")
+            if name not in INDEX_NAMES and name.replace(" ADR", "") not in text:
+                problems.append(f"news[{i}].impacts 的「{name}」在這段旁白與重點都沒有提到，請刪掉或改成有提到的名稱")
+            if impact["direction"] != "unknown":
+                if seen.setdefault(name, impact["direction"]) != impact["direction"]:
+                    problems.append(f"impacts 的「{name}」在不同段落一個 up、一個 down，請都改成 unknown")
+    return problems
+
+
 INDEX_PERCENTS = 8  # indices 段最多幾個百分比，太多聽不進去
 
 
@@ -340,6 +390,7 @@ def validate(script: dict, source: str, indices: list[dict] | None = None) -> li
             texts[f"{name}.points[{j}]"] = point
             if len(point) > POINT_MAX:
                 problems.append(f"{name}.points[{j}] 有 {len(point)} 字，不可超過 {POINT_MAX - 4} 字左右")
+    problems += impact_problems(script["news"])
     for field, text in texts.items():
         for level in LEVEL.findall(text):
             problems.append(f"{field} 寫了指數點位「{level}」，請刪掉，只講漲跌幅（%）")
@@ -433,7 +484,8 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
             "moversLabel": data["moversLabel"],
             "indices": data["indices"],
             "movers": data["movers"],
-            "news": [{k: s[k] for k in ("heading", "source", "points")} for s in script["news"]],
+            "news": [{**{k: s[k] for k in ("heading", "source", "points")},
+                      "impacts": [{k: i[k] for k in ("name", "direction")} for i in s["impacts"]]} for s in script["news"]],
             "taiwan": {k: script["taiwan"][k] for k in ("heading", "source", "points")},
             "closing": script["closing"],
             "scenes": scenes,
