@@ -44,3 +44,4 @@ thead th{color:var(--muted);font-size:15px;font-weight:500}
 .articles a{display:block;padding:14px 0;color:var(--ink);text-decoration:none;line-height:1.55}
 .articles a:hover{color:var(--blue)}
 footer{color:var(--muted);font-size:15px;line-height:1.75;border-top:1px solid var(--line);margin-top:40px;padding:20px 0 44px}
+:root.red-up{--up:#d0243a;--down:#0f8a63}

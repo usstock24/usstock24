@@ -1,9 +1,10 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
 import {Logo} from './Brand';
+import {Pct, setRedUp, tint} from './trend';
 
 // 橫式長影片（1920×1080）：每日美股收盤總整理。配色與網站、Shorts 相同。
-const C = {bg: '#f6fbff', panel: '#ffffff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689', blue: '#e8703f', up: '#0f8a63', down: '#d63a58'};
+const C = {bg: '#f6fbff', panel: '#ffffff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689', blue: '#e8703f'};
 const SHADOW = '0 8px 24px rgba(74,143,209,0.12)';
 const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif';
 
@@ -29,10 +30,9 @@ export type LongformProps = {
   calendar?: WeekCalendar; // 一週回顧才有
   closing?: string; // 總結那段的文字
   scenes: Scene[];
+  redUp?: boolean; // 紅漲綠跌（見 trend.tsx）
 };
 
-const pct = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
-const tint = (v: number) => (v >= 0 ? C.up : C.down);
 
 const useEnter = (delay = 0) => {
   const frame = useCurrentFrame();
@@ -80,7 +80,7 @@ const IndicesScene: React.FC<{props: LongformProps}> = ({props}) => (
             <div>
               <div style={{fontSize: 40, fontWeight: 800}}>{s.name}</div>
               <div style={{fontSize: 34, color: C.muted, marginTop: 8}}>{s.close.toLocaleString('en-US')}</div>
-              <div style={{fontSize: 56, fontWeight: 800, color: tint(s.change), marginTop: 6}}>{pct(s.change)}</div>
+              <div style={{fontSize: 56, fontWeight: 800, color: tint(s.change), marginTop: 6}}><Pct v={s.change} /></div>
             </div>
             <div style={{textAlign: 'right'}}>
               <Spark series={s} delay={14 + i * 6} />
@@ -108,7 +108,7 @@ const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
               background: '#e6eff7', borderRadius: 999}}>
               <div style={{width: `${Math.abs(m.change) / max * 100}%`, background: tint(m.change), borderRadius: 999, opacity: 0.85}} />
             </div>
-            <div style={{fontSize: 40, fontWeight: 800, color: tint(m.change), textAlign: 'right'}}>{pct(m.change)}</div>
+            <div style={{fontSize: 40, fontWeight: 800, color: tint(m.change), textAlign: 'right'}}><Pct v={m.change} /></div>
           </div>
         );
       })}
@@ -262,6 +262,7 @@ const Captions: React.FC<{captions: Caption[]}> = ({captions}) => {
 };
 
 export const Longform: React.FC<LongformProps> = (props) => {
+  setRedUp(props.redUp);
   const frame = useCurrentFrame();
   let start = 0;
   const total = props.scenes.reduce((sum, s) => sum + s.frames, 0);
@@ -319,7 +320,7 @@ export const longformSample: LongformProps = {
 };
 
 // YouTube 縮圖（1280×720）：日期、標題與四大指數漲跌。
-export const LongThumb: React.FC<LongformProps> = (props) => (
+export const LongThumb: React.FC<LongformProps> = (props) => (setRedUp(props.redUp), (
   <AbsoluteFill style={{background: `radial-gradient(ellipse at 82% 0%, #dcefff 0%, transparent 58%), radial-gradient(ellipse at 8% 100%, #ffe9dc 0%, transparent 55%), ${C.bg}`,
     color: C.ink, fontFamily: FONT, padding: '56px 64px', display: 'flex', flexDirection: 'column'}}>
     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 34, fontWeight: 800}}>
@@ -332,9 +333,9 @@ export const LongThumb: React.FC<LongformProps> = (props) => (
       {props.indices.map((s) => (
         <div key={s.name} style={{background: C.panel, border: `2px solid ${C.line}`, borderRadius: 18, padding: '16px 20px', boxShadow: SHADOW}}>
           <div style={{fontSize: 28, fontWeight: 800}}>{s.name}</div>
-          <div style={{fontSize: 44, fontWeight: 900, color: tint(s.change)}}>{pct(s.change)}</div>
+          <div style={{fontSize: 44, fontWeight: 900, color: tint(s.change)}}><Pct v={s.change} /></div>
         </div>
       ))}
     </div>
   </AbsoluteFill>
-);
+));

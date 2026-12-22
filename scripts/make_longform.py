@@ -36,7 +36,7 @@ import compare  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_video as mv  # noqa: E402
 import week_calendar  # noqa: E402
-from slots import TAIPEI  # noqa: E402
+from slots import TAIPEI, red_up  # noqa: E402
 
 LONGFORM_FILE = ROOT / "data" / "longform.json"
 KEEP_LONGFORM = 30           # 網站保留最近幾支
@@ -104,6 +104,7 @@ AUDIENCE = {
 RULES = """寫作規則：
 - 繁體中文、台灣慣用語，口語、清楚、有節奏，像電視財經主播。
 - 只能使用提供的資料。不得加入資料中沒有的數字、公司、事件或推測的原因。數字照抄資料，不要自行換算或四捨五入。
+- 漲跌只寫「漲、跌、收漲、收跌」，不要用「收紅」「收黑」「全紅」這類顏色說法（台灣和美國的漲跌顏色相反）。
 - 只描述市場，不給買賣建議：不得出現買入、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼，不保證報酬。
 - 不要重複：每一段都要講新的資訊，同一個數字全片只講一次。
 - 旁白不用括號、網址或英文代號的解釋；公司用中文名稱（例如輝達、台積電 ADR）。
@@ -125,7 +126,7 @@ FIELDS = {
 
 全片旁白（intro、indices、stocks、各段 news.narration、taiwan.narration、closing）合計約 1500 到 2100 字。""",
     "weekly": """各欄位：
-- title：影片標題，22 字以內，點出上週美股最重要的主線，可帶到本週最大看點，例如「聯準會升息 美股週線收黑 本週看美光財報」。用半形空格隔開各個內容（每個內容 12 字以內），同一個內容裡面不要有空格。
+- title：影片標題，22 字以內，點出上週美股最重要的主線，可帶到本週最大看點，例如「聯準會升息 美股週線收跌 本週看美光財報」。用半形空格隔開各個內容（每個內容 12 字以內），同一個內容裡面不要有空格。
 - intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期日，」接著說這是美股一週回顧，用兩三句預告上週主線與本週看點。用詞統一：剛結束的這一週（週一到週五）叫「上週」，明天開始的一週叫「本週」。
 - indices（指數，約 150～220 字）：美股四大指數上週漲跌幅（資料已算好，照抄），上週每天的起伏（哪天大跌、哪天反彈，對照「上週每天的重點」），以及和約一個月前相比的方向（只說方向，不要自己算新的百分比）。
 - stocks（個股，約 150～220 字）：從大型股「近 7 日漲跌」挑出漲跌最大、最值得一提的 4 到 6 檔，說明漲跌幅；每日重點或新聞有提到原因才講原因。
@@ -419,6 +420,7 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
             "taiwan": {k: script["taiwan"][k] for k in ("heading", "source", "points")},
             "closing": script["closing"],
             "scenes": scenes,
+            "redUp": red_up(local),
         }
         if data.get("calendar"):
             props["calendar"] = data["calendar"]

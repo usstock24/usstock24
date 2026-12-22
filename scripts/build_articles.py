@@ -15,6 +15,9 @@ from datetime import date, datetime
 from html import escape
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from slots import red_up  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 ARTICLES = ROOT / "data" / "articles"
 BASE = (os.environ.get("SITE_URL", "").strip().rstrip("/") or "https://usstock24.net")
@@ -22,7 +25,7 @@ BRAND = "美股觀測站 24H"
 SUBSCRIBE = "https://www.youtube.com/@usstock24?sub_confirmation=1"
 THREADS = "https://www.threads.com/@usstock24h"
 FACEBOOK = "https://www.facebook.com/usstock24h"
-CSS_VERSION = "20261218b"
+CSS_VERSION = "20261222a"
 HOME_MARK = "<!-- 文章清單 -->"
 HOME_DATES = "<!-- 文章日期 -->"      # 首頁用來判斷哪天有文字版
 HOME_HOLIDAYS = "<!-- 休市日 -->"     # 首頁的美股休市提示
@@ -72,9 +75,14 @@ def paragraphs(text: str) -> str:
     return "".join(f"<p>{escape(p.strip())}</p>" for p in out)
 
 
+# 紅漲綠跌的起始日在 slots.py；RED_UP=1 可先產生新配色來檢查
+RED_UP = red_up(datetime.now().astimezone()) or os.environ.get("RED_UP") == "1"
+
+
 def change(value: float) -> str:
     tone = "up" if value > 0 else "down" if value < 0 else ""
-    return f'<span class="{tone}">{value:+.2f}%</span>'
+    shown = f"{'▲ ' if value > 0 else '▼ ' if value < 0 else ''}{abs(value):.2f}%" if RED_UP else f"{value:+.2f}%"
+    return f'<span class="{tone}">{shown}</span>'
 
 
 def analytics() -> str:
@@ -94,7 +102,7 @@ def page(title: str, description: str, path: str, body: str, image: str, data: l
     ld = "".join('<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False).replace("</", "<\\/")
                  + "</script>\n" for d in data or [])
     return f"""<!DOCTYPE html>
-<html lang="zh-Hant"><head>
+<html lang="zh-Hant"{" class=" + chr(34) + "red-up" + chr(34) if RED_UP else ""}><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}｜{BRAND}</title>
 <meta name="description" content="{escape(description)}">
@@ -238,6 +246,8 @@ def build(site: Path) -> int:
     html = home.read_text(encoding="utf-8")
     if HOME_MARK not in html:
         raise SystemExit(f"index.html 找不到 {HOME_MARK}")
+    if RED_UP:
+        html = html.replace('<html lang="zh-Hant">', '<html lang="zh-Hant" class="red-up">', 1)
     html = html.replace(HOME_MARK, section).replace(HOME_DATES, ",".join(a["date"] for a in articles[:30]))
     home.write_text(html.replace(HOME_HOLIDAYS, ",".join(us_holidays())), encoding="utf-8")
     missing = page("找不到這個網頁", "這個網址沒有內容。", "404.html",

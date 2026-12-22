@@ -190,3 +190,10 @@ progress{accent-color:var(--peach)}
 .daily-chapters button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .daily-info h3{margin-top:0}
 }
+/* 紅漲綠跌（台灣習慣），日期設定在 scripts/slots.py 的 RED_UP_FROM */
+.color-note{display:none}
+:root.red-up{--up:#d0243a;--down:#0f8a63}
+.red-up .color-note{display:block;margin:-6px 0 18px;font-size:14px;color:var(--muted)}
+.red-up .yt-sub{background:#23384a;border-color:#23384a}
+.red-up .yt-sub:hover{background:#16283a;border-color:#16283a}
+.red-up .us-colors{margin:10px 0}

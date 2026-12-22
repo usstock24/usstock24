@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from slots import MORNING_HOUR, is_us_open_slot, key_series, short_series  # noqa: E402 - 每日重點時段
+from slots import MORNING_HOUR, is_us_open_slot, key_series, red_up, short_series  # noqa: E402 - 每日重點時段
 REPORTS_FILE = ROOT / "data" / "reports.json"
 VIDEO_DIR = ROOT / "video"
 OUT_DIR = ROOT / "videos"
@@ -509,7 +509,7 @@ def main() -> None:
             for scene, shown in zip(scenes, report["quick"]["scenes"]):
                 scene.update(headline=shown["headline"], visual=shown["visual"])
             props = {"slotLabel": props["slotLabel"], "series": short_series(slot) or "市場快報",
-                     "dataTime": report["quick"]["dataTime"], "scenes": scenes}
+                     "dataTime": report["quick"]["dataTime"], "scenes": scenes, "redUp": red_up(slot)}
         props_file = tmp / "props.json"
         props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
 

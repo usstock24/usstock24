@@ -1,9 +1,10 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
 import {Logo} from './Brand';
+import {Pct, setRedUp, subscribeColor, tint} from './trend';
 
 // 新版 Shorts（1080×1920）：一支只講一件事，畫面以數字與圖表為主。由 scripts/quick_short.py 決定內容、make_video.py 輸出。
-const C = {bg: '#f6fbff', panel: '#ffffff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689', blue: '#e8703f', up: '#0f8a63', down: '#d63a58'};
+const C = {bg: '#f6fbff', panel: '#ffffff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689', blue: '#e8703f'};
 const SHADOW = '0 10px 30px rgba(74,143,209,0.12)';
 const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif';
 
@@ -16,10 +17,8 @@ type Visual =
   | {kind: 'end'; label: string; title: string; when: string}
   | {kind: 'bars'; items: {name: string; when: string; change: number}[]};
 type Scene = {key: string; frames: number; headline: string; visual: Visual; captions: Caption[]};
-export type QuickShortProps = {slotLabel: string; series: string; dataTime: string; scenes: Scene[]};
+export type QuickShortProps = {slotLabel: string; series: string; dataTime: string; scenes: Scene[]; redUp?: boolean};
 
-const pct = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
-const tint = (v: number) => (v >= 0 ? C.up : C.down);
 const ease = (frame: number, from: number, length: number) => interpolate(frame, [from, from + length], [0, 1], {
   extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic),
 });
@@ -82,12 +81,12 @@ const HookBody: React.FC<{cards: Card[]; link?: string}> = ({cards, link}) => {
           <span style={{display: 'block', fontSize: 48, fontWeight: 800}}>{other.label}</span>
           <span style={{display: 'block', fontSize: 30, color: C.muted}}>{other.note}</span>
         </span>
-        <span style={{fontSize: 92, fontWeight: 900, whiteSpace: 'nowrap', color: other.change === undefined ? C.ink : tint(other.change)}}>{other.value}</span>
+        <span style={{fontSize: 92, fontWeight: 900, whiteSpace: 'nowrap', color: other.change === undefined ? C.ink : tint(other.change)}}>{other.change === undefined ? other.value : <Pct v={other.change} />}</span>
       </div>
       <div style={{fontSize: 38, fontWeight: 800, color: C.blue, textAlign: 'center', height: link ? 62 : 40, lineHeight: '62px'}}>{link ? `↓ ${link}` : ''}</div>
       <div style={{background: color, color: '#fff', borderRadius: 44, padding: '34px 40px 38px', textAlign: 'center', boxShadow: `0 24px 60px ${color}55`, transform: `scale(${punch})`}}>
         <div style={{fontSize: 80, fontWeight: 900, lineHeight: 1.2, whiteSpace: 'nowrap'}}>{hero.label}</div>
-        <div style={{fontSize: size, fontWeight: 900, lineHeight: 1.08, letterSpacing: -6, whiteSpace: 'nowrap'}}>{hero.value}</div>
+        <div style={{fontSize: size, fontWeight: 900, lineHeight: 1.08, letterSpacing: -6, whiteSpace: 'nowrap'}}>{hero.change === undefined ? hero.value : <Pct v={hero.change} />}</div>
         <div style={{fontSize: 38, fontWeight: 700, opacity: 0.95, marginTop: 6}}>{hero.note}</div>
       </div>
     </div>
@@ -108,7 +107,7 @@ const VisualBody: React.FC<{visual: Visual; first?: boolean}> = ({visual, first}
           <div style={{background: C.panel, border: `3px solid ${i ? C.blue : C.line}`, borderRadius: 36, padding: '34px 48px', boxShadow: SHADOW}}>
             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
               <span style={{fontSize: 52, fontWeight: 800}}>{card.label}</span>
-              <span style={{fontSize: card.value.length >= 7 || card.label.length >= 6 ? 112 : 136, fontWeight: 900, lineHeight: 1.1, color: card.change === undefined ? C.ink : tint(card.change), whiteSpace: 'nowrap', transform: `scale(${i ? pop : 1})`, transformOrigin: 'right center'}}>{card.value}</span>
+              <span style={{fontSize: card.value.length >= 7 || card.label.length >= 6 ? 112 : 136, fontWeight: 900, lineHeight: 1.1, color: card.change === undefined ? C.ink : tint(card.change), whiteSpace: 'nowrap', transform: `scale(${i ? pop : 1})`, transformOrigin: 'right center'}}>{card.change === undefined ? card.value : <Pct v={card.change} />}</span>
             </div>
             <div style={{fontSize: 34, color: C.muted, marginTop: 8}}>{card.note}</div>
           </div>
@@ -126,7 +125,7 @@ const VisualBody: React.FC<{visual: Visual; first?: boolean}> = ({visual, first}
             {visual.value.toLocaleString('en-US', {minimumFractionDigits: visual.digits, maximumFractionDigits: visual.digits})}
           </span>
           <span style={{fontSize: 44, fontWeight: 700, color: C.muted}}>{visual.unit}</span>
-          {visual.change !== undefined && <span style={{fontSize: 68, fontWeight: 900, color: tint(visual.change)}}>{pct(visual.change)}</span>}
+          {visual.change !== undefined && <span style={{fontSize: 68, fontWeight: 900, color: tint(visual.change)}}><Pct v={visual.change} /></span>}
         </div>
         <LineChart chart={visual.chart} delay={6} />
       </>
@@ -140,7 +139,7 @@ const VisualBody: React.FC<{visual: Visual; first?: boolean}> = ({visual, first}
         <div style={{fontSize: 80, fontWeight: 900, lineHeight: 1.3, whiteSpace: 'nowrap'}}>{visual.title}</div>
         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 30}}>
           <span style={{fontSize: 68, fontWeight: 900, color: C.blue, whiteSpace: 'nowrap'}}>{visual.when}</span>
-          <span style={{fontSize: 50, fontWeight: 900, color: '#fff', background: '#d92d3a', borderRadius: 999, padding: '18px 46px', whiteSpace: 'nowrap', transform: `scale(${1 + 0.04 * Math.sin(frame / 7)})`}}>訂閱頻道</span>
+          <span style={{fontSize: 50, fontWeight: 900, color: '#fff', background: subscribeColor(), borderRadius: 999, padding: '18px 46px', whiteSpace: 'nowrap', transform: `scale(${1 + 0.04 * Math.sin(frame / 7)})`}}>訂閱頻道</span>
         </div>
       </div>
     );
@@ -154,7 +153,7 @@ const VisualBody: React.FC<{visual: Visual; first?: boolean}> = ({visual, first}
           <div key={item.name}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14}}>
               <span style={{fontSize: item.name.length > 8 ? 46 : 54, fontWeight: 800, whiteSpace: 'nowrap'}}>{item.name}<span style={{fontSize: 32, color: C.muted, fontWeight: 600, marginLeft: 20}}>{item.when}</span></span>
-              <span style={{fontSize: 76, fontWeight: 900, color: tint(item.change)}}>{pct(item.change)}</span>
+              <span style={{fontSize: 76, fontWeight: 900, color: tint(item.change)}}><Pct v={item.change} /></span>
             </div>
             <div style={{height: 44, background: '#e6eff7', borderRadius: 999, overflow: 'hidden'}}>
               <div style={{width: `${Math.abs(item.change) / max * 100 * p}%`, height: '100%', background: tint(item.change), borderRadius: 999}} />
@@ -190,6 +189,7 @@ const SceneView: React.FC<{scene: Scene; first: boolean}> = ({scene, first}) => 
 };
 
 export const QuickShort: React.FC<QuickShortProps> = (props) => {
+  setRedUp(props.redUp);
   const frame = useCurrentFrame();
   const total = props.scenes.reduce((sum, s) => sum + s.frames, 0);
   let start = 0;
