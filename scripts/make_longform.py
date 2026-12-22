@@ -52,6 +52,7 @@ SCRIPT_ATTEMPTS = 5
 SCRIPT_CHARS = (1300, 2500)  # 全片旁白字數（1.1 倍速約 5～8 分鐘）
 NEWS_SECTIONS = (3, 5)
 POINT_MAX = 34
+NEWS_POINT_MAX = 27  # 重點新聞右側有「可能影響」，左邊較窄
 OUTRO = "以上內容僅供參考，不構成投資建議。免費提供即時資訊，幫忙按個讚加訂閱，支持一下！"
 
 SECTION_SCHEMA = {
@@ -66,8 +67,8 @@ SECTION_SCHEMA = {
     "additionalProperties": False,
 }
 # 重點新聞可能影響的個股或大盤。direction：up 可能漲、down 可能跌、unknown 看不準（畫面只標名稱）。
-IMPACT_MAX = 3        # 畫面上一行放得下
-IMPACT_NAME_MAX = 8   # 以中文字寬計，英數字算 0.6
+IMPACT_MAX = 3        # 畫面右側放得下
+IMPACT_NAME_MAX = 8.5   # 以中文字寬計，英數字算 0.6
 NEWS_SCHEMA = {
     **SECTION_SCHEMA,
     "properties": {
@@ -149,7 +150,7 @@ FIELDS = {
 - news（新聞，3 到 5 段，每段約 180～280 字）：依重要性排列昨晚到現在的大事。每段：
   - heading：12 字以內的小標
   - source：消息來源（例如 CNBC、Yahoo、美聯社）
-  - points：畫面上的 2 到 3 條重點，每條 30 字以內
+  - points：畫面上的 2 到 3 條重點，每條 22 字以內
   - narration：交代發生什麼事、背景、對市場的影響，說出消息來源
 - taiwan（今天美股及台股觀察，約 180～260 字）：先講美股，再講台股，兩邊都要講到。美股：今晚開盤前後值得留意的事件與消息（例如經濟數據、財報、聯準會官員談話），以及市場在看什麼；台股：今天可能受到哪些昨晚消息影響（例如台積電 ADR、費城半導體、美光、輝達的漲跌）。heading 用「今天美股及台股看什麼」，source 用「綜合整理」，points 2 到 3 條，美股與台股至少各一條，開頭寫明「美股：」或「台股：」。只用資料中出現的事件與時間，資料沒有明確時間就不要說時間。不得預測漲跌或給操作建議，只說「值得留意」。
 - closing（結尾，約 40～60 字）：一兩句總結今天的市場氣氛。影片會自動在最後加上免責聲明與訂閱口播，不必寫。
@@ -163,7 +164,7 @@ FIELDS = {
 - news（3 到 5 段，每段約 180～260 字）：先講上週最重要的 2 到 3 件大事，再講 1 到 2 則週末（上週五收盤後到現在）的新消息。同一件事只講一次：週末消息若是上週大事的後續，就併進同一段。每段：
   - heading：12 字以內的小標
   - source：消息來源（多家報導可寫「綜合整理」）
-  - points：畫面上的 2 到 3 條重點，每條 30 字以內
+  - points：畫面上的 2 到 3 條重點，每條 22 字以內
   - narration：交代哪一天發生什麼事、市場當時怎麼反應、對後續的影響
 - taiwan（本週美股及台股看點，約 200～280 字）：先講美股，再講台股，兩邊都要講到。美股：本週值得留意的財報、經濟數據、聯準會官員談話、政策與產業消息，以及市場在看什麼；台股：上週美股的變化對本週台股的影響（例如台積電 ADR、費城半導體、記憶體與 AI 供應鏈）。heading 用「本週美股及台股看什麼」，source 用「綜合整理」，points 2 到 3 條，美股與台股至少各一條，開頭寫明「美股：」或「台股：」。只用資料中出現的事件與日期，資料沒有明確日期就不要說日期；前面 news 講過的內容不要重述。不得預測漲跌或給操作建議。
 - closing（結尾，約 40～60 字）：一兩句總結上週氣氛與本週關注重點。影片會自動在最後加上免責聲明與訂閱口播，不必寫。
@@ -388,8 +389,9 @@ def validate(script: dict, source: str, indices: list[dict] | None = None) -> li
             problems.append(f"{name}.points 要有 2 到 3 條")
         for j, point in enumerate(section["points"]):
             texts[f"{name}.points[{j}]"] = point
-            if len(point) > POINT_MAX:
-                problems.append(f"{name}.points[{j}] 有 {len(point)} 字，不可超過 {POINT_MAX - 4} 字左右")
+            limit = NEWS_POINT_MAX if i < len(script["news"]) else POINT_MAX
+            if len(point) > limit:
+                problems.append(f"{name}.points[{j}] 有 {len(point)} 字，不可超過 {limit - 4} 字左右")
     problems += impact_problems(script["news"])
     for field, text in texts.items():
         for level in LEVEL.findall(text):

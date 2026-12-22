@@ -120,41 +120,51 @@ const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
 // 這則新聞可能影響的個股或大盤：有方向的標 ▲ 可能漲／▼ 可能跌，看不準的只標名稱。
 const INDEX_EN: Record<string, string> = {'標普 500': 'S&P 500', '那斯達克': 'Nasdaq', '道瓊': 'Dow Jones', '費城半導體': 'SOX'};
 const Impacts: React.FC<{impacts: Impact[]; delay: number}> = ({impacts, delay}) => (
-  <div style={{...useEnter(delay), display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '14px 18px', marginTop: 34}}>
-    <span style={{fontSize: 36, fontWeight: 800, color: C.muted, marginRight: 6}}>可能影響</span>
-    {impacts.map(({name, direction}) => {
+  <div style={{...useEnter(delay), background: '#fff', border: `3px solid ${C.line}`, borderRadius: 28, padding: '30px 34px 26px'}}>
+    <div style={{fontSize: 38, fontWeight: 800, color: C.blue, marginBottom: 8}}>可能影響</div>
+    {impacts.map(({name, direction}, i) => {
       const value = direction === 'up' ? 1 : direction === 'down' ? -1 : 0;
-      const color = value ? tint(value) : C.ink;
       return (
-        <span key={name} style={{display: 'inline-flex', alignItems: 'center', gap: 12, padding: '10px 24px', borderRadius: 999,
-          background: '#fff', border: `3px solid ${value ? color : C.line}`, fontSize: 36, fontWeight: 800, whiteSpace: 'nowrap'}}>
-          <span>{name}{INDEX_EN[name] && <span style={{fontSize: 28, fontWeight: 700, color: C.muted, marginLeft: 10}}>{INDEX_EN[name]}</span>}</span>
-          {value !== 0 && <span style={{color, display: 'inline-flex', alignItems: 'center', gap: 8}}><Arrow up={value > 0} />{value > 0 ? '可能漲' : '可能跌'}</span>}
-        </span>
+        <div key={name} style={{padding: '18px 0', borderTop: i ? `2px solid ${C.line}` : 'none'}}>
+          <div style={{fontSize: 46, fontWeight: 800, lineHeight: 1.25, whiteSpace: 'nowrap'}}>
+            {name}{INDEX_EN[name] && <span style={{fontSize: 30, fontWeight: 700, color: C.muted, marginLeft: 12}}>{INDEX_EN[name]}</span>}
+          </div>
+          {value !== 0 && (
+            <div style={{color: tint(value), display: 'flex', alignItems: 'center', gap: 12, fontSize: 42, fontWeight: 800, lineHeight: 1.3, marginTop: 4}}>
+              <Arrow up={value > 0} />{value > 0 ? '可能漲' : '可能跌'}
+            </div>
+          )}
+        </div>
       );
     })}
+    <div style={{fontSize: 26, color: C.muted, marginTop: 8}}>依新聞內容推估，僅供參考</div>
   </div>
 );
 
 const PointsScene: React.FC<{section: Section; label: string}> = ({section, label}) => {
   const sub = useEnter(6);
+  const outlook = section.heading === label; // 看點段的標題已放在最上面，不重複顯示
+  const impacts = section.impacts ?? [];
   return (
     <>
       <Heading label={label} />
-      {/* 看點段的標題已放在最上面，不重複顯示 */}
-      {section.heading !== label && (
-        <div style={{...sub, fontSize: 76, fontWeight: 800, lineHeight: 1.25, marginBottom: 48}}>{section.heading}</div>
-      )}
-      {section.points.map((point, i) => {
-        const style = useEnter(14 + i * 8);
-        return (
-          <div key={i} style={{...style, display: 'flex', gap: 26, fontSize: section.heading === label ? 58 : 48, fontWeight: 700, lineHeight: 1.45, marginBottom: section.heading === label ? 44 : 26}}>
-            <span style={{color: C.blue}}>●</span><span>{point}</span>
-          </div>
-        );
-      })}
-      {section.impacts?.length ? <Impacts impacts={section.impacts} delay={14 + section.points.length * 8} /> : null}
-      <div style={{...useEnter(30), fontSize: 30, color: C.muted, marginTop: 20}}>來源：{section.source}{section.impacts?.length ? '　｜　可能影響依新聞內容推估，僅供參考' : ''}</div>
+      {/* 有「可能影響」時放在右側，重點文字排左邊 */}
+      <div style={{display: 'grid', gridTemplateColumns: impacts.length ? 'minmax(0, 1fr) 470px' : '1fr', gap: 50, alignItems: 'start'}}>
+        <div>
+          {!outlook && <div style={{...sub, fontSize: 76, fontWeight: 800, lineHeight: 1.25, marginBottom: 48}}>{section.heading}</div>}
+          {section.points.map((point, i) => {
+            const style = useEnter(14 + i * 8);
+            return (
+              <div key={i} style={{...style, display: 'flex', gap: 26, fontSize: outlook ? 58 : 48, fontWeight: 700,
+                lineHeight: impacts.length ? 1.32 : 1.45, marginBottom: outlook ? 44 : 26}}>
+                <span style={{color: C.blue}}>●</span><span>{point}</span>
+              </div>
+            );
+          })}
+          <div style={{...useEnter(30), fontSize: 30, color: C.muted, marginTop: impacts.length ? 0 : 20}}>來源：{section.source}</div>
+        </div>
+        {impacts.length > 0 && <Impacts impacts={impacts} delay={14 + section.points.length * 8} />}
+      </div>
     </>
   );
 };
