@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -106,6 +107,7 @@ RULES = """寫作規則：
 - 只能使用提供的資料。不得加入資料中沒有的數字、公司、事件或推測的原因。數字照抄資料，不要自行換算或四捨五入。
 - 漲跌只寫「漲、跌、收漲、收跌」，不要用「收紅」「收黑」「全紅」這類顏色說法（台灣和美國的漲跌顏色相反）。
 - 只描述市場，不給買賣建議：不得出現買入、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼，不保證報酬。
+- 指數只講漲跌幅（%），不要念點位或漲跌幾點，例如不說「收在 7349.16 點」「大漲 1057 點」「跌破五萬點」；畫面上已經有點位。講走勢時用「回到一個月前的水準」「連漲四天」這類說法。
 - 不要重複：每一段都要講新的資訊，同一個數字全片只講一次。
 - 旁白不用括號、網址或英文代號的解釋；公司用中文名稱（例如輝達、台積電 ADR）。
 
@@ -114,7 +116,7 @@ FIELDS = {
     "daily": """各欄位：
 - title：影片標題，22 字以內，點出昨晚美股最重要的事，例如「聯準會升息 科技股重挫 美光逆勢大漲」。用半形空格隔開各個內容（每個內容 12 字以內），同一個內容裡面不要有空格。
 - intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期 X，」接著用兩三句預告今天的重點。
-- indices（指數，約 150～220 字）：美股四大指數昨晚收盤漲跌幅，以及近幾週的走勢（資料中有近 2 個月的收盤價，可以說「近一個月累計漲跌」這類由資料直接算出的結論時，只能說方向，不要自己算出新的百分比）。
+- indices（指數，約 110～180 字）：美股四大指數昨晚收盤漲跌幅（只講 %，不念點位），以及近幾週的走勢（資料中有近 2 個月的收盤價，可以說「近一個月累計漲跌」這類由資料直接算出的結論時，只能說方向，不要自己算出新的百分比）。
 - stocks（個股，約 150～220 字）：從大型股當日漲跌中挑出漲跌最大、最值得一提的 4 到 6 檔，說明漲跌幅；若新聞或快報有提到原因才講原因。
 - news（新聞，3 到 5 段，每段約 180～280 字）：依重要性排列昨晚到現在的大事。每段：
   - heading：12 字以內的小標
@@ -128,7 +130,7 @@ FIELDS = {
     "weekly": """各欄位：
 - title：影片標題，22 字以內，點出上週美股最重要的主線，可帶到本週最大看點，例如「聯準會升息 美股週線收跌 本週看美光財報」。用半形空格隔開各個內容（每個內容 12 字以內），同一個內容裡面不要有空格。
 - intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期日，」接著說這是美股一週回顧，用兩三句預告上週主線與本週看點。用詞統一：剛結束的這一週（週一到週五）叫「上週」，明天開始的一週叫「本週」。
-- indices（指數，約 150～220 字）：美股四大指數上週漲跌幅（資料已算好，照抄），上週每天的起伏（哪天大跌、哪天反彈，對照「上週每天的重點」），以及和約一個月前相比的方向（只說方向，不要自己算新的百分比）。
+- indices（指數，約 110～180 字）：美股四大指數上週漲跌幅（資料已算好，照抄；只講 %，不念點位），一開始就講完四大指數的整週漲跌幅；上週的起伏挑最重要的一兩天講（對照「上週每天的重點」），不要逐日把每個指數都念一遍，以及和約一個月前相比的方向（只說方向，不要自己算新的百分比）。
 - stocks（個股，約 150～220 字）：從大型股「近 7 日漲跌」挑出漲跌最大、最值得一提的 4 到 6 檔，說明漲跌幅；每日重點或新聞有提到原因才講原因。
 - news（3 到 5 段，每段約 180～260 字）：先講上週最重要的 2 到 3 件大事，再講 1 到 2 則週末（上週五收盤後到現在）的新消息。同一件事只講一次：週末消息若是上週大事的後續，就併進同一段。每段：
   - heading：12 字以內的小標
@@ -302,8 +304,21 @@ def narration_parts(script: dict) -> list[tuple[str, str]]:
     return parts
 
 
-def validate(script: dict, source: str) -> list[str]:
+# 指數點位：三位數以上或帶小數的「…點」、「五萬點」；時間（9 點、21:30）和百分點不算
+LEVEL = re.compile(r"\d[\d,]{2,}(?:\.\d+)?\s*點|\d+\.\d+\s*點|[一二兩三四五六七八九十]+[百千萬][一二三四五六七八九十百千萬]*點")
+
+
+INDEX_PERCENTS = 8  # indices 段最多幾個百分比，太多聽不進去
+
+
+def validate(script: dict, source: str, indices: list[dict] | None = None) -> list[str]:
     problems = []
+    missing = [f"{i['name']} {abs(i['change']):.2f}%" for i in indices or [] if f"{abs(i['change']):.2f}" not in script["indices"]]
+    if missing:
+        problems.append(f"indices 要講到四大指數這次的漲跌幅，還缺：{'、'.join(missing)}")
+    percents = len(re.findall(r"\d\s*%", script["indices"]))
+    if percents > INDEX_PERCENTS:
+        problems.append(f"indices 有 {percents} 個百分比，太多了，最多 {INDEX_PERCENTS} 個；四大指數本身的漲跌幅要留著，其他只挑最重要的")
     allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED
     if not NEWS_SECTIONS[0] <= len(script.get("news", [])) <= NEWS_SECTIONS[1]:
         problems.append(f"news 要有 {NEWS_SECTIONS[0]} 到 {NEWS_SECTIONS[1]} 段（目前 {len(script.get('news', []))} 段）")
@@ -326,6 +341,8 @@ def validate(script: dict, source: str) -> list[str]:
             if len(point) > POINT_MAX:
                 problems.append(f"{name}.points[{j}] 有 {len(point)} 字，不可超過 {POINT_MAX - 4} 字左右")
     for field, text in texts.items():
+        for level in LEVEL.findall(text):
+            problems.append(f"{field} 寫了指數點位「{level}」，請刪掉，只講漲跌幅（%）")
         for number in g.numbers_in(text):
             if number not in allowed:
                 problems.append(f"{field} 中的數字「{number}」在資料裡找不到")
@@ -340,7 +357,7 @@ def build_script(now: datetime, kind: str = "daily") -> tuple[dict, dict]:
     feedback = None
     for attempt in range(SCRIPT_ATTEMPTS):
         script = ask(source, feedback, kind, taiwan_open(now), bool(data.get("calendar")))
-        problems = validate(script, source)
+        problems = validate(script, source, data["indices"])
         if not problems:
             return script, data
         print(f"第 {attempt + 1} 次腳本未通過：", *problems, sep="\n  - ", file=sys.stderr)

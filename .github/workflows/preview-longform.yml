@@ -8,6 +8,10 @@ on:
       now:
         description: "模擬的執行時間（台灣時間，留空＝現在）"
         required: false
+      script_only:
+        description: "只寫腳本，不念、不做影片（約 2 分鐘）"
+        type: boolean
+        default: false
 
 jobs:
   longform:
@@ -25,13 +29,16 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - uses: actions/setup-node@v4
+        if: ${{ !inputs.script_only }}
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: video/package-lock.json
       - run: npm ci
+        if: ${{ !inputs.script_only }}
         working-directory: video
       - name: 安裝 ffmpeg 與中文字型
+        if: ${{ !inputs.script_only }}
         run: (sudo apt-get update -qq || echo "部分下載來源更新失敗，繼續安裝") && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
       - name: 產生長影片
         env:
@@ -43,7 +50,7 @@ jobs:
           ELEVENLABS_TEMPO: "1.0"
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           NOW: ${{ inputs.now }}
-        run: python scripts/make_longform.py ${NOW:+--now "$NOW"} --out preview/longform.mp4
+        run: python scripts/make_longform.py ${NOW:+--now "$NOW"} --out preview/longform.mp4 ${{ inputs.script_only && '--script-only' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
