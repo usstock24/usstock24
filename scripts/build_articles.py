@@ -25,7 +25,7 @@ BRAND = "美股觀測站 24H"
 SUBSCRIBE = "https://www.youtube.com/@usstock24?sub_confirmation=1"
 THREADS = "https://www.threads.com/@usstock24h"
 FACEBOOK = "https://www.facebook.com/usstock24h"
-CSS_VERSION = "20261222a"
+CSS_VERSION = "20261222b"
 HOME_MARK = "<!-- 文章清單 -->"
 HOME_DATES = "<!-- 文章日期 -->"      # 首頁用來判斷哪天有文字版
 HOME_HOLIDAYS = "<!-- 休市日 -->"     # 首頁的美股休市提示
@@ -83,6 +83,15 @@ def change(value: float) -> str:
     tone = "up" if value > 0 else "down" if value < 0 else ""
     shown = f"{'▲ ' if value > 0 else '▼ ' if value < 0 else ''}{abs(value):.2f}%" if RED_UP else f"{value:+.2f}%"
     return f'<span class="{tone}">{shown}</span>'
+
+
+def impacts_line(impacts: list[dict]) -> str:
+    """重點新聞可能影響的個股或大盤；看不準方向的只列名稱。舊文章沒有這個欄位。"""
+    if not impacts:
+        return ""
+    word = {"up": ' <span class="up">▲ 可能漲</span>', "down": ' <span class="down">▼ 可能跌</span>'}
+    items = "".join(f'<li>{escape(i["name"])}{word.get(i["direction"], "")}</li>' for i in impacts)
+    return f'<div class="impacts"><b>可能影響</b><ul>{items}</ul><small>依新聞內容推估，僅供參考</small></div>'
 
 
 def analytics() -> str:
@@ -156,6 +165,7 @@ def article_page(article: dict, newer: dict | None, older: dict | None) -> str:
         points = "".join(f"<li>{escape(p)}</li>" for p in section["points"])
         source = section["source"]
         body.append(f'<h2>{escape(section["heading"])}</h2><ul class="points">{points}</ul>'
+                    + impacts_line(section.get("impacts", []))
                     + paragraphs(section["narration"])
                     + (f'<p class="source">資料來源：{escape(source)}</p>' if source and source != "綜合整理" else ""))
     body.append(f'<h2>總結</h2>{paragraphs(article["closing"])}')
@@ -275,7 +285,8 @@ def save_article(script: dict, data: dict, record: dict, now: datetime) -> Path:
         "marketLabel": data["marketLabel"], "moversLabel": data["moversLabel"],
         "indices": [{k: i[k] for k in ("name", "close", "change")} for i in data["indices"]],
         "movers": data["movers"], "intro": script["intro"], "indicesText": script["indices"],
-        "stocksText": script["stocks"], "news": script["news"], "taiwan": script["taiwan"], "closing": script["closing"],
+        "stocksText": script["stocks"], "news": [{**s, "impacts": [{"name": i["name"], "direction": i["direction"]} for i in s.get("impacts", [])]} for s in script["news"]],
+        "taiwan": script["taiwan"], "closing": script["closing"],
     }
     if data.get("calendar"):
         article["calendar"], article["calendarText"] = data["calendar"], script.get("calendar", "")

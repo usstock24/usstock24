@@ -45,3 +45,7 @@ thead th{color:var(--muted);font-size:15px;font-weight:500}
 .articles a:hover{color:var(--blue)}
 footer{color:var(--muted);font-size:15px;line-height:1.75;border-top:1px solid var(--line);margin-top:40px;padding:20px 0 44px}
 :root.red-up{--up:#d0243a;--down:#0f8a63}
+.impacts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 18px}
+.impacts ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.impacts li{padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-weight:700}
+.impacts small{color:var(--muted)}

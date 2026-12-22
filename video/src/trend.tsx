@@ -10,16 +10,19 @@ export const tint = (v: number) => (redUp ? (v > 0 ? TW_RED : v < 0 ? GREEN : FL
 // 訂閱按鈕：上漲是紅色以後改用深藍，才不會和漲幅混在一起
 export const subscribeColor = () => (redUp ? '#23384a' : '#d92d3a');
 
-// 漲跌幅。三角形用 SVG 畫，不受字型影響；大小跟著文字。
+// 三角形用 SVG 畫，不受字型影響；大小與顏色跟著文字。
+export const Arrow: React.FC<{up: boolean; style?: React.CSSProperties}> = ({up, style}) => (
+  <svg viewBox="0 0 10 9" style={{height: '0.5em', width: '0.56em', overflow: 'visible', ...style}}>
+    <path d={up ? 'M5 0 L10 9 L0 9 Z' : 'M0 0 L10 0 L5 9 Z'} fill="currentColor" />
+  </svg>
+);
+
+// 漲跌幅。
 export const Pct: React.FC<{v: number}> = ({v}) => {
   if (!redUp) return <>{`${v >= 0 ? '+' : ''}${v.toFixed(2)}%`}</>;
   return (
     <span style={{whiteSpace: 'nowrap'}}>
-      {v !== 0 && (
-        <svg viewBox="0 0 10 9" style={{height: '0.5em', width: '0.56em', marginRight: '0.14em', verticalAlign: '0.1em', overflow: 'visible'}}>
-          <path d={v > 0 ? 'M5 0 L10 9 L0 9 Z' : 'M0 0 L10 0 L5 9 Z'} fill="currentColor" />
-        </svg>
-      )}
+      {v !== 0 && <Arrow up={v > 0} style={{marginRight: '0.14em', verticalAlign: '0.1em'}} />}
       {Math.abs(v).toFixed(2)}%
     </span>
   );
