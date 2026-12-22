@@ -5,7 +5,7 @@ const format = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximum
 const time = new Intl.DateTimeFormat('zh-TW', {timeZone:'Asia/Taipei', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
 let selected = 0;
 const axisWidth = 58;
-// 紅漲綠跌（台灣習慣）：12/28 起由 build_articles.py 在 <html> 加上 red-up；網址加 ?colors=new 可先預覽
+// 紅漲綠跌（台灣習慣）：2026/12/22 晚上起由 build_articles.py 在 <html> 加上 red-up；網址加 ?colors=new 可先預覽
 const root = document.documentElement;
 if (new URLSearchParams(location.search).get('colors') === 'new') root.classList.add('red-up');
 const redUp = root.classList.contains('red-up');

@@ -1,6 +1,6 @@
 import React from 'react';
 
-// 漲跌的顏色與符號。2026/12/28 起改用台灣習慣的紅漲綠跌加 ▲▼（redUp＝true，由 scripts/slots.py 的 red_up 依時段日期決定）；
+// 漲跌的顏色與符號。2026/12/22 晚上起改用台灣習慣的紅漲綠跌加 ▲▼（redUp＝true，由 scripts/slots.py 的 red_up 依時段決定）；
 // 之前的時段（含重做舊影片）維持綠漲紅跌加正負號。每次輸出只有一份 props，所以由最外層元件設定一次即可。
 let redUp = false;
 export const setRedUp = (value?: boolean) => { redUp = Boolean(value); };

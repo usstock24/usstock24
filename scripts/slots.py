@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 TAIPEI = ZoneInfo("Asia/Taipei")
 NEW_YORK = ZoneInfo("America/New_York")
-RED_UP_FROM = "2026-12-28"  # 這天起網站、長影片與 Shorts 一起改用紅漲綠跌加 ▲▼（台灣習慣）；之前維持綠漲紅跌
+RED_UP_FROM = datetime(2026, 12, 22, 18, tzinfo=TAIPEI)  # 這個時間起網站、長影片與 Shorts 一起改用紅漲綠跌加 ▲▼（台灣習慣）；之前維持綠漲紅跌
 MORNING_HOUR = 8  # 早上那支 Shorts（07:30 長影片上架後半小時）
 AFTERNOON_HOUR = 14
 LONGFORM_FILE = Path(__file__).resolve().parent.parent / "data" / "longform.json"
@@ -45,7 +45,7 @@ def taiwan_session(slot: datetime) -> bool:
 
 def red_up(moment: datetime) -> bool:
     """這個時間點的漲跌顏色是不是紅漲綠跌。"""
-    return moment.astimezone(TAIPEI).date().isoformat() >= RED_UP_FROM
+    return moment >= RED_UP_FROM
 
 
 def key_series(slot: datetime) -> str | None:
