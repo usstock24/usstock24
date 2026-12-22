@@ -264,7 +264,7 @@ showPane();
       notice.textContent = `今天的草稿還沒好，下面是 ${label(day)} 的，數字可能過時。早上的草稿約 8 點前更新。`;
     }
     const current = drafts.filter(d => d.date === day), rest = drafts.filter(d => d.date !== day);
-    sub.textContent = '最新的放最上面，做好就會自動更新。';
+    sub.textContent = '最新的放最上面，重新整理就會看到新做好的草稿。';
     const threads = document.getElementById('pane-threads'), facebook = document.getElementById('pane-facebook');
     // 最新要貼的放最上面，接著是公布答案，再來是今天稍早的
     threads.append(await threadsSection(current[0], true), ...answerSection(drafts, false));
