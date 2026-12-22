@@ -66,8 +66,8 @@ SECTION_SCHEMA = {
     "additionalProperties": False,
 }
 # 重點新聞可能影響的個股或大盤。direction：up 可能漲、down 可能跌、unknown 看不準（畫面只標名稱）。
-IMPACT_MAX = 4
-IMPACT_NAME_MAX = 12
+IMPACT_MAX = 3        # 畫面上一行放得下
+IMPACT_NAME_MAX = 8   # 以中文字寬計，英數字算 0.6
 NEWS_SCHEMA = {
     **SECTION_SCHEMA,
     "properties": {
@@ -131,7 +131,7 @@ RULES = """寫作規則：
 """
 IMPACT_RULES = """
 
-news 每段另有 impacts（畫面上標示「可能影響」的個股或大盤，不會念出來），1 到 4 個，最重要的放前面：
+news 每段另有 impacts（畫面上標示「可能影響」的個股或大盤，不會念出來），1 到 3 個，最重要的放前面：
 - name：大盤只能寫「標普 500」「那斯達克」「道瓊」「費城半導體」；個股寫中文名稱，要和這段旁白用的名稱相同，而且這段旁白、重點或小標有提到。不要寫產業、商品、殖利率或還沒上市的公司。
 - reason：一句話說明這則新聞為什麼可能影響它（只供檢查，不會顯示）。
 - direction：這則新聞接下來對它的可能影響。新聞內容明確偏多寫 up，明確偏空寫 down；利多利空都有、消息已經反映、還沒定案，或看不出方向，一律寫 unknown。寧可寫 unknown，也不要硬猜。不要只因為昨晚漲或跌，就寫同一個方向。
@@ -348,8 +348,8 @@ def impact_problems(news: list[dict]) -> list[str]:
             problems.append(f"news[{i}].impacts 有重複的名稱")
         for impact in impacts:
             name = impact["name"]
-            if len(name) > IMPACT_NAME_MAX:
-                problems.append(f"news[{i}].impacts 的名稱「{name}」太長，最多 {IMPACT_NAME_MAX} 字")
+            if sum(0.6 if ch.isascii() else 1 for ch in name) > IMPACT_NAME_MAX:
+                problems.append(f"news[{i}].impacts 的名稱「{name}」太長，請用較短的常用名稱")
             if name not in INDEX_NAMES and name.replace(" ADR", "") not in text:
                 problems.append(f"news[{i}].impacts 的「{name}」在這段旁白與重點都沒有提到，請刪掉或改成有提到的名稱")
             if impact["direction"] != "unknown":
