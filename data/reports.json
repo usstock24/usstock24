@@ -1,6 +1,161 @@
 {
-  "updatedAt": "2026-12-23T21:44:36+08:00",
+  "updatedAt": "2026-12-24T07:47:06+08:00",
   "reports": [
+    {
+      "slot": "2026-12-24T08:00:00+08:00",
+      "published": "2026-12-23T21:12:12Z",
+      "approx": false,
+      "source": "Yahoo",
+      "url": "https://finnhub.io/api/news?id=5237f961d60a052753edfae2415dfc9fc55ab805098eda7f2a5f39ee7ce586b2",
+      "title": "費半反彈 1.74% 台股能跟漲嗎？",
+      "market": "美股昨晚收漲，科技股帶頭，費城半導體指數漲 1.74%、那斯達克漲 1.16%，輝達大漲 4.37%；台股昨天收跌 3.62%。",
+      "news": "據 Yahoo 報導，科技股帶動美股主要指數收漲，同時川普傳出擔心收緊晶片出口管制可能再度引發對中貿易戰。",
+      "tone": "偏多",
+      "watch": "觀察台積電今天能否站回前天收盤的 2145 元，以及台股半導體是否跟上昨晚費半的反彈。",
+      "conclusion": "昨晚晶片股帶頭反彈，前天賣壓暫時緩和。",
+      "narration": {
+        "intro": "費半昨晚反彈 1.74%，輝達大漲 4.37%。",
+        "market": "科技股帶動美股收漲。據 Yahoo 報導，川普擔心晶片管制加嚴，可能再掀貿易戰。",
+        "news": "台積電 ADR 漲 0.77%，今天台股半導體有機會跟漲。",
+        "watch": "看台積電能否站回 2145 元。",
+        "conclusion": "昨晚晶片股帶頭反彈，前天賣壓暫時緩和。訂閱頻道，每天早上看懂美股怎麼影響台股。"
+      },
+      "quick": {
+        "dataTime": "12/24 07:47",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "晶片股反彈\n台股有機會跟漲？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "費城半導體",
+                  "value": "+1.74%",
+                  "change": 1.74,
+                  "note": "昨晚收盤"
+                },
+                {
+                  "label": "輝達",
+                  "value": "+4.37%",
+                  "change": 4.37,
+                  "note": "昨晚收盤"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "科技股撐盤\n那斯達克漲 1.16%",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "費城半導體",
+                  "when": "昨晚收盤",
+                  "change": 1.74
+                },
+                {
+                  "name": "那斯達克",
+                  "when": "昨晚收盤",
+                  "change": 1.16
+                },
+                {
+                  "name": "道瓊工業",
+                  "when": "昨晚收盤",
+                  "change": 0.68
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "台積電 ADR 收漲\n半導體可能跟漲",
+            "visual": {
+              "kind": "line",
+              "label": "台積電 ADR 昨晚收盤",
+              "value": 349.85,
+              "digits": 2,
+              "unit": "美元",
+              "change": 0.77,
+              "chart": {
+                "values": [
+                  370.61,
+                  376.05,
+                  358.41,
+                  340.8,
+                  337.64,
+                  341.43,
+                  324.26,
+                  330.97,
+                  323.2,
+                  317.41,
+                  333.4,
+                  357.07,
+                  355.06,
+                  358.04,
+                  349.85
+                ],
+                "level": 349.85,
+                "note": "近 15 個交易日收盤，虛線是昨晚收盤價"
+              }
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "台積電\n能否站回 2145 元",
+            "visual": {
+              "kind": "line",
+              "label": "台積電 昨天收盤",
+              "value": 2065.0,
+              "digits": 0,
+              "unit": "元",
+              "change": -3.73,
+              "chart": {
+                "values": [
+                  2315.0,
+                  2260.0,
+                  2140.0,
+                  2130.0,
+                  2120.0,
+                  2110.0,
+                  2010.0,
+                  2050.0,
+                  2000.0,
+                  2020.0,
+                  2090.0,
+                  2125.0,
+                  2195.0,
+                  2145.0,
+                  2065.0
+                ],
+                "level": 2065.0,
+                "note": "近 15 個交易日收盤，虛線是昨天收盤價"
+              }
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "晶片股帶頭反彈\n賣壓暫時緩和",
+            "visual": {
+              "kind": "end",
+              "label": "訂閱就能",
+              "title": "每天早上看懂美股",
+              "when": "怎麼影響台股"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-24-0800.mp4",
+      "videoSeconds": 31.4,
+      "youtube": {
+        "id": "P7W6uq5g8PM",
+        "url": "https://youtube.com/shorts/P7W6uq5g8PM",
+        "privacy": "private",
+        "publishAt": "2026-12-24T00:00:00Z",
+        "uploadedAt": "2026-12-23T23:49:07+00:00"
+      }
+    },
     {
       "slot": "2026-12-23T22:00:00+08:00",
       "published": "2026-12-23T12:40:06Z",
@@ -4246,34 +4401,6 @@
         "privacy": "private",
         "publishAt": "2026-12-11T09:00:00Z",
         "uploadedAt": "2026-12-11T08:47:53+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-11T16:00:00+08:00",
-      "published": "2026-12-11T04:07:15Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPYzdESk9pZUNLZ0JCMVBVLTNXQ2VyOTBCdFFyUEdZRkZseV95S2U2UFhtTjhKelp5aDF1ejVjeXFEXzlhMTB2VEVnbkZweGQ5bDcxbWZYdm53UWQ1eGZPT1F4YjJQSmJiNHlnOWYtUm5yZDBaejRRSWlsT3ZqSWNiMDhPTGlQMTRKSGxwTHBTZDUzNXJpX2ZiUFRDY3M1UWI1eGYtdDRKS3l2S0Vsc1hiZ0xvaHA?oc=5",
-      "title": "原油重挫 3.89% 納坦雅胡下台",
-      "market": "亞股今日已收盤，台股加權指數跌 4.71% 收 36814.39，韓國綜合指數跌 5.36%，日經 225 跌 3.76%，上證指數跌 0.16%；恒生指數交易中跌 1.03%，歐股尚未開盤。美股期貨交易中續弱，那斯達克 100 期貨跌 0.86%，標普 500 期貨跌 0.52%。",
-      "news": "據 Reuters 報導，美國眾議院投票限縮對伊朗的戰事，加上以色列總理納坦雅胡遭艾森科特取代下台，油價走低，西德州原油期貨目前報 78.72 美元。Reuters 也指出，以色列新領導人為川普在加薩與伊朗外交上提供空間。",
-      "tone": "偏空",
-      "watch": "接下來關注歐股開盤能否止穩，以及中東局勢變化是否持續牽動油價與美股期貨走向。",
-      "narration": {
-        "intro": "台灣時間 16 點，市場快報。",
-        "market": "盤中的恒生指數跌 1.03%。美股期貨持續走弱，那斯達克 100 期貨跌 0.86%，標普 500 期貨跌 0.52%。黃金期貨也跌 1.35%，美元指數小跌 0.19%。",
-        "news": "根據路透報導，美國眾議院投票限縮對伊朗的戰事，以色列新政府由艾森科特領軍，新領導人可望為川普在加薩與伊朗外交開出空間。",
-        "watch": "接下來看歐股開盤能否止穩，以及中東局勢是否持續牽動油價與美股期貨。以上內容僅供參考，不構成投資建議。"
-      },
-      "theme": "盤中快訊",
-      "video": "videos/2026-12-11-1600.mp4",
-      "videoSeconds": 51.6,
-      "youtube": {
-        "id": "qIzFb59_Y5M",
-        "url": "https://youtube.com/shorts/qIzFb59_Y5M",
-        "privacy": "private",
-        "publishAt": "2026-12-11T08:00:00Z",
-        "uploadedAt": "2026-12-11T07:34:32+00:00"
       }
     }
   ]
