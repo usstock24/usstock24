@@ -1,6 +1,161 @@
 {
-  "updatedAt": "2026-12-23T13:40:00+08:00",
+  "updatedAt": "2026-12-23T21:44:36+08:00",
   "reports": [
+    {
+      "slot": "2026-12-23T22:00:00+08:00",
+      "published": "2026-12-23T12:40:06Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPZkVpNUNmLWpGYWNOQzdMQ29vOHptMjRhZ011bTZkc0pjbVVCaENwTTV2X1cybC1xSFc3SDRXMS1SZGVCc2s0V0xzLVBzd0Q3TzFHcnEzcElWdzBLclVRY1dCd1VVSy1RQkVPTUZRc1c2N045OHdFV1pIWE5pRjZlNVlMbw?oc=5",
+      "title": "蘋果盤前小漲 台積電 ADR 還在跌？",
+      "market": "美股盤前，台積電 ADR 跌 2.36%，超微跌 1.80%、博通跌 1.35%，蘋果則小漲 0.18%；美股期貨漲跌互見，歐股盤中普遍上漲。",
+      "news": "據路透報導，全球股市在美國通膨數據公布前走高，但市場對 AI 的疑慮仍在；路透也指出美元處於近 21 個月高點附近。",
+      "tone": "中性",
+      "watch": "觀察今年最後一份美國通膨數據，以及晶片股今晚收盤表現，可能影響明天台股半導體族群走勢。",
+      "conclusion": "科技大廠盤前穩住，晶片股賣壓還沒停。",
+      "narration": {
+        "intro": "蘋果盤前小漲，台積電 ADR 卻還在跌。",
+        "market": "台積電 ADR 盤前跌 2.36%，超微、博通也跌。路透說，市場對 AI 仍有疑慮。",
+        "news": "今晚晶片股如果收跌，明天台股半導體可能再承壓。",
+        "watch": "接著看今年最後一份美國通膨數據，路透說美元已在近 21 個月高點。",
+        "conclusion": "科技大廠盤前穩住，晶片股賣壓還沒停。訂閱頻道，每天早上看懂美股怎麼影響台股。"
+      },
+      "quick": {
+        "dataTime": "12/23 21:44",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "蘋果盤前小漲\n台積 ADR 跌？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "蘋果",
+                  "value": "+0.18%",
+                  "change": 0.18,
+                  "note": "盤前 21:44"
+                },
+                {
+                  "label": "台積電 ADR",
+                  "value": "-2.36%",
+                  "change": -2.36,
+                  "note": "盤前 21:44"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "台積 ADR 盤前跌\n超微博通也走弱",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "台積電 ADR",
+                  "when": "盤前 21:44",
+                  "change": -2.36
+                },
+                {
+                  "name": "超微",
+                  "when": "盤前 21:44",
+                  "change": -1.8
+                },
+                {
+                  "name": "博通",
+                  "when": "盤前 21:44",
+                  "change": -1.35
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "台股今天已跌 3.61%\n明天半導體再承壓？",
+            "visual": {
+              "kind": "line",
+              "label": "台積電 今天收盤",
+              "value": 2065.0,
+              "digits": 0,
+              "unit": "元",
+              "change": -3.73,
+              "chart": {
+                "values": [
+                  2315.0,
+                  2260.0,
+                  2140.0,
+                  2130.0,
+                  2120.0,
+                  2110.0,
+                  2010.0,
+                  2050.0,
+                  2000.0,
+                  2020.0,
+                  2090.0,
+                  2125.0,
+                  2195.0,
+                  2145.0,
+                  2065.0
+                ],
+                "level": 2065.0,
+                "note": "近 15 個交易日收盤，虛線是今天收盤價"
+              }
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "今年最後一份\n美國通膨數據",
+            "visual": {
+              "kind": "line",
+              "label": "美元指數 今晚 21:34",
+              "value": 106.35,
+              "digits": 2,
+              "unit": "點",
+              "change": 0.21,
+              "chart": {
+                "values": [
+                  104.84,
+                  105.04,
+                  104.9,
+                  104.64,
+                  104.74,
+                  104.65,
+                  105.67,
+                  105.51,
+                  105.92,
+                  105.72,
+                  106.62,
+                  106.05,
+                  106.29,
+                  106.16,
+                  106.35
+                ],
+                "level": 106.13,
+                "note": "近 15 日走勢，最後一點是今晚 21:34，虛線是前一次收盤價"
+              }
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "科技大廠穩住\n晶片賣壓還沒停",
+            "visual": {
+              "kind": "end",
+              "label": "訂閱就能",
+              "title": "每天早上看懂美股",
+              "when": "怎麼影響台股"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-23-2200.mp4",
+      "videoSeconds": 31.2,
+      "youtube": {
+        "id": "7RbNm4f2aPQ",
+        "url": "https://youtube.com/shorts/7RbNm4f2aPQ",
+        "privacy": "private",
+        "publishAt": "2026-12-23T14:00:00Z",
+        "uploadedAt": "2026-12-23T13:46:37+00:00"
+      }
+    },
     {
       "slot": "2026-12-23T14:00:00+08:00",
       "published": "2026-12-23T03:01:49Z",
@@ -4119,34 +4274,6 @@
         "privacy": "private",
         "publishAt": "2026-12-11T08:00:00Z",
         "uploadedAt": "2026-12-11T07:34:32+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-11T15:00:00+08:00",
-      "published": "2026-12-11T02:13:05Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPdlhsZDNoaXdfVVdNdWpRenp3N19jVXhnZGRoMEVyRkFzdkxYd3psYzhTOWdEZkhGdnFQMXdzaWNfSS0xcFRYekdiZC1Wek5qTDNPSlVONVUxYjhma1c2QXdvNVBuSk00eUo5QTlNakstbURQZ292V011Tm1zaGtYOEZfSEpxTEg4S2c3eWVKMzI4WnNIZTgtZXkyVVNNOEJTZjRDeHRZZ29kdFZUc0t0WW0zUHB5Zw?oc=5",
-      "title": "關門倒數計時 美股期貨走弱",
-      "market": "亞股今日收盤全面重挫，台股加權指數跌 4.71%、日經 225 跌 3.76%、韓國綜合指數跌 5.30%，恒生指數交易中跌 0.89%、上證指數跌 0.13%；歐股尚未開盤，美股期貨交易中，標普 500 期貨跌 0.46%、那斯達克 100 期貨跌 0.84%。",
-      "news": "據 Reuters 報導，美國政府關門期限逐步逼近，參議院議員已將焦點轉向範圍較窄的支出法案。",
-      "tone": "偏空",
-      "watch": "今晚美股開盤與國會支出法案進展是焦點，若停擺疑慮升溫，市場避險情緒可能進一步加重。",
-      "narration": {
-        "intro": "台灣時間 15 點，市場快報。",
-        "market": "港陸股市還在交易，恒生指數跌 0.89%，上證指數小跌 0.13%。美股期貨方面，標普 500 期貨跌 0.46%，那斯達克 100 期貨跌 0.84%，道瓊期貨跌 0.34%。",
-        "news": "根據路透報導，美國參議院議員在停擺期限逐步逼近之際，已將協商焦點轉向範圍較窄的支出法案。",
-        "watch": "今晚留意美股開盤，以及國會能否推進支出法案；若停擺疑慮升溫，避險情緒可能加重。以上內容僅供參考，不構成投資建議。"
-      },
-      "theme": "今晚行事曆",
-      "video": "videos/2026-12-11-1500.mp4",
-      "videoSeconds": 49.1,
-      "youtube": {
-        "id": "CXEe9_AHByg",
-        "url": "https://youtube.com/shorts/CXEe9_AHByg",
-        "privacy": "private",
-        "publishAt": "2026-12-11T07:00:00Z",
-        "uploadedAt": "2026-12-11T06:48:45+00:00"
       }
     }
   ]
