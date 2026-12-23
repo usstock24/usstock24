@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""每則 Shorts 都寫好兩版 Threads 貼文草稿（早上另有一則 Facebook 貼文），存到 data/threads.json，給 threads-draft.html 顯示。
+"""每則 Shorts 都寫好兩版 Threads 貼文草稿（早上與下午另有一則 Facebook 貼文），存到 data/threads.json，給 threads-draft.html 顯示。
 
   python scripts/make_threads_draft.py            # 排程用：重點時段的快報做好後、這個時段還沒寫過才做
   python scripts/make_threads_draft.py --force    # 立刻重寫最近一個重點時段的草稿
@@ -46,14 +46,19 @@ SCHEMA = {
     "required": ["posts"], "additionalProperties": False,
 }
 
+FACEBOOK_PARTS = ("morning", "afternoon")
 FACEBOOK_CHARS = (90, 300)
 FACEBOOK_NUMBERS = 6
 FACEBOOK_NOTE = """## 另外寫一則 Facebook 貼文（facebook 欄位）
-和早上的影片一起發在粉絲專頁，讀者多半是 50 歲以上、有在看台股的人。
+和這個時段的影片一起發在粉絲專頁，讀者多半是 50 歲以上、有在看台股的人。
 - 130 到 220 字。第一行是一句話重點（20 字以內），會決定讀者要不要點開。
 - 空一行後列 3 點，每點一行、以「・」開頭，一點只講一件事、最多 2 個數字；至少一點講和台股的關係。
 - 用完整、好懂的句子，不用網路用語、英文縮寫或專有名詞；一定要用時用幾個字解釋。語氣親切有禮，不用表情符號。
 - 最後不要寫問題（程式會接上第 1 則的 question）。其他規則和 Threads 相同，可以用「・」。"""
+
+FACEBOOK_AFTERNOON = """
+- 這是今天的第二則，早上已經發過昨晚美股的重點。第一行直接講今天台股收盤（或亞股）最重要的一件事，三點也以今天下午的內容為主，不要重講昨晚美股收盤。
+- 資料比較少時寫短一點沒關係（90 字以上），不要為了湊字數加入資料沒有的內容。"""
 
 SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文草稿。讀者是台灣的上班族投資人，用手機滑 Threads。
 帳號主人會在草稿後面加上自己的一句看法，再自己發布。
@@ -215,12 +220,12 @@ def validate(answer: dict, source: str, asked: datetime, facebook: bool) -> list
     return problems
 
 
-def ask(prompt: str, facebook: bool) -> dict:
+def ask(prompt: str, facebook: str) -> dict:
     import anthropic
 
     system, schema = SYSTEM, SCHEMA
     if facebook:
-        system = f"{SYSTEM}\n\n{FACEBOOK_NOTE}"
+        system = f"{SYSTEM}\n\n{FACEBOOK_NOTE}" + (FACEBOOK_AFTERNOON if facebook == "afternoon" else "")
         schema = {**SCHEMA, "properties": {**SCHEMA["properties"], "facebook": {"type": "string"}}, "required": ["posts", "facebook"]}
     response = anthropic.Anthropic().beta.messages.create(
         model=g.MODEL, max_tokens=8000, system=system,
@@ -259,7 +264,9 @@ def main() -> int:
             return 0
 
     source = source_for(now, kind, report)
-    facebook = kind == "weekly" or slot_kind(datetime.fromisoformat(report["slot"])) == "morning"  # 粉專一天一則，早上發
+    # 粉專早上、下午各一則（週日是一週回顧），晚上不寫
+    part = "morning" if kind == "weekly" else slot_kind(datetime.fromisoformat(report["slot"]))
+    facebook = part if part in FACEBOOK_PARTS else ""
     asked = [p["question"] for d in drafts if d["date"] != day or draft_slot(d) != (report["slot"] if report else "weekly")
              for p in d["posts"]][:8]
     if asked:
@@ -269,7 +276,7 @@ def main() -> int:
     prompt = source
     for attempt in range(ATTEMPTS):
         answer = ask(prompt, facebook)
-        problems = validate(answer, allowed_source, now, facebook)
+        problems = validate(answer, allowed_source, now, bool(facebook))
         if not problems:
             break
         print(f"第 {attempt + 1} 次草稿未通過：", *problems, sep="\n  - ", file=sys.stderr)

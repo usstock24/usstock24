@@ -116,6 +116,7 @@ function textCard(name, note, text, extra = []) {
 
 // 貼文用的圖片（當天長影片的封面）：預覽＋下載；圖片還沒準備好就不顯示
 async function imageCard(draft) {
+  if (hourOf(draft) >= 12) return [];  // 封面是早上的長影片，下午那則不用
   const video = (await sources())[0].find(v => v.date === draft.date);
   if (!video) return [];
   const src = `img/post/${draft.date}.jpg`;
@@ -129,7 +130,7 @@ async function imageCard(draft) {
   return [box];
 }
 
-// Facebook 粉專：早上一則（貼文、圖片、影片檔、留言）
+// Facebook 粉專：早上與下午各一則（貼文、影片檔、留言；早上另有圖片）
 async function facebookCards(draft, links) {
   if (!draft.facebook) return [];
   const extra = [];
@@ -144,7 +145,7 @@ async function facebookCards(draft, links) {
           textCard('留言', '貼在自己的貼文底下', comment)];
 }
 
-// 猜漲跌的答案：只列最近 24 小時內揭曉的；Facebook 只有早上那則的重點版題目
+// 猜漲跌的答案：只列最近 24 小時內揭曉的；Facebook 只有重點版題目
 function answerSection(drafts, facebook) {
   const found = drafts.flatMap(d => d.posts.map((p, i) => ({d, p, i}))).filter(({d, p, i}) => p.answer && (!facebook || (d.facebook && i === 0)) && Date.now() - Date.parse(p.answer.at) < 864e5)
     .sort((a, b) => Date.parse(b.p.answer.at) - Date.parse(a.p.answer.at));
@@ -222,7 +223,7 @@ async function threadsSection(draft, newest) {
   return box;
 }
 
-// Facebook：一天一則
+// Facebook：每則一段
 async function facebookSection(draft, newest) {
   const box = el('section');
   box.append(...heading(draft, newest), ...await facebookCards(draft, await findLinks(draft)));
@@ -273,7 +274,7 @@ showPane();
 
     const withFacebook = drafts.filter(d => d.facebook), now = withFacebook.filter(d => d.date === day);
     for (const [i, d] of now.entries()) facebook.append(await facebookSection(d, i === 0));
-    if (!now.length) facebook.append(el('p', 'sub', '今天的 Facebook 貼文還沒好，早上的草稿約 8 點前更新。'));
+    if (!now.length) facebook.append(el('p', 'sub', '今天的 Facebook 貼文還沒好，早上的草稿約 8 點前更新，下午的約 14 點前更新。'));
     facebook.append(...answerSection(drafts, true));
     facebook.append(...olderList(withFacebook.filter(d => d.date !== day), d => [textCard('貼文', '', `${d.facebook}\n\n${d.posts[0].question}`)]));
   } catch {
