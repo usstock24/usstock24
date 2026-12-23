@@ -63,14 +63,24 @@ def chart(symbol: str, range_: str) -> dict:
 
 
 def daily_bars(result: dict) -> list[list]:
-    """回傳 [[美東日期, 開, 高, 低, 收], ...]，略過沒有資料的日子。"""
+    """回傳 [[美東日期, 開, 高, 低, 收], ...]，略過沒有資料的日子。
+
+    收盤後 Yahoo 有時會漏給最近一天的收盤價（開高低都有），這時改用同一份資料裡
+    同一天的最新成交價，不然網站會退回前一天的行情。
+    """
     quote = result["indicators"]["quote"][0]
+    meta = result.get("meta") or {}
+    latest, latest_day = meta.get("regularMarketPrice"), None
+    if latest is not None and meta.get("regularMarketTime"):
+        latest_day = datetime.fromtimestamp(meta["regularMarketTime"], NEW_YORK).date().isoformat()
     bars = []
     for i, stamp in enumerate(result.get("timestamp") or []):
         values = [quote[key][i] for key in ("open", "high", "low", "close")]
+        day = datetime.fromtimestamp(stamp, NEW_YORK).date().isoformat()
+        if values[3] is None and day == latest_day:
+            values[3] = latest
         if None in values:
             continue
-        day = datetime.fromtimestamp(stamp, NEW_YORK).date().isoformat()
         row = [day, *[round(v, 2) for v in values]]
         if bars and bars[-1][0] == day:
             bars[-1] = row
@@ -121,7 +131,14 @@ def main() -> int:
         print("錯誤：大部分個股讀取失敗，不更新 market.json。", file=sys.stderr)
         return 1
     stocks.sort(key=lambda row: row[4], reverse=True)
-    trading_day = history[0][-1][0]
+    trading_day = min(bars[-1][0] for bars in history)  # 四個指數要是同一天
+    try:
+        shown = json.loads(MARKET_FILE.read_text(encoding="utf-8"))["date"]
+    except (OSError, ValueError, KeyError):
+        shown = ""
+    if trading_day < shown:
+        print(f"警告：這次只抓到 {trading_day} 的行情，網站上已經是 {shown}，保留原本的。", file=sys.stderr)
+        return 0
     updated = now.astimezone(TAIPEI)
     data = {
         "updatedAt": updated.replace(microsecond=0).isoformat(),
