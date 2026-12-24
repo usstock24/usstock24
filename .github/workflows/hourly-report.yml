@@ -22,6 +22,7 @@ permissions:
   contents: write   # 把新的快報資料存回存放庫
   pages: write
   id-token: write
+  issues: write     # 行情對不上或影片沒做出來時開 Issue 通知
 
 concurrency:
   group: hourly-report
@@ -107,6 +108,14 @@ jobs:
           ELEVENLABS_TEMPO: "1.0"
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
         run: python scripts/make_longform.py --daily
+
+      # 行情對不上而擋下影片、或該出的影片沒出來時，開 Issue 通知（GitHub 會寄信）；恢復後自動關閉。
+      - name: 異常通知
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/alert.py
 
       # 每則重點時段的 Shorts 做好後寫 Threads 貼文草稿（只寫草稿、不發文），在 threads-draft.html 複製。失敗時備援排程會再試。
       - name: Threads 草稿

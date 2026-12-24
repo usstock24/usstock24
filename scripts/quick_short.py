@@ -15,7 +15,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import alert
 import compare
+import crosscheck
+import direction
 import generate_report as g
 from slots import MORNING_HOUR, TAIPEI, key_series, taiwan_session
 
@@ -379,6 +382,7 @@ def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market:
             if parts[part]["visual"]["kind"] == "contrast" and not card["symbol"]:
                 texts[f"parts.{part} 第 {index + 1} 張卡片"] = f"{card['label']} {card['value']} {card['note']}"
     end = answer["conclusion"]
+    closed = crosscheck.closed_changes(catalog)
     texts["conclusion.narration"], texts["conclusion.headline"] = end["narration"], end["headline"]
     for field, text in texts.items():
         mix = compare.mixed(text, strict=field in ("title", "parts.intro.narration") or field.endswith("headline"))
@@ -396,6 +400,7 @@ def validate(answer: dict, candidates: list[dict], catalog: dict, prompt_market:
             if word in text:
                 problems.append(f"{field} 出現買賣建議用語「{word}」，請改成只描述市場")
         problems += direction_problems(field, text, catalog)
+        problems += direction.problems(field, text, closed, groups=local.hour == MORNING_HOUR)
 
     if len(answer["title"]) > TITLE_MAX:
         problems.append(f"title 有 {len(answer['title'])} 字，請縮到 20 字以內")
@@ -539,6 +544,12 @@ def build_report(answer: dict, candidates: list[dict], catalog: dict, slot: date
 
 def generate(slot: datetime, now: datetime, candidates: list[dict], world: dict, recent: list[dict], show_prompt: bool = False) -> dict | None:
     catalog = load_catalog(world, now)
+    try:
+        catalog = crosscheck.check_catalog(catalog, now)
+    except crosscheck.CheckError as error:
+        alert.add(f"{slot.astimezone(TAIPEI):%H:%M} Shorts",
+                  f"{slot.astimezone(TAIPEI):%H:%M} 的 Shorts 先不發布。\n\n原因：{error}\n\n接下來一小時會自動重試，資料恢復正常就會補做。")
+        raise
     if slot.astimezone(TAIPEI).hour == 14 and taiwan_session(slot) and "^TWII" not in catalog:
         raise g.ReportError("還沒有台股今天的收盤價，先不製作（下一次排程會補做）。")
     if len(catalog) < 8:

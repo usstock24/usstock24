@@ -1,0 +1,41 @@
+# 改程式時自動跑固定測試（包含 2026/12/24 行情報錯那次的資料）。
+# 手動執行時另外用現在的行情和第二個來源核對一次；勾選 notify 會寄一則測試通知。
+name: 行情檢查測試
+
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/**", "tests/**", ".github/workflows/tests.yml"]
+  workflow_dispatch:
+    inputs:
+      notify:
+        description: "寄一則測試通知"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - name: 用現在的行情核對一次
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        env:
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+        run: python scripts/crosscheck.py
+      - name: 測試通知
+        if: ${{ !cancelled() && inputs.notify }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/alert.py --test

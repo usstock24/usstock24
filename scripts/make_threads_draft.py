@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import compare  # noqa: E402
+import direction  # noqa: E402
 import guess as gs  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_longform as lf  # noqa: E402
@@ -143,8 +144,11 @@ def slot_kind(slot: datetime) -> str:
     return "morning" if hour == MORNING_HOUR else "afternoon" if hour == 14 else "evening"
 
 
-def source_for(now: datetime, kind: str, report: dict | None) -> str:
-    text, _ = lf.collect(now, kind)
+def source_for(now: datetime, kind: str, report: dict | None) -> tuple[str, dict]:
+    """回傳（給 Claude 的資料, 檢查漲跌方向用的行情）；早上和週日會講昨晚收盤，所以先和第二個來源核對。"""
+    morning = kind == "weekly" or slot_kind(datetime.fromisoformat(report["slot"])) == "morning"
+    text, data = lf.collect(now, kind, verify=morning)
+    changes = data["changes"] if morning else {}
     sections = re.split(r"(?m)^(?=## )", text)
     lines = ["".join(s for s in sections if not s.startswith(SKIP_SECTIONS)).strip()]
     if kind == "weekly":
@@ -159,18 +163,18 @@ def source_for(now: datetime, kind: str, report: dict | None) -> str:
                  f"新聞（{report['source']}）：{report['news']}\n觀察：{report['watch']}\n結論：{report.get('conclusion', '')}")
         if part != "morning":  # 下午與晚上只用那則快報的內容，不混入昨晚收盤的數字
             return (f"## 這一則的主題（{slot.astimezone(TAIPEI):%H:%M}「{key_series(slot)}」）\n{SLOT_NOTES[part]}\n{topic}\n\n"
-                    f"今天是 {slot.astimezone(TAIPEI):%m 月 %d 日}，星期{'一二三四五六日'[slot.astimezone(TAIPEI).weekday()]}。")
+                    f"今天是 {slot.astimezone(TAIPEI):%m 月 %d 日}，星期{'一二三四五六日'[slot.astimezone(TAIPEI).weekday()]}。"), changes
         lines.append(f"## 這一則的主題（今天早上「{key_series(slot)}」）\n{SLOT_NOTES[part]}\n{topic}")
         if not taiwan_session(now):
             lines.append("今天台股不開盤，不要寫今天台股開盤或今天台股怎麼走。")
-    return "\n\n".join(lines)
+    return "\n\n".join(lines), changes
 
 
 GUESS = re.compile(r"漲|跌|走高|走低|反彈|拉回")
 WATCHING = re.compile(r"先看|最想看|會看哪|看哪一?檔|關注哪|盯哪")
 
 
-def validate(answer: dict, source: str, asked: datetime, facebook: bool) -> list[str]:
+def validate(answer: dict, source: str, asked: datetime, facebook: bool, changes: dict | None = None) -> list[str]:
     problems = []
     posts = answer.get("posts") or []
     if len({p["question"].strip() for p in posts}) < len(posts):
@@ -194,6 +198,7 @@ def validate(answer: dict, source: str, asked: datetime, facebook: bool) -> list
             problems.append(f"第 {i} 則的數字「{number}」在資料裡找不到")
         if len(re.findall(r"\d[\d,]*\.\d+", text)) > NUMBERS_MAX:
             problems.append(f"第 {i} 則數字太多，最多留 3 個")
+        problems += direction.problems(f"第 {i} 則", text, changes or {})
         mix = compare.mixed(text)
         if mix:
             problems.append(f"第 {i} 則的{mix}")
@@ -212,6 +217,7 @@ def validate(answer: dict, source: str, asked: datetime, facebook: bool) -> list
             problems.append(f"facebook 的數字「{number}」在資料裡找不到")
         if len(re.findall(r"\d[\d,]*\.\d+", text)) > FACEBOOK_NUMBERS:
             problems.append("facebook 數字太多，最多 6 個")
+        problems += direction.problems("facebook", text, changes or {})
         if compare.mixed(text):
             problems.append(f"facebook 的{compare.mixed(text)}")
         problems += [f"facebook 出現不可使用的字眼「{word}」" for word in g.BANNED_WORDS if word in text]
@@ -263,7 +269,7 @@ def main() -> int:
             print("Threads 草稿：現在沒有要寫的時段，略過。")
             return 0
 
-    source = source_for(now, kind, report)
+    source, changes = source_for(now, kind, report)
     # 粉專早上、下午各一則（週日是一週回顧），晚上不寫
     part = "morning" if kind == "weekly" else slot_kind(datetime.fromisoformat(report["slot"]))
     facebook = part if part in FACEBOOK_PARTS else ""
@@ -276,7 +282,7 @@ def main() -> int:
     prompt = source
     for attempt in range(ATTEMPTS):
         answer = ask(prompt, facebook)
-        problems = validate(answer, allowed_source, now, bool(facebook))
+        problems = validate(answer, allowed_source, now, bool(facebook), changes)
         if not problems:
             break
         print(f"第 {attempt + 1} 次草稿未通過：", *problems, sep="\n  - ", file=sys.stderr)

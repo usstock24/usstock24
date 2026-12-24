@@ -32,8 +32,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import alert  # noqa: E402
 import build_articles  # noqa: E402
 import compare  # noqa: E402
+import crosscheck  # noqa: E402
+import direction  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_video as mv  # noqa: E402
 import week_calendar  # noqa: E402
@@ -43,7 +46,8 @@ LONGFORM_FILE = ROOT / "data" / "longform.json"
 KEEP_LONGFORM = 30           # 網站保留最近幾支
 # 06:53 那次排程製作：美股公司多在盤後（台灣清晨 5 點多）公布財報，6 點寫稿常常還沒有新聞。
 # 06:45、06:53 兩次排程都可以做（06:52 起）；排程延遲時 07:15 前都還可以補做，07:30 公開。
-DAILY_WINDOW = ((6, 52), (7, 15))
+# 07:45 之後是補做：行情對不上而沒做時，資料恢復正常就晚一點公開（避開 07:30～07:44，才不會耽誤 08:00 的 Shorts）
+DAILY_WINDOWS = [((6, 52), (7, 30)), ((7, 45), (9, 0))]
 PUBLISH_TIME = (7, 30)       # 預約公開時間（台灣時間）
 FPS = 30
 WEEKDAYS = "一二三四五六日"
@@ -223,12 +227,14 @@ def check_market(now: datetime) -> None:
     for name, history in zip(INDEX_NAMES, market["indexHistory"]):
         have = [bar[0] for bar in history[-6:]]
         if have != want:
-            raise RuntimeError(f"{name}的行情日期不對（有 {have}，應該是 {want}），這次不做長影片。")
+            raise crosscheck.CheckError(f"{name}的行情日期不對（有 {have}，應該是 {want}），這次不做長影片。")
 
 
-def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
-    """組出給 Claude 的資料，並回傳畫面需要的結構化資料。"""
+def collect(now: datetime, kind: str = "daily", verify: bool = True) -> tuple[str, dict]:
+    """組出給 Claude 的資料，並回傳畫面需要的結構化資料。verify：先和第二個來源核對，對不上就丟出錯誤。"""
     market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
+    if verify:
+        market = crosscheck.check_market(market, now)
     reports = json.loads((ROOT / "data" / "reports.json").read_text(encoding="utf-8"))["reports"]
     slot = g.target_slot(now)
 
@@ -310,6 +316,8 @@ def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
         "marketLabel": f"{week_word}漲跌 · {market['label'].split(' · ')[0]}" if weekly else market["label"],
         "moversLabel": f"{week_word}漲跌幅最大" if weekly else "當日漲跌幅最大",
         "indices": series,
+        # 檢查文字的漲跌方向用（一週回顧用整週漲跌）
+        "changes": {**{s["name"]: s["change"] for s in series}, **{r[1]: r[col] for r in market["stocks"]}},
         "movers": [{"code": r[0], "name": r[1], "price": r[2], "change": r[col]} for r in movers],
     }
     if weekly:
@@ -380,7 +388,8 @@ def impact_problems(news: list[dict]) -> list[str]:
 INDEX_PERCENTS = 8  # indices 段最多幾個百分比，太多聽不進去
 
 
-def validate(script: dict, source: str, indices: list[dict] | None = None) -> list[str]:
+def validate(script: dict, source: str, indices: list[dict] | None = None, changes: dict | None = None,
+             weekly: bool = False) -> list[str]:
     problems = []
     missing = [f"{i['name']} {abs(i['change']):.2f}%" for i in indices or [] if f"{abs(i['change']):.2f}" not in script["indices"]]
     if missing:
@@ -417,6 +426,8 @@ def validate(script: dict, source: str, indices: list[dict] | None = None) -> li
         for number in g.numbers_in(text):
             if number not in allowed:
                 problems.append(f"{field} 中的數字「{number}」在資料裡找不到")
+        if not weekly or field in ("title", "intro"):  # 一週回顧內文會逐日講，漲跌和整週不同是正常的
+            problems += direction.problems(field, text, changes or {})
         for word in g.BANNED_WORDS:
             if word in text:
                 problems.append(f"{field} 出現不可使用的字眼「{word}」")
@@ -428,7 +439,7 @@ def build_script(now: datetime, kind: str = "daily") -> tuple[dict, dict]:
     feedback = None
     for attempt in range(SCRIPT_ATTEMPTS):
         script = ask(source, feedback, kind, taiwan_open(now), bool(data.get("calendar")))
-        problems = validate(script, source, data["indices"])
+        problems = validate(script, source, data["indices"], data["changes"], kind != "daily")
         if not problems:
             return script, data
         print(f"第 {attempt + 1} 次腳本未通過：", *problems, sep="\n  - ", file=sys.stderr)
@@ -557,9 +568,14 @@ def read_longform() -> dict:
 def daily_due(now: datetime) -> str | None:
     """排程用：回傳不做的原因；該做就回傳 None。"""
     local = now.astimezone(TAIPEI)
-    (h1, m1), (h2, m2) = DAILY_WINDOW
-    if not (h1, m1) <= (local.hour, local.minute) < (h2, m2):
-        return f"不是製作時間（台灣時間 {h1:02d}:{m1:02d}～{h2:02d}:{m2:02d}）"
+    if not any(start <= (local.hour, local.minute) < end for start, end in DAILY_WINDOWS):
+        return "不是製作時間（台灣時間 06:52～07:30，補做 07:45～09:00）"
+    return not_expected(now)
+
+
+def not_expected(now: datetime) -> str | None:
+    """今天不必（再）做長影片的原因；還欠一支就回傳 None。"""
+    local = now.astimezone(TAIPEI)
     ny_date = now.astimezone(g.NEW_YORK).date().isoformat()
     if kind_for(now) == "daily" and not g.calendar(g.US_CALENDAR).is_session(ny_date):
         return f"前一晚（紐約 {ny_date}）美股休市"
@@ -615,7 +631,7 @@ def main() -> None:
             print(f"長影片：{reason}，略過。")
             return
         with tempfile.TemporaryDirectory(prefix="longform-out-") as tmp_name:
-            check_market(now)
+            check_market(now)  # 日期連續；collect() 會再和第二個來源核對
             out, thumb = Path(tmp_name) / "longform.mp4", Path(tmp_name) / "thumb.png"
             if args.script:
                 script, data = json.loads(args.script.read_text(encoding="utf-8")), collect(now, kind)[1]
@@ -639,4 +655,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except g.ReportError as error:
+        # 行情對不上而擋下來：記下原因，排程最後一步會通知
+        if "--daily" in sys.argv and isinstance(error, crosscheck.CheckError):
+            alert.add("長影片", f"今天的長影片先不發布。\n\n原因：{error}\n\n09:00 前會自動重試，資料恢復正常就會補做。")
+        print(f"錯誤：{error}", file=sys.stderr)
+        sys.exit(1)
