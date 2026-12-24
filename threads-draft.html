@@ -70,12 +70,14 @@ async function findLinks(draft) {
   const [videos, reports] = await sources();
   const links = [];
   const prev = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Taipei'}).format(new Date(Date.parse(draft.date + 'T12:00:00+08:00') - 864e5));
-  const monday = new Date(draft.date + 'T12:00:00+08:00').getUTCDay() === 1;
+  const weekday = new Date(draft.date + 'T12:00:00+08:00').getUTCDay(), monday = weekday === 1;
   if (hourOf(draft) < 12) {  // 長影片只放早上那則（和一週回顧）；下午、晚上只放當時的 Shorts
     const want = draft.kind === 'weekly'
       ? [v => v.date === draft.date && v.series === '美股一週回顧', '完整的一週回顧在這支影片，本週美股和台股要看什麼也整理在裡面 👇']
       : monday
         ? [v => v.date === prev && v.series === '美股一週回顧', '上週完整回顧看這支一週回顧影片 👇']
+        : weekday === 0
+        ? [v => v.date === draft.date && v.series === '美股一週回顧', '上週完整回顧看今早的一週回顧影片 👇']
         : [v => v.date === draft.date && v.series !== '美股一週回顧', '完整分析看今早的長影片 👇'];
     const video = videos.find(want[0]);
     if (isLive(video?.youtube?.url, video?.publishAt)) links.push({url: video.youtube.url, lead: want[1]});

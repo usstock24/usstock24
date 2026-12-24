@@ -25,7 +25,7 @@ import direction  # noqa: E402
 import guess as gs  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_longform as lf  # noqa: E402
-from slots import MORNING_HOUR, TAIPEI, key_series, short_series, taiwan_session  # noqa: E402
+from slots import MORNING_HOUR, TAIPEI, is_sunday_short, key_series, short_series, taiwan_session  # noqa: E402
 
 DRAFT_FILE = ROOT / "data" / "threads.json"
 KEEP_DAYS = 7
@@ -136,6 +136,10 @@ SLOT_NOTES = {
     "afternoon": "這則下午 2 點、台股收盤後發，主題是今天的台股收盤（或亞股）與美股期貨。",
     "evening": "這則晚上美股開盤前發，主題是今晚美股盤前。美股還沒開盤，不要寫成已經收漲或收跌；"
                "台股要到明天才開盤，用「明天台股」，方向未定時只能說「可能影響」。",
+    "sunday": "這則週日早上 8 點發，主題是「下週最重要的一件事」，和同時公開的 Shorts 相同。每一則都以這件事為主：什麼時候（寫出日期、星期與台灣時間）、"
+              "那是什麼、為什麼可能影響台股。上週行情最多用一句當背景，不要寫成一週回顧。「下週」是明天開始的這一週，全文用「下週」，不要寫「本週」。"
+              "結果還沒出來，不預測；方向不明時說「可能影響」。台灣凌晨公布的事，台股是當天早上開盤第一次反應。"
+              "問題可以猜下週整週（period 用 week），也可以猜下一次收盤。",
 }
 
 
@@ -147,7 +151,10 @@ def slot_kind(slot: datetime) -> str:
 def source_for(now: datetime, kind: str, report: dict | None) -> tuple[str, dict]:
     """回傳（給 Claude 的資料, 檢查漲跌方向用的行情）；早上和週日會講昨晚收盤，所以先和第二個來源核對。"""
     morning = kind == "weekly" or slot_kind(datetime.fromisoformat(report["slot"])) == "morning"
-    text, data = lf.collect(now, kind, verify=morning)
+    sunday = report is not None and is_sunday_short(datetime.fromisoformat(report["slot"]))
+    text, data = lf.collect(now, "weekly" if sunday else kind, verify=morning)
+    if sunday:
+        text = text.replace("本週", "下週")
     changes = data["changes"] if morning else {}
     sections = re.split(r"(?m)^(?=## )", text)
     lines = ["".join(s for s in sections if not s.startswith(SKIP_SECTIONS)).strip()]
@@ -159,13 +166,14 @@ def source_for(now: datetime, kind: str, report: dict | None) -> tuple[str, dict
     else:
         slot = datetime.fromisoformat(report["slot"])
         part = slot_kind(slot)
+        part = "sunday" if sunday else part
         topic = (f"標題：{report['title']}\n盤勢：{report['market']}\n"
                  f"新聞（{report['source']}）：{report['news']}\n觀察：{report['watch']}\n結論：{report.get('conclusion', '')}")
-        if part != "morning":  # 下午與晚上只用那則快報的內容，不混入昨晚收盤的數字
+        if part not in ("morning", "sunday"):  # 下午與晚上只用那則快報的內容，不混入昨晚收盤的數字
             return (f"## 這一則的主題（{slot.astimezone(TAIPEI):%H:%M}「{key_series(slot)}」）\n{SLOT_NOTES[part]}\n{topic}\n\n"
                     f"今天是 {slot.astimezone(TAIPEI):%m 月 %d 日}，星期{'一二三四五六日'[slot.astimezone(TAIPEI).weekday()]}。"), changes
-        lines.append(f"## 這一則的主題（今天早上「{key_series(slot)}」）\n{SLOT_NOTES[part]}\n{topic}")
-        if not taiwan_session(now):
+        lines.append(f"## 這一則的主題（{'週日' if sunday else '今天'}早上「{key_series(slot)}」）\n{SLOT_NOTES[part]}\n{topic}")
+        if not sunday and not taiwan_session(now):
             lines.append("今天台股不開盤，不要寫今天台股開盤或今天台股怎麼走。")
     return "\n\n".join(lines), changes
 
@@ -256,6 +264,10 @@ def main() -> int:
     drafts = read_drafts()
     kind = "weekly" if local.weekday() == 6 else "daily"
     report = None
+    # 有「下週重點」Shorts 的週日：草稿改寫那一支；到 9 點還沒做出來，才照舊寫一週回顧
+    sunday = is_sunday_short(local.replace(hour=MORNING_HOUR))
+    if sunday and (local.hour < 9 or pick_report(now, drafts, True)):
+        kind = "daily"
     if kind == "weekly":
         if not args.force and not 6 <= local.hour <= 11:
             print("Threads 草稿：不是早上，略過。")
@@ -278,7 +290,7 @@ def main() -> int:
     if asked:
         source += "\n\n## 最近問過的問題（question 不要重複同樣的句子）\n" + "\n".join(f"- {q}" for q in asked)
     allowed_source = source  # 設定說明裡的日期與代號不算資料，不能拿來當數字來源
-    source += "\n\n" + gs.prompt_note(now)
+    source += "\n\n" + gs.prompt_note(now, coming=sunday and kind == "daily")
     prompt = source
     for attempt in range(ATTEMPTS):
         answer = ask(prompt, facebook)

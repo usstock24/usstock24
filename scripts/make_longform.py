@@ -234,7 +234,7 @@ def collect(now: datetime, kind: str = "daily", verify: bool = True) -> tuple[st
     """組出給 Claude 的資料，並回傳畫面需要的結構化資料。verify：先和第二個來源核對，對不上就丟出錯誤。"""
     market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
     if verify:
-        market = crosscheck.check_market(market, now)
+        market = crosscheck.check_market(market, min(now, datetime.now(TAIPEI)))  # 試做未來的時段時，用現在的行情核對
     reports = json.loads((ROOT / "data" / "reports.json").read_text(encoding="utf-8"))["reports"]
     slot = g.target_slot(now)
 

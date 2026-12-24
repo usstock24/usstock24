@@ -162,6 +162,8 @@ def links_for(draft: dict, at: datetime) -> list[str]:
             want, recap, lead = day, True, "完整的一週回顧在這支影片，本週美股和台股要看什麼也整理在裡面 👇"
         elif date.weekday() == 0:
             want, recap, lead = (date - timedelta(days=1)).date().isoformat(), True, "上週完整回顧看這支一週回顧影片 👇"
+        elif date.weekday() == 6:
+            want, recap, lead = day, True, "上週完整回顧看今早的一週回顧影片 👇"
         else:
             want, recap, lead = day, False, "完整分析看今早的長影片 👇"
         video = next((v for v in read("longform.json", "videos") if v["date"] == want and (v.get("series") == "美股一週回顧") == recap), None)

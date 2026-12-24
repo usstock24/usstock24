@@ -32,7 +32,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from slots import MORNING_HOUR, TAIWAN_EXTRA_CLOSED, is_us_open_slot, key_series, previous_key_slot, slot_at, taiwan_session  # 每日重點時段（同一資料夾）
+from slots import MORNING_HOUR, TAIWAN_EXTRA_CLOSED, is_sunday_short, is_us_open_slot, key_series, previous_key_slot, slot_at, taiwan_session  # 每日重點時段（同一資料夾）
 from update_market import fill_closes  # 補上 Yahoo 漏掉的收盤價
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -531,7 +531,7 @@ def slot_plan(slot: datetime) -> str | None:
     if not key_series(slot):
         return None
     local = slot.astimezone(TAIPEI)
-    if local.weekday() == 0 and local.hour == MORNING_HOUR:
+    if (local.weekday() == 0 and local.hour == MORNING_HOUR) or is_sunday_short(slot):
         return "hourly"
     try:
         if us_trading_day(slot) or (not is_us_open_slot(slot) and other_markets_open(slot)):
@@ -611,6 +611,8 @@ def session_focus(slot: datetime) -> str:
     tw_hour = tw.hour
     # 週末：美股週五收盤後到美股期貨週日晚間（約台灣週一 07 點）重新開盤前。
     if (tw.weekday() == 5 and tw_hour >= 7) or tw.weekday() == 6 or (tw.weekday() == 0 and tw_hour < 7):
+        if is_sunday_short(slot):
+            return "週日早上：全球股市與美股期貨都休市。這支是下週預告，不是盤勢回顧，只講下週最重要的一件事。"
         return "週末休市：全球股市與美股期貨休市，回顧上週美股收盤並說明本週焦點。"
     if tw.weekday() == 0 and tw_hour < 12:  # 紐約還是週日：期貨剛恢復交易，不是美國假日
         return ("週一早上：美股期貨剛恢復交易、台股與亞股準備開盤或剛開盤。以上週五美股收盤為主（台股今天才第一次反應）；期貨波動大或週末有重大事件時才以它們為主；"
@@ -1194,6 +1196,10 @@ def main() -> int:
     window = DAILY_NEWS_WINDOW_HOURS if plan == "daily" else (LONG_NEWS_WINDOW_HOURS if long_form else NEWS_WINDOW_HOURS)
     if slot.astimezone(TAIPEI).weekday() == 0 and slot.astimezone(TAIPEI).hour == MORNING_HOUR:
         window = WEEKEND_NEWS_WINDOW_HOURS
+    if is_sunday_short(slot):
+        # 試做還沒到的週日時，新聞只到現在為止，範圍要往前補
+        early = max(0, (now - datetime.now(timezone.utc)).total_seconds() / 3600)
+        window = WEEKEND_NEWS_WINDOW_HOURS + round(early)
     candidates = pick_candidates(news, cutoff, used_urls, window)
     if not candidates:
         print(f"NOTHING_TO_DO：{slot_iso} 前 {window} 小時沒有新的新聞，這個整點不產生快報。")

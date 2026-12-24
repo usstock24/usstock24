@@ -18,6 +18,8 @@ NEW_YORK = ZoneInfo("America/New_York")
 RED_UP_FROM = datetime(2026, 12, 22, 18, tzinfo=TAIPEI)  # 這個時間起網站、長影片與 Shorts 一起改用紅漲綠跌加 ▲▼（台灣習慣）；之前維持綠漲紅跌
 MORNING_HOUR = 8  # 早上那支 Shorts（07:30 長影片上架後半小時）
 AFTERNOON_HOUR = 14
+SUNDAY_SHORTS = {"2026-12-27"}  # 這幾個週日 08:00 多做一支「下週重點」（先試一次，看成效再決定要不要固定）
+SUNDAY_SERIES = "下週台股重點"
 LONGFORM_FILE = Path(__file__).resolve().parent.parent / "data" / "longform.json"
 
 
@@ -48,8 +50,15 @@ def red_up(moment: datetime) -> bool:
     return moment >= RED_UP_FROM
 
 
+def is_sunday_short(slot: datetime) -> bool:
+    local = slot.astimezone(TAIPEI)
+    return local.weekday() == 6 and local.hour == MORNING_HOUR and local.date().isoformat() in SUNDAY_SHORTS
+
+
 def key_series(slot: datetime) -> str | None:
     """這個整點是重點時段就回傳系列名稱，否則回傳 None。"""
+    if is_sunday_short(slot):
+        return SUNDAY_SERIES
     if slot.astimezone(TAIPEI).hour == MORNING_HOUR:
         # 週一早上前一晚沒有美股，改成整理週末消息；週六台股不開盤，不講台股開盤
         weekday = slot.astimezone(TAIPEI).weekday()
@@ -71,7 +80,7 @@ def short_series(slot: datetime) -> str | None:
     if "台股開盤前" in series:
         return "台股開盤前"
     return {"台股收盤與美股期貨": "台股收盤", "亞股盤勢與美股期貨": "亞股收盤", "美股開盤前重點": "美股開盤前",
-            "美股收盤重點": "美股收盤"}.get(series, series)
+            "美股收盤重點": "美股收盤", SUNDAY_SERIES: "下週重點"}.get(series, series)
 
 
 def slot_at(hour_start: datetime) -> datetime:
