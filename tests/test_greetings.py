@@ -23,7 +23,7 @@ class Greetings(unittest.TestCase):
 
     def test_longform_ending(self):
         ending = lambda day: dict(lf.narration_parts(SCRIPT, at(day)))["outro"]  # noqa: E731
-        self.assertEqual(ending("2026-12-25T06:53"), lf.NOTICE + "聖誕快樂，記得看看聖誕襪裡有什麼驚喜喔！" + lf.OUTRO)
+        self.assertEqual(ending("2026-12-25T06:53"), lf.NOTICE + "聖誕快樂，難得放假，好好休息一下。" + lf.OUTRO)
         self.assertEqual(ending("2026-12-23T06:53"), lf.NOTICE + lf.OUTRO)
 
     def test_texts(self):
