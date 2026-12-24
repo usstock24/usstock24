@@ -20,7 +20,7 @@ import compare
 import crosscheck
 import direction
 import generate_report as g
-from slots import MORNING_HOUR, TAIPEI, key_series, taiwan_session
+from slots import MORNING_HOUR, TAIPEI, is_sunday_short, key_series, taiwan_session
 
 PARTS = ["intro", "market", "news", "watch"]  # 沿用快報原本的旁白欄位名稱，網站沒有影片時也能朗讀
 END = "conclusion"        # 最後一個畫面：一句話結論（Claude 寫）＋一個訂閱理由（程式固定產生）
@@ -55,6 +55,9 @@ BRIEFS = {
     "monday_closed": "上週五美股怎麼收盤，本週市場要注意什麼？（今天台股不開盤；週末有重大事件時才改以事件為主角。上一個美股交易日不是昨晚，要寫「上週五」）",
     "afternoon": "台股今天為什麼漲或跌，哪個指標或權值股最能說明？接著今晚美股看什麼？（昨晚美股的漲跌可以當作背景，美股漲說「可能帶動」、跌說「可能拖累」；原因只用資料裡有的；資料沒有原因就講清楚表現，不要猜）",
     "afternoon_closed": "今天亞股或美股期貨最重要的一件事是什麼？（今天台股休市，不要講台股今天的走勢）",
+    "sunday": "下週哪一天、哪一件事最可能影響台股？（從「下週行事曆」挑一件最重要的當主角，不要逐條念完；只有一件也沒關係。"
+              "講清楚三件事：什麼時候（台灣時間）、那是什麼（用一般人聽得懂的話）、台股可能在哪一天反應。"
+              "上週行情最多用一句當背景。不預測結果，也不預測漲跌；方向不明時說「可能影響」）",
     "evening": "美股快開盤了，今晚的主角是誰？明天台股可以觀察什麼？（美股還沒開盤，只能講盤前與期貨，不要寫成已經開盤）",
 }
 
@@ -280,12 +283,22 @@ def history(item: dict) -> list[float]:
 
 def brief(slot: datetime) -> str:
     local, tw_open = slot.astimezone(TAIPEI), taiwan_session(slot)
+    if is_sunday_short(slot):
+        return BRIEFS["sunday"]
     if local.hour == MORNING_HOUR:
         key = "monday" if local.weekday() == 0 else "morning"
     else:
         key = "afternoon" if local.hour == 14 else "evening"
     return BRIEFS[key if tw_open or key == "evening" else f"{key}_closed"]
 
+
+SUNDAY_NOTE = """這是週日的「下週預告」，寫法和平日不同：
+- 「下週」指明天開始的這一週，全片都用「下週」，不要寫「本週」。行情都是上週最後一個交易日的收盤，照「時間」欄的說法寫。
+- title 要有「下週」和事件名稱；intro 直接說出是哪一天、什麼事，headline 第 2 行用問句（例如「下週台股\n最該注意哪天？」）。
+- intro 的 contrast 第 1 張卡放背景（例如「元旦休市」），第 2 張卡 value 放那一天的日期（例如「12/31」），label 寫事件短名稱，note 寫台灣時間幾點與內容。
+- news 說明這件事為什麼會牽動台股，用一般人聽得懂的話；可以用一檔行情當畫面。
+- watch 給觀察點：台股哪一天會第一次反應、可以看哪一檔或哪個指數。要注意時間先後：台灣凌晨公布的事，台股是當天早上開盤反應；晚上公布的，是下一個交易日反應。
+- news_id 選和這個主題最有關的新聞（例如聯準會、利率、物價、晶片）；新聞只能當背景，沒有直接相關就不要硬說有關。"""
 
 US_FUTURES = ("ES=F", "NQ=F", "YM=F")
 FUTURES_BIG_MOVE = 1.0  # 週一早上美股期貨漲跌達到這個百分比，才算有重大變化
@@ -311,6 +324,8 @@ def build_prompt(slot: datetime, now: datetime, candidates: list[dict], catalog:
     tomorrow = slot + timedelta(days=1)
     if local.hour >= 18 and not taiwan_session(tomorrow):
         lines.append("明天台股不開盤，不要寫明天台股。")
+    if is_sunday_short(slot):
+        lines.append(SUNDAY_NOTE)
     if recent:
         lines += ["", "## 前幾支影片（主角不要重複）"]
         lines += [f"{datetime.fromisoformat(r['slot']).astimezone(TAIPEI):%m/%d %H:%M}｜{r.get('title', '')}｜{r.get('news', '')}" for r in recent]
@@ -542,10 +557,21 @@ def build_report(answer: dict, candidates: list[dict], catalog: dict, slot: date
     }
 
 
+def next_week(now: datetime) -> list[str]:
+    """下週行事曆；一件事都沒有就不做這支。"""
+    import week_calendar
+
+    market = json.loads((g.ROOT / "data" / "market.json").read_text(encoding="utf-8"))
+    calendar = week_calendar.build(now, market["stocks"])
+    if not calendar:
+        raise g.ReportError("下週沒有重要事件，這支「下週重點」不做。")
+    return [line.replace("本週", "下週") for line in week_calendar.describe(calendar)]
+
+
 def generate(slot: datetime, now: datetime, candidates: list[dict], world: dict, recent: list[dict], show_prompt: bool = False) -> dict | None:
     catalog = load_catalog(world, now)
     try:
-        catalog = crosscheck.check_catalog(catalog, now)
+        catalog = crosscheck.check_catalog(catalog, min(now, datetime.now(timezone.utc)))  # 試做未來的時段時，用現在的行情核對
     except crosscheck.CheckError as error:
         alert.add(f"{slot.astimezone(TAIPEI):%H:%M} Shorts",
                   f"{slot.astimezone(TAIPEI):%H:%M} 的 Shorts 先不發布。\n\n原因：{error}\n\n接下來一小時會自動重試，資料恢復正常就會補做。")
@@ -556,6 +582,8 @@ def generate(slot: datetime, now: datetime, candidates: list[dict], world: dict,
         raise g.ReportError(f"行情只讀到 {len(catalog)} 檔，資料不足，先不製作。")
     rate = world.get("^TNX") or {}
     extra = [f"美國 10 年期公債殖利率：{rate['price']:.2f}%，前收 {rate['prev']:.2f}%（不能放上圖表）"] if rate.get("price") and rate.get("prev") else []
+    if is_sunday_short(slot):
+        extra += ["", *next_week(now)]
     prompt = build_prompt(slot, now, candidates, catalog, extra, recent)
     if show_prompt:
         print(f"{SYSTEM}\n\n{prompt}")
