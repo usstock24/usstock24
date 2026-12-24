@@ -551,7 +551,7 @@ def build_report(answer: dict, candidates: list[dict], catalog: dict, slot: date
         **{key: answer[key].strip() for key in ("market", "news", "tone", "watch")},
         "conclusion": takeaway,
         "narration": {**{part: parts[part]["narration"].strip() for part in PARTS},
-                      END: f"{takeaway}{INVITE}{greetings.spoken(slot)}"},
+                      END: f"{takeaway}{greetings.spoken(slot)}{INVITE}"},
         "quick": {
             "dataTime": f"{now.astimezone(TAIPEI):%m/%d %H:%M}",
             "scenes": [{"key": part,

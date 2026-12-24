@@ -179,7 +179,7 @@ def links_for(draft: dict, at: datetime) -> list[str]:
 
 def compose(draft: dict, at: datetime) -> str:
     post = draft["posts"][MAIN]
-    return "\n\n".join([post["body"], post["question"], *links_for(draft, at)])
+    return "\n\n".join([post["body"], *([draft["greeting"]] if draft.get("greeting") else []), post["question"], *links_for(draft, at)])
 
 
 def squash(text: str) -> str:

@@ -58,7 +58,8 @@ SCRIPT_CHARS = (1300, 2500)  # 全片旁白字數（1.1 倍速約 5～8 分鐘�
 NEWS_SECTIONS = (3, 5)
 POINT_MAX = 34
 NEWS_POINT_MAX = 27  # 重點新聞右側有「可能影響」，左邊較窄
-OUTRO = "以上內容僅供參考，不構成投資建議。免費提供即時資訊，幫忙按個讚加訂閱，支持一下！"
+NOTICE = "以上內容僅供參考，不構成投資建議。"
+OUTRO = "免費提供即時資訊，幫忙按個讚加訂閱，支持一下！"
 
 SECTION_SCHEMA = {
     "type": "object",
@@ -356,7 +357,7 @@ def narration_parts(script: dict, now: datetime | None = None) -> list[tuple[str
     parts += [(f"news{i}", section["narration"]) for i, section in enumerate(script["news"])]
     if script.get("calendar"):
         parts.append(("calendar", script["calendar"].strip()))
-    parts += [("taiwan", script["taiwan"]["narration"]), ("closing", script["closing"].strip()), ("outro", OUTRO + (greetings.spoken(now) if now else ""))]
+    parts += [("taiwan", script["taiwan"]["narration"]), ("closing", script["closing"].strip()), ("outro", NOTICE + (greetings.spoken(now) if now else "") + OUTRO)]
     return parts
 
 

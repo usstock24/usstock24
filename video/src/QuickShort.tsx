@@ -135,6 +135,7 @@ const VisualBody: React.FC<{visual: Visual; first?: boolean}> = ({visual, first}
     const p = ease(frame, 6, 12);
     return (
       <div style={{opacity: p, transform: `translateY(${(1 - p) * 40}px)`}}>
+      {visual.greeting && <div style={{marginBottom: 36}}><Greeting text={visual.greeting} size={56} /></div>}
       <div style={{background: C.panel, border: `3px solid ${C.blue}`, borderRadius: 36, padding: '44px 48px', boxShadow: SHADOW}}>
         <div style={{fontSize: 42, fontWeight: 700, color: C.muted}}>{visual.label}</div>
         <div style={{fontSize: 80, fontWeight: 900, lineHeight: 1.3, whiteSpace: 'nowrap'}}>{visual.title}</div>
@@ -143,7 +144,6 @@ const VisualBody: React.FC<{visual: Visual; first?: boolean}> = ({visual, first}
           <span style={{fontSize: 50, fontWeight: 900, color: '#fff', background: subscribeColor(), borderRadius: 999, padding: '18px 46px', whiteSpace: 'nowrap', transform: `scale(${1 + 0.04 * Math.sin(frame / 7)})`}}>訂閱頻道</span>
         </div>
       </div>
-      {visual.greeting && <div style={{textAlign: 'center', marginTop: 48}}><Greeting text={visual.greeting} size={60} /></div>}
       </div>
     );
   }

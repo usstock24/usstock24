@@ -142,7 +142,7 @@ async function facebookCards(draft, links) {
   }
   const long = links.find(l => !l.url.includes('/shorts/'));
   const comment = [long && `${long.lead}\n${long.url}`, `每天帶你看懂美股，完整影片都在 YouTube，免費訂閱 👇\n${SUBSCRIBE}`].filter(Boolean).join('\n\n');
-  return [textCard('貼文', extra.length ? '和影片一起發成 Reels' : '發在粉絲專頁', `${draft.facebook}\n\n${draft.posts[0].question}\n留言告訴我你的看法。`, extra),
+  return [textCard('貼文', extra.length ? '和影片一起發成 Reels' : '發在粉絲專頁', `${draft.facebook}\n\n${draft.greeting ? draft.greeting + '\n\n' : ''}${draft.posts[0].question}\n留言告訴我你的看法。`, extra),
           ...await imageCard(draft),
           textCard('留言', '貼在自己的貼文底下', comment)];
 }
@@ -162,7 +162,7 @@ function answerSection(drafts, facebook) {
   return [box];
 }
 
-function card(post, i, key, links = []) {
+function card(post, i, key, links = [], greeting = '') {
   const box = el('article');
   const head = el('div', 'head');
   head.append(el('b', '', NAMES[i] || '草稿'), el('span', '', '主題填：' + post.topic));
@@ -176,7 +176,7 @@ function card(post, i, key, links = []) {
   const row = el('div', 'row');
   const copy = el('button', 'btn main', '複製'); copy.type = 'button';
   const open = el('a', 'btn', '在 Threads 開啟'); open.target = '_blank'; open.rel = 'noopener';
-  const full = () => [post.body, view.value.trim(), post.question, withLink.checked ? linkText(links) : ''].filter(Boolean).join('\n\n');
+  const full = () => [post.body, view.value.trim(), greeting, post.question, withLink.checked ? linkText(links) : ''].filter(Boolean).join('\n\n');
   const refresh = () => {
     const text = full(), size = [...text].length;
     preview.textContent = text;
@@ -219,7 +219,7 @@ function autoNote(draft) {
 // Threads：今天的每個時段一段（兩版草稿、發文後的留言）
 async function threadsSection(draft, newest) {
   const box = el('section'), links = await findLinks(draft);
-  box.append(...heading(draft, newest), ...autoNote(draft), ...draft.posts.map((p, i) => card(p, i, `${draft.date}-${hourOf(draft)}`, links)));
+  box.append(...heading(draft, newest), ...autoNote(draft), ...draft.posts.map((p, i) => card(p, i, `${draft.date}-${hourOf(draft)}`, links, draft.greeting)));
   box.append(links.length ? replyCard(links)
     : el('p', 'sub', '這個時段的影片還沒公開，公開後重新整理，這裡會出現留言文字和連結。'));
   return box;
@@ -272,7 +272,7 @@ showPane();
     // 最新要貼的放最上面，接著是公布答案，再來是今天稍早的
     threads.append(await threadsSection(current[0], true), ...answerSection(drafts, false));
     for (const d of current.slice(1)) threads.append(await threadsSection(d));
-    threads.append(...olderList(rest, d => d.posts.map((p, i) => card(p, i, `${d.date}-${hourOf(d)}`))));
+    threads.append(...olderList(rest, d => d.posts.map((p, i) => card(p, i, `${d.date}-${hourOf(d)}`, [], d.greeting))));
 
     const withFacebook = drafts.filter(d => d.facebook), now = withFacebook.filter(d => d.date === day);
     for (const [i, d] of now.entries()) facebook.append(await facebookSection(d, i === 0));

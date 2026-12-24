@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import compare  # noqa: E402
 import direction  # noqa: E402
+import greetings  # noqa: E402
 import guess as gs  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_longform as lf  # noqa: E402
@@ -311,7 +312,8 @@ def main() -> int:
              "title": report["title"] if report else "美股一週回顧",
              "generatedAt": local.replace(microsecond=0).isoformat(),
              "posts": [{**{k: p[k].strip() for k in ("body", "question", "topic")}, "guess": p["guess"]} for p in answer["posts"]],
-             **({"facebook": answer["facebook"].strip()} if facebook else {})}
+             **({"facebook": answer["facebook"].strip()} if facebook else {}),
+             **({"greeting": greetings.social(now)} if greetings.social(now) else {})}  # 節日祝福，發文時放在問題前面
     keep = [d for d in drafts if d["date"] > cutoff and not (d["date"] == day and draft_slot(d) == slot)]
     drafts = sorted([entry, *keep], key=lambda d: (d["date"], draft_slot(d).replace("weekly", "T07")), reverse=True)
     DRAFT_FILE.write_text(json.dumps({"drafts": drafts}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

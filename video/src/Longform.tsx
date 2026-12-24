@@ -192,6 +192,7 @@ const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props,
       <div style={{...a, fontSize: 40, color: C.blue, fontWeight: 800, letterSpacing: 6}}>
         {closing ? '感謝收看' : (props.series ?? '美股收盤總整理')}
       </div>
+      {closing && props.greeting && <div style={{...a, marginTop: 28}}><Greeting text={props.greeting} size={56} /></div>}
       <div style={{...b, fontSize: titleSize(phrases, closing ? 96 : 104), fontWeight: 900, lineHeight: 1.2, margin: '28px 0', maxWidth: TITLE_WIDTH, textWrap: 'balance'}}>
         {phrases.map((phrase, i) => (
           <React.Fragment key={i}>{i > 0 && ' '}<span style={{display: 'inline-block', whiteSpace: 'nowrap'}}>{phrase}</span></React.Fragment>
@@ -200,7 +201,6 @@ const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props,
       <div style={{...c, fontSize: 40, color: C.muted}}>
         {closing ? '行情每小時更新 · usstock24.net' : `${props.dateLabel} · 台灣時間早上 7:30`}
       </div>
-      {closing && props.greeting && <div style={{...c, marginTop: 44}}><Greeting text={props.greeting} size={56} /></div>}
     </div>
   );
 };
