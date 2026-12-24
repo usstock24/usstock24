@@ -33,6 +33,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from slots import MORNING_HOUR, TAIWAN_EXTRA_CLOSED, is_us_open_slot, key_series, previous_key_slot, slot_at, taiwan_session  # 每日重點時段（同一資料夾）
+from update_market import fill_closes  # 補上 Yahoo 漏掉的收盤價
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS_FILE = ROOT / "data" / "reports.json"
@@ -314,6 +315,7 @@ def daily_closes(symbol: str) -> tuple[ZoneInfo, dict]:
     )
     with urllib.request.urlopen(request, timeout=15) as response:
         result = json.load(response)["chart"]["result"][0]
+    fill_closes(symbol, result)
     tz = ZoneInfo(result["meta"].get("exchangeTimezoneName") or "UTC")
     rows = (result.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
     return tz, {datetime.fromtimestamp(stamp, tz).date(): close for stamp, close in zip(result.get("timestamp") or [], rows) if close}
@@ -417,6 +419,8 @@ def previous_close(symbol: str, market_time: int) -> float | None:
         )
         with urllib.request.urlopen(request, timeout=15) as response:
             result = json.load(response)["chart"]["result"][0]
+        if interval == "1d" and source not in INDEX_FUTURES and not source.endswith("=F"):
+            fill_closes(source, result)
         tz = ZoneInfo(result["meta"].get("exchangeTimezoneName") or "UTC")
         rows = (result.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
         # 日線的時間是交易日當天開盤（期貨是當天零時），不需要位移；5 分鐘線才要換算交易日。

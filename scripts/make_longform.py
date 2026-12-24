@@ -211,6 +211,20 @@ def week_bars(history: list) -> tuple[list, float | None]:
     return week, (before[-1][4] if before else None)
 
 
+def check_market(now: datetime) -> None:
+    """長影片只用「最近一個已收盤交易日、而且和前一個交易日相比」的行情；對不起來就不做，寧可晚出也不要報錯。"""
+    import pandas as pd
+    market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
+    nyse = g.calendar(g.US_CALENDAR)
+    at = pd.Timestamp(now).tz_convert("UTC")
+    sessions = nyse.sessions_in_range((at - pd.Timedelta(days=20)).date().isoformat(), at.date().isoformat())
+    want = [str(day.date()) for day in sessions if nyse.session_close(day) <= at][-6:]
+    for name, history in zip(INDEX_NAMES, market["indexHistory"]):
+        have = [bar[0] for bar in history[-6:]]
+        if have != want:
+            raise RuntimeError(f"{name}的行情日期不對（有 {have}，應該是 {want}），這次不做長影片。")
+
+
 def collect(now: datetime, kind: str = "daily") -> tuple[str, dict]:
     """組出給 Claude 的資料，並回傳畫面需要的結構化資料。"""
     market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
@@ -599,6 +613,7 @@ def main() -> None:
             print(f"長影片：{reason}，略過。")
             return
         with tempfile.TemporaryDirectory(prefix="longform-out-") as tmp_name:
+            check_market(now)
             out, thumb = Path(tmp_name) / "longform.mp4", Path(tmp_name) / "thumb.png"
             script, data = build_script(now, kind)
             seconds, scenes = render(script, data, now, out, thumb)
