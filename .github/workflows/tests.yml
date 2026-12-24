@@ -8,6 +8,9 @@ on:
     paths: ["scripts/**", "tests/**", ".github/workflows/tests.yml"]
   workflow_dispatch:
     inputs:
+      market:
+        description: "要核對的行情檔"
+        default: data/market.json
       notify:
         description: "寄一則測試通知"
         type: boolean
@@ -33,7 +36,8 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
         env:
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
-        run: python scripts/crosscheck.py
+          MARKET: ${{ inputs.market }}
+        run: python scripts/crosscheck.py "$MARKET"
       - name: 測試通知
         if: ${{ !cancelled() && inputs.notify }}
         env:

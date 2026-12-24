@@ -172,7 +172,8 @@ def closed_changes(catalog: dict[str, dict]) -> dict[str, float]:
 
 def main() -> int:
     g.load_env_file()
-    market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "market.json"
+    market = json.loads(path.read_text(encoding="utf-8"))
     now = datetime.now(timezone.utc)
     second = second_source([*(etf for _, etf, _ in INDEX_ETF.values()), *(row[0] for row in market["stocks"])])
     for (name, (_, etf, _)), history in zip(INDEX_ETF.items(), market["indexHistory"]):
