@@ -12,6 +12,9 @@ on:
         description: "通知訂閱者"
         type: boolean
         default: false
+      script:
+        description: "檢查過的稿子（試做的 longform.json 內容，留空＝重新寫稿）"
+        required: false
 
 permissions:
   contents: write
@@ -64,7 +67,10 @@ jobs:
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           NOW: ${{ inputs.now }}
           NOTIFY: ${{ inputs.notify }}
-        run: python scripts/make_longform.py --daily --force --now "$NOW" $([ "$NOTIFY" = true ] || echo --no-notify)
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          [ -z "$SCRIPT" ] || printf '%s' "$SCRIPT" > "$RUNNER_TEMP/script.json"
+          python scripts/make_longform.py --daily --force --now "$NOW" $([ "$NOTIFY" = true ] || echo --no-notify) ${SCRIPT:+--script "$RUNNER_TEMP/script.json"}
       - name: 刪除授權檔
         if: always()
         run: rm -rf .secrets

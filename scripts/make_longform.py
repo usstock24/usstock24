@@ -122,6 +122,7 @@ AUDIENCE = {
 }
 RULES = """寫作規則：
 - 繁體中文、台灣慣用語，口語、清楚、有節奏，像電視財經主播。
+- 美股收盤後才公布的消息，不能說成昨晚漲跌的原因；看不出公布時間時，分開講就好，不要連成因果。
 - 只能使用提供的資料。不得加入資料中沒有的數字、公司、事件或推測的原因。數字照抄資料，不要自行換算或四捨五入。
 - 漲跌只寫「漲、跌、收漲、收跌」，不要用「收紅」「收黑」「全紅」這類顏色說法（台灣和美國的漲跌顏色相反）。
 - 只描述市場，不給買賣建議：不得出現買入、賣出、加碼、減碼、布局、進場、出場、停損、目標價等字眼，不保證報酬。
@@ -600,6 +601,7 @@ def main() -> None:
     parser.add_argument("--script-only", action="store_true")
     parser.add_argument("--daily", action="store_true", help="排程用：該做才做，做好上傳 YouTube 並更新網站資料")
     parser.add_argument("--force", action="store_true", help="與 --daily 一起用：不看時間與是否做過")
+    parser.add_argument("--script", type=Path, help="與 --daily 一起用：直接用這份檢查過的稿子（試做產生的 longform.json），不重新寫稿")
     parser.add_argument("--no-notify", action="store_true", help="上傳時不通知訂閱者（重新製作時用）")
     parser.add_argument("--kind", choices=list(KINDS), help="指定類型（預設依星期：週日一週回顧、其他收盤總整理）")
     args = parser.parse_args()
@@ -615,7 +617,10 @@ def main() -> None:
         with tempfile.TemporaryDirectory(prefix="longform-out-") as tmp_name:
             check_market(now)
             out, thumb = Path(tmp_name) / "longform.mp4", Path(tmp_name) / "thumb.png"
-            script, data = build_script(now, kind)
+            if args.script:
+                script, data = json.loads(args.script.read_text(encoding="utf-8")), collect(now, kind)[1]
+            else:
+                script, data = build_script(now, kind)
             seconds, scenes = render(script, data, now, out, thumb)
             print(f"長影片完成（{KINDS[kind]}，{seconds / 60:.1f} 分鐘）：{script['title']}")
             publish_daily(script, data, now, out, thumb, seconds, scenes, notify=not args.no_notify, kind=kind)
