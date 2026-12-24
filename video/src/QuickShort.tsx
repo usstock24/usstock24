@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
-import {Logo} from './Brand';
+import {Greeting, Logo} from './Brand';
 import {Pct, setRedUp, subscribeColor, tint} from './trend';
 
 // 新版 Shorts（1080×1920）：一支只講一件事，畫面以數字與圖表為主。由 scripts/quick_short.py 決定內容、make_video.py 輸出。
@@ -14,7 +14,7 @@ type Card = {label: string; value: string; note: string; change?: number};
 type Visual =
   | {kind: 'contrast'; cards: Card[]; link?: string}
   | {kind: 'line'; label: string; value: number; digits: number; unit: string; change?: number; chart: Line}
-  | {kind: 'end'; label: string; title: string; when: string}
+  | {kind: 'end'; label: string; title: string; when: string; greeting?: string}
   | {kind: 'bars'; items: {name: string; when: string; change: number}[]};
 type Scene = {key: string; frames: number; headline: string; visual: Visual; captions: Caption[]};
 export type QuickShortProps = {slotLabel: string; series: string; dataTime: string; scenes: Scene[]; redUp?: boolean};
@@ -134,13 +134,16 @@ const VisualBody: React.FC<{visual: Visual; first?: boolean}> = ({visual, first}
   if (visual.kind === 'end') {
     const p = ease(frame, 6, 12);
     return (
-      <div style={{opacity: p, transform: `translateY(${(1 - p) * 40}px)`, background: C.panel, border: `3px solid ${C.blue}`, borderRadius: 36, padding: '44px 48px', boxShadow: SHADOW}}>
+      <div style={{opacity: p, transform: `translateY(${(1 - p) * 40}px)`}}>
+      <div style={{background: C.panel, border: `3px solid ${C.blue}`, borderRadius: 36, padding: '44px 48px', boxShadow: SHADOW}}>
         <div style={{fontSize: 42, fontWeight: 700, color: C.muted}}>{visual.label}</div>
         <div style={{fontSize: 80, fontWeight: 900, lineHeight: 1.3, whiteSpace: 'nowrap'}}>{visual.title}</div>
         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 30}}>
           <span style={{fontSize: 68, fontWeight: 900, color: C.blue, whiteSpace: 'nowrap'}}>{visual.when}</span>
           <span style={{fontSize: 50, fontWeight: 900, color: '#fff', background: subscribeColor(), borderRadius: 999, padding: '18px 46px', whiteSpace: 'nowrap', transform: `scale(${1 + 0.04 * Math.sin(frame / 7)})`}}>訂閱頻道</span>
         </div>
+      </div>
+      {visual.greeting && <div style={{textAlign: 'center', marginTop: 48}}><Greeting text={visual.greeting} size={60} /></div>}
       </div>
     );
   }

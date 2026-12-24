@@ -20,6 +20,7 @@ import compare
 import crosscheck
 import direction
 import generate_report as g
+import greetings
 from slots import MORNING_HOUR, TAIPEI, is_sunday_short, key_series, taiwan_session
 
 PARTS = ["intro", "market", "news", "watch"]  # 沿用快報原本的旁白欄位名稱，網站沒有影片時也能朗讀
@@ -535,6 +536,7 @@ def build_report(answer: dict, candidates: list[dict], catalog: dict, slot: date
     chosen = candidates[answer["news_id"]]
     parts, end = answer["parts"], answer["conclusion"]
     takeaway = end["narration"].strip().rstrip("。") + "。"
+    wish = greetings.greeting(slot)  # 特殊節日才有
 
     def rows(text: str) -> str:
         return "\n".join(row.strip() for row in text.split("\n") if row.strip())
@@ -549,13 +551,13 @@ def build_report(answer: dict, candidates: list[dict], catalog: dict, slot: date
         **{key: answer[key].strip() for key in ("market", "news", "tone", "watch")},
         "conclusion": takeaway,
         "narration": {**{part: parts[part]["narration"].strip() for part in PARTS},
-                      END: f"{takeaway}{INVITE}"},
+                      END: f"{takeaway}{INVITE}{greetings.spoken(slot)}"},
         "quick": {
             "dataTime": f"{now.astimezone(TAIPEI):%m/%d %H:%M}",
             "scenes": [{"key": part,
                         "headline": rows(parts[part]["headline"]),
                         "visual": resolve_visual(parts[part]["visual"], catalog)} for part in PARTS]
-                      + [{"key": END, "headline": rows(end["headline"]), "visual": CLOSING}],
+                      + [{"key": END, "headline": rows(end["headline"]), "visual": {**CLOSING, **({"greeting": wish} if wish else {})}}],
         },
     }
 
