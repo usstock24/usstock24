@@ -38,6 +38,7 @@ import compare  # noqa: E402
 import crosscheck  # noqa: E402
 import direction  # noqa: E402
 import generate_report as g  # noqa: E402
+import greetings  # noqa: E402
 import make_video as mv  # noqa: E402
 import week_calendar  # noqa: E402
 from slots import TAIPEI, red_up  # noqa: E402
@@ -350,12 +351,12 @@ def ask(prompt: str, feedback: str | None, kind: str = "daily", tw_open: bool = 
     return json.loads("".join(b.text for b in response.content if b.type == "text"))
 
 
-def narration_parts(script: dict) -> list[tuple[str, str]]:
+def narration_parts(script: dict, now: datetime | None = None) -> list[tuple[str, str]]:
     parts = [("intro", script["intro"]), ("indices", script["indices"]), ("stocks", script["stocks"])]
     parts += [(f"news{i}", section["narration"]) for i, section in enumerate(script["news"])]
     if script.get("calendar"):
         parts.append(("calendar", script["calendar"].strip()))
-    parts += [("taiwan", script["taiwan"]["narration"]), ("closing", script["closing"].strip()), ("outro", OUTRO)]
+    parts += [("taiwan", script["taiwan"]["narration"]), ("closing", script["closing"].strip()), ("outro", OUTRO + (greetings.spoken(now) if now else ""))]
     return parts
 
 
@@ -490,7 +491,7 @@ def speak_parts(texts: list[str], tmp: Path, out: Path) -> tuple[list[tuple[floa
 
 
 def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | None = None) -> tuple[float, list[dict]]:
-    parts = narration_parts(script)
+    parts = narration_parts(script, now)
     with tempfile.TemporaryDirectory(prefix="longform-") as tmp_name:
         tmp = Path(tmp_name)
         joined = tmp / "joined.wav"
@@ -522,6 +523,8 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
             "scenes": scenes,
             "redUp": red_up(local),
         }
+        if greetings.greeting(now):
+            props["greeting"] = greetings.greeting(now)
         if data.get("calendar"):
             props["calendar"] = data["calendar"]
         props_file = tmp / "props.json"

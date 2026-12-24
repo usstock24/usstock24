@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
-import {Logo} from './Brand';
+import {Greeting, Logo} from './Brand';
 import {Arrow, Pct, setRedUp, tint} from './trend';
 
 // 橫式長影片（1920×1080）：每日美股收盤總整理。配色與網站、Shorts 相同。
@@ -31,6 +31,7 @@ export type LongformProps = {
   calendar?: WeekCalendar; // 一週回顧才有
   closing?: string; // 總結那段的文字
   scenes: Scene[];
+  greeting?: string; // 特殊節日的祝福，顯示在結尾
   redUp?: boolean; // 紅漲綠跌（見 trend.tsx）
 };
 
@@ -199,6 +200,7 @@ const TitleScene: React.FC<{props: LongformProps; closing?: boolean}> = ({props,
       <div style={{...c, fontSize: 40, color: C.muted}}>
         {closing ? '行情每小時更新 · usstock24.net' : `${props.dateLabel} · 台灣時間早上 7:30`}
       </div>
+      {closing && props.greeting && <div style={{...c, marginTop: 44}}><Greeting text={props.greeting} size={56} /></div>}
     </div>
   );
 };

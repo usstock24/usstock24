@@ -159,3 +159,12 @@ export const Share: React.FC = () => (
     </div>
   </AbsoluteFill>
 );
+
+// 節日祝福（scripts/greetings.py），沒有節日就不顯示
+export const Greeting: React.FC<{text: string; size: number}> = ({text, size}) => (
+  <div style={{display: 'inline-flex', alignItems: 'center', gap: size * 0.4, background: '#fff0e7', color: '#b34a1f', borderRadius: 999,
+    padding: `${size * 0.32}px ${size * 0.8}px`, fontSize: size, fontWeight: 900, whiteSpace: 'nowrap'}}>
+    <svg width={size} height={size} viewBox="0 0 24 24"><path d="M12 0 L14.8 9.2 L24 12 L14.8 14.8 L12 24 L9.2 14.8 L0 12 L9.2 9.2 Z" fill="#ff8a5c" /></svg>
+    {text}
+  </div>
+);
