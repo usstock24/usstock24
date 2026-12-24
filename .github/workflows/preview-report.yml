@@ -16,6 +16,10 @@ on:
         description: "念完加速倍率（1.0＝原速）"
         required: false
         default: "1.0"
+      drafts:
+        description: "也試寫這一支的 Threads 與 FB 草稿"
+        type: boolean
+        default: false
 
 jobs:
   preview:
@@ -76,6 +80,15 @@ jobs:
           if report.get("video") and os.path.exists(report["video"]):
               shutil.copy(report["video"], "preview/")
           EOF
+
+      - name: 試寫貼文草稿
+        if: ${{ inputs.drafts }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+          NOW: ${{ inputs.now }}
+        run: python scripts/make_threads_draft.py --now "$NOW" && cp data/threads.json data/reports.json preview/
 
       - uses: actions/upload-artifact@v4
         with:

@@ -612,7 +612,7 @@ def session_focus(slot: datetime) -> str:
     # 週末：美股週五收盤後到美股期貨週日晚間（約台灣週一 07 點）重新開盤前。
     if (tw.weekday() == 5 and tw_hour >= 7) or tw.weekday() == 6 or (tw.weekday() == 0 and tw_hour < 7):
         if is_sunday_short(slot):
-            return "週日下午：全球股市與美股期貨都休市。這支是下週預告，不是盤勢回顧，只講下週最重要的一件事。"
+            return "週日早上：全球股市與美股期貨都休市。這支是下週預告，不是盤勢回顧，只講下週最重要的一件事。"
         return "週末休市：全球股市與美股期貨休市，回顧上週美股收盤並說明本週焦點。"
     if tw.weekday() == 0 and tw_hour < 12:  # 紐約還是週日：期貨剛恢復交易，不是美國假日
         return ("週一早上：美股期貨剛恢復交易、台股與亞股準備開盤或剛開盤。以上週五美股收盤為主（台股今天才第一次反應）；期貨波動大或週末有重大事件時才以它們為主；"

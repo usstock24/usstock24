@@ -86,14 +86,14 @@ def day_word(market: str, day: date, asked: datetime) -> str:
     return f"週{WEEK[day.weekday()]}"
 
 
-def prompt_note(asked: datetime) -> str:
+def prompt_note(asked: datetime, coming: bool = False) -> str:
     """寫進提示：可以問的代號，以及下一次收盤要怎麼稱呼。"""
     lines = ["## 問題的對答案設定（guess）"]
     for market, label, names in (("tw", "台股", TAIWAN), ("us", "美股", US)):
         _, day = target(market, "next", asked)
         lines.append(f"{label}下一次收盤是 {day.month}/{day.day}（週{WEEK[day.weekday()]}），period 用 next 時，question 一定要寫「{day_word(market, day, asked)}」。")
         lines.append(f"{label}可以用的代號：" + "、".join(f"{s}＝{n}" for s, n in names.items()))
-    lines.append(f"period 用 week 時，question 要寫「{'下週' if asked.astimezone(TAIPEI).weekday() == 5 else '本週'}」。")
+    lines.append(f"period 用 week 時，question 要寫「{'下週' if coming or asked.astimezone(TAIPEI).weekday() == 5 else '本週'}」。")
     return "\n".join(lines)
 
 
