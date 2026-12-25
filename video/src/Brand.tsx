@@ -100,30 +100,34 @@ const Chip: React.FC<{time: string; label: string; size: number}> = ({time, labe
   </div>
 );
 
-// 橫幅只放標誌、名稱（可加一句標語）和一條貫穿左右的股價線。
+// 橫幅只放標誌、名稱、標語，下方一個簡單的股價圖案。
 // 電腦只看得到中間 2560×423、手機只看得到中央 1546×423，內容都放在 y 509～931 之間。
-const TREND: [number, number][] = [[0, 892], [600, 892], [680, 850], [740, 884], [820, 872], [1160, 872], [1240, 826], [1300, 862], [1380, 850],
-  [1720, 850], [1800, 800], [1860, 836], [1960, 790], [2560, 790]];
-const PEAKS: [number, number][] = [[680, 850], [1240, 826], [1800, 800]];
-export const Banner: React.FC<{slogan?: string}> = ({slogan}) => (
+// 平滑曲線：把轉折點用 Catmull-Rom 接成貝茲曲線
+const smooth = (p: [number, number][]) => p.slice(1).reduce((d, [x, y], i) => {
+  const p0 = p[Math.max(0, i - 1)], p1 = p[i], p3 = p[Math.min(p.length - 1, i + 2)];
+  return `${d} C${p1[0] + (x - p0[0]) / 6} ${p1[1] + (y - p0[1]) / 6} ${x - (p3[0] - p1[0]) / 6} ${y - (p3[1] - p1[1]) / 6} ${x} ${y}`;
+}, `M${p[0][0]} ${p[0][1]}`);
+const CURVE: [number, number][] = [[-60, 902], [420, 886], [820, 900], [1240, 856], [1600, 868], [2060, 790], [2620, 700]];
+const BACK: [number, number][] = [[-60, 872], [360, 900], [900, 866], [1420, 884], [1900, 826], [2620, 640]];
+const area = (p: [number, number][]) => `${smooth(p)} L2620 1440 L-60 1440 Z`;
+
+export const Banner: React.FC<{slogan?: string; art?: 'wave' | 'line'}> = ({slogan, art = 'wave'}) => (
   <AbsoluteFill style={{background: BG, fontFamily: FONT, color: C.ink}}>
     <svg width={2560} height={1440} style={{position: 'absolute', inset: 0}}>
       <defs>
-        <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="3.4" fill={C.peach} /></pattern>
-        <radialGradient id="fade" cx="1" cy="1" r="0.75"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#000" /></radialGradient>
-        <mask id="corner"><rect x="1100" y="560" width="1460" height="880" fill="url(#fade)" /></mask>
-        <linearGradient id="trend" x1="0" x2="1"><stop offset="0" stopColor={C.apricot} /><stop offset="1" stopColor={C.peach} /></linearGradient>
+        <linearGradient id="fill" gradientUnits="userSpaceOnUse" x1="0" y1="740" x2="0" y2="1250"><stop offset="0" stopColor={C.peach} stopOpacity="0.38" /><stop offset="1" stopColor={C.peach} stopOpacity="0.04" /></linearGradient>
+        <linearGradient id="fill2" gradientUnits="userSpaceOnUse" x1="0" y1="740" x2="0" y2="1300"><stop offset="0" stopColor={C.peach} stopOpacity="0.2" /><stop offset="1" stopColor={C.peach} stopOpacity="0" /></linearGradient>
+        <linearGradient id="edge" x1="0" x2="1"><stop offset="0" stopColor={C.peach} stopOpacity="0" /><stop offset="0.25" stopColor={C.apricot} /><stop offset="0.8" stopColor={C.peach} /><stop offset="1" stopColor={C.peach} /></linearGradient>
       </defs>
-      <rect x="1100" y="560" width="1460" height="880" fill="url(#dots)" mask="url(#corner)" opacity={0.32} />
-      <polyline points={TREND.map((p) => p.join(',')).join(' ')} fill="none" stroke="url(#trend)" strokeWidth={10} strokeLinejoin="round" />
-      {PEAKS.map(([x, y]) => <circle key={x} cx={x} cy={y} r={17} fill="#fff" stroke={C.peach} strokeWidth={9} />)}
+      {art === 'wave' && <><path d={area(BACK)} fill="url(#fill2)" /><path d={area(CURVE)} fill="url(#fill)" /></>}
+      {art === 'line' && <path d={smooth(CURVE)} fill="none" stroke="url(#edge)" strokeWidth={9} strokeLinecap="round" />}
     </svg>
-    <div style={{position: 'absolute', left: 507, width: 1546, top: slogan ? 528 : 545, height: slogan ? 250 : 230,
+    <div style={{position: 'absolute', left: 507, width: 1546, top: 534, height: 250,
       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 48}}>
-      <Logo size={slogan ? 220 : 210} />
+      <Logo size={220} />
       <div style={{display: 'flex', flexDirection: 'column', gap: 26}}>
-        <div style={{fontSize: slogan ? 144 : 168, fontWeight: 900, lineHeight: 1, letterSpacing: 4, whiteSpace: 'nowrap'}}>
-          美股觀測站<span style={{color: C.peach, fontSize: slogan ? 100 : 116, marginLeft: 18}}>24H</span>
+        <div style={{fontSize: 144, fontWeight: 900, lineHeight: 1, letterSpacing: 4, whiteSpace: 'nowrap'}}>
+          美股觀測站<span style={{color: C.peach, fontSize: 100, marginLeft: 18}}>24H</span>
         </div>
         {slogan && <div style={{fontSize: 64, color: C.muted, fontWeight: 700, letterSpacing: 6, lineHeight: 1}}>{slogan}</div>}
       </div>

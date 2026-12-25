@@ -10,7 +10,7 @@ export const FPS = 30;
 export const RemotionRoot: React.FC = () => (
   <>
   <Still id="Avatar" component={Avatar} width={800} height={800} />
-  <Still id="Banner" component={Banner} defaultProps={{slogan: ''}} width={2560} height={1440} />
+  <Still id="Banner" component={Banner} defaultProps={{slogan: '每天帶你看懂美股'}} width={2560} height={1440} />
   <Still id="FacebookCover" component={FacebookCover} width={1640} height={624} />
   <Still id="Favicon" component={Favicon} width={192} height={192} />
   <Still id="Share" component={Share} width={1200} height={630} />
