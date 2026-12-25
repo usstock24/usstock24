@@ -4,7 +4,7 @@
 ▸ 早上 08:00：昨晚美股發生什麼事，今天台股要注意什麼（週六與台股休市日只講美股）
   07:30 的長影片已經上架，Shorts 結尾引導去看；週一美股期貨 07:00 恢復交易，以上週五美股收盤為主（台股週一才第一次反應）
 ▸ 下午 14:00：台股收盤與美股期貨
-▸ 美股開盤前：紐約當地 09:00，台灣時間夏令 21:00、冬令 22:00（自動依美國夏令時間調整）
+▸ 美股開盤前（2026-12-25 起暫停，見 NIGHT_PAUSED_FROM）：紐約當地 09:00，台灣時間夏令 21:00、冬令 22:00（自動依美國夏令時間調整）
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ NEW_YORK = ZoneInfo("America/New_York")
 RED_UP_FROM = datetime(2026, 12, 22, 18, tzinfo=TAIPEI)  # 這個時間起網站、長影片與 Shorts 一起改用紅漲綠跌加 ▲▼（台灣習慣）；之前維持綠漲紅跌
 MORNING_HOUR = 8  # 早上那支 Shorts（07:30 長影片上架後半小時）
 AFTERNOON_HOUR = 14
+NIGHT_PAUSED_FROM = datetime(2026, 12, 25, 18, tzinfo=TAIPEI)  # 這個時間起先不做「美股開盤前」那支（使用者決定，續看比率低）；要恢復就改成 None
 SUNDAY_SHORTS = {"2026-12-27"}  # 這幾個週日 08:00 多做一支「下週重點」（先試一次，看成效再決定要不要固定）
 SUNDAY_SERIES = "下週台股重點"
 LONGFORM_FILE = Path(__file__).resolve().parent.parent / "data" / "longform.json"
@@ -67,7 +68,7 @@ def key_series(slot: datetime) -> str | None:
         return "美股收盤與台股開盤前重點" if taiwan_session(slot) else "美股收盤重點"
     if slot.astimezone(TAIPEI).hour == 14:
         return "台股收盤與美股期貨" if taiwan_session(slot) else "亞股盤勢與美股期貨"
-    if slot.astimezone(NEW_YORK).hour == 9:
+    if slot.astimezone(NEW_YORK).hour == 9 and not (NIGHT_PAUSED_FROM and slot >= NIGHT_PAUSED_FROM):
         return "美股開盤前重點"
     return None
 

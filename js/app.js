@@ -636,8 +636,8 @@ function renderNotice() {
   const weekend = here.weekday === 'Sun' || (here.weekday === 'Sat' && hour >= 9) || (here.weekday === 'Mon' && hour < 8);
   const closed = notice.dataset.holidays.split(',').includes(holiday);
   notice.hidden = !weekend && !closed;
-  if (weekend) notice.textContent = '美股週末休市，每日三報週一早上 8:00 恢復更新。';
-  else if (closed) notice.textContent = '美股 '+Number(us.month)+'/'+Number(us.day)+' 休市（美國假日），今晚沒有美股開盤前快報。';
+  if (weekend) notice.textContent = '美股週末休市，每日快報週一早上 8:00 恢復更新。';
+  else if (closed) notice.textContent = '美股 '+Number(us.month)+'/'+Number(us.day)+' 休市（美國假日），行情停在上一個交易日。';
 }
 renderNotice();
 setInterval(renderNotice,60*1000);

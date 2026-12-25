@@ -115,7 +115,7 @@ def metadata(report: dict) -> dict:
         *([f"一句話結論：{report['conclusion']}"] if report.get("conclusion") else []),
         "",
         f"⏰ 台灣時間 {slot:%Y/%m/%d %H:%M}",
-        "📊 每日三報：早上 8 點、下午 2 點、美股開盤前；完整分析看長影片：週二到週日早上 7:30（前一晚美股休市則暫停）",
+        "📊 每日快報：早上 8 點、下午 2 點（台股休市日暫停）；完整分析看長影片：週二到週日早上 7:30（前一晚美股休市則暫停）",
     ]
     longform = published_longform(slot)  # 08:00、14:00：已上架的長影片放說明欄最上面
     if longform:
@@ -243,7 +243,7 @@ def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day:
     lines = [script["intro"], "", "📌 本集章節"]
     lines += [f"{t // 60}:{t % 60:02d} {name}" for t, name in chapters]
     lines += ["", "📊 早上 7:30 更新：週二到週六「美股收盤總整理」、週日「美股一週回顧」；"
-              "平日另有每日三報 Shorts。"]
+              "平日另有早上 8 點、下午 2 點的快報 Shorts。"]
     if SITE_URL:
         lines.append(f"📝 本集文字版：{SITE_URL}/daily/{day:%Y-%m-%d}/")
         lines.append(f"🌐 網站（行情每小時更新）：{SITE_URL}")

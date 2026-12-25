@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import alert  # noqa: E402
 import generate_report as g  # noqa: E402
+import slots  # noqa: E402
 
 
 def at(text: str) -> datetime:
@@ -19,8 +20,15 @@ class Afternoon(unittest.TestCase):
             self.assertEqual(g.slot_plan(at(slot)), want, slot)
 
     def test_other_slots_unchanged(self):
-        for slot in ("2026-12-25T08:00", "2026-12-27T08:00", "2026-12-28T22:00", "2027-02-08T22:00", "2027-02-09T08:00"):
+        for slot in ("2026-12-25T08:00", "2026-12-27T08:00", "2027-02-09T08:00"):
             self.assertEqual(g.slot_plan(at(slot)), "hourly", slot)
+
+    def test_night_paused(self):
+        self.assertEqual(g.slot_plan(at("2026-12-24T22:00")), "hourly")  # 以前的照舊，重做時才認得
+        for slot in ("2026-12-28T22:00", "2027-02-08T22:00", "2027-06-01T21:00"):
+            self.assertIsNone(g.slot_plan(at(slot)), slot)
+        self.assertNotIn("22:00 Shorts", alert.overdue(at("2026-12-28T23:05")))
+        self.assertEqual(slots.previous_key_slot(at("2026-12-29T08:00")), at("2026-12-28T14:00"))  # 早上那支要接著看 14:00 以後的新聞
 
     def test_no_missing_alert(self):
         self.assertNotIn("14:00 Shorts", alert.overdue(at("2026-12-25T15:05")))

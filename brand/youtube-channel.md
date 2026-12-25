@@ -30,10 +30,9 @@ cd video && npx remotion still src/index.ts Avatar ../brand/youtube-avatar.png &
 ▸ 週二～週六：美股收盤總整理
 ▸ 週日：美股一週回顧，以及本週美股與台股看點
 
-【每日三報 Shorts】半分鐘講清楚一件事，以及和台股的關係
-▸ 07:00（週一 07:30）美股收盤與台股開盤前
-▸ 14:00 台股收盤
-▸ 21:00（夏令）／22:00（冬令）美股開盤前
+【每日快報 Shorts】一次講清楚一件事，以及和台股的關係
+▸ 08:00 美股收盤與台股開盤前
+▸ 14:00 台股收盤（台股休市日暫停）
 
 📊 行情每小時更新，請到網站：https://usstock24.net/
 🧵 Threads（每天一個重點）：https://www.threads.com/@usstock24h
