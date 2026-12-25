@@ -88,7 +88,6 @@ const SLOTS = [
   ['早上', '美股收盤'],
   ['07:30', '長影片'],
   ['14:00', '台股收盤'],
-  ['開盤前', '美股重點'], // 夏令 21:00、冬令 22:00，不寫死時間就不用換季改圖
 ];
 
 const Chip: React.FC<{time: string; label: string; size: number}> = ({time, label, size}) => (
@@ -101,26 +100,32 @@ const Chip: React.FC<{time: string; label: string; size: number}> = ({time, labe
   </div>
 );
 
-export const Banner: React.FC = () => (
+// 橫幅只放標誌、名稱（可加一句標語）和一條貫穿左右的股價線。
+// 電腦只看得到中間 2560×423、手機只看得到中央 1546×423，內容都放在 y 509～931 之間。
+const TREND: [number, number][] = [[0, 892], [600, 892], [680, 850], [740, 884], [820, 872], [1160, 872], [1240, 826], [1300, 862], [1380, 850],
+  [1720, 850], [1800, 800], [1860, 836], [1960, 790], [2560, 790]];
+const PEAKS: [number, number][] = [[680, 850], [1240, 826], [1800, 800]];
+export const Banner: React.FC<{slogan?: string}> = ({slogan}) => (
   <AbsoluteFill style={{background: BG, fontFamily: FONT, color: C.ink}}>
-    <Candles w={2560} h={1440} opacity={0.13} />
-    {/* 中央亮帶，讓標題不被背景 K 線干擾 */}
-    <div style={{position: 'absolute', inset: 0, background:
-      'linear-gradient(180deg, transparent 22%, rgba(246,251,255,0.94) 36%, rgba(246,251,255,0.94) 64%, transparent 78%)'}} />
-    {/* 所有裝置都看得到的安全區：中央 1546×423 */}
-    <div style={{
-      position: 'absolute', left: (2560 - 1546) / 2, top: (1440 - 423) / 2, width: 1546, height: 423,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 52,
-    }}>
-      <Logo size={236} />
-      <div style={{display: 'flex', flexDirection: 'column', gap: 22}}>
-        <div style={{fontSize: 118, fontWeight: 900, lineHeight: 1, letterSpacing: 4}}>
-          美股觀測站<span style={{color: C.peach, fontSize: 84, marginLeft: 14}}>24H</span>
+    <svg width={2560} height={1440} style={{position: 'absolute', inset: 0}}>
+      <defs>
+        <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="3.4" fill={C.peach} /></pattern>
+        <radialGradient id="fade" cx="1" cy="1" r="0.75"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#000" /></radialGradient>
+        <mask id="corner"><rect x="1100" y="560" width="1460" height="880" fill="url(#fade)" /></mask>
+        <linearGradient id="trend" x1="0" x2="1"><stop offset="0" stopColor={C.apricot} /><stop offset="1" stopColor={C.peach} /></linearGradient>
+      </defs>
+      <rect x="1100" y="560" width="1460" height="880" fill="url(#dots)" mask="url(#corner)" opacity={0.32} />
+      <polyline points={TREND.map((p) => p.join(',')).join(' ')} fill="none" stroke="url(#trend)" strokeWidth={10} strokeLinejoin="round" />
+      {PEAKS.map(([x, y]) => <circle key={x} cx={x} cy={y} r={17} fill="#fff" stroke={C.peach} strokeWidth={9} />)}
+    </svg>
+    <div style={{position: 'absolute', left: 507, width: 1546, top: slogan ? 528 : 545, height: slogan ? 250 : 230,
+      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 48}}>
+      <Logo size={slogan ? 220 : 210} />
+      <div style={{display: 'flex', flexDirection: 'column', gap: 26}}>
+        <div style={{fontSize: slogan ? 144 : 168, fontWeight: 900, lineHeight: 1, letterSpacing: 4, whiteSpace: 'nowrap'}}>
+          美股觀測站<span style={{color: C.peach, fontSize: slogan ? 100 : 116, marginLeft: 18}}>24H</span>
         </div>
-        <div style={{fontSize: 44, color: C.muted, fontWeight: 600}}>每天三則 Shorts・每週 6 支長影片・usstock24.net</div>
-        <div style={{display: 'flex', gap: 14, marginTop: 8}}>
-          {SLOTS.map(([time, label]) => <Chip key={time} time={time} label={label} size={27} />)}
-        </div>
+        {slogan && <div style={{fontSize: 64, color: C.muted, fontWeight: 700, letterSpacing: 6, lineHeight: 1}}>{slogan}</div>}
       </div>
     </div>
   </AbsoluteFill>
