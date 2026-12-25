@@ -24,7 +24,7 @@ export type LongformProps = {
   marketLabel: string;
   series?: string; // 美股收盤總整理／美股一週回顧／美股本週展望
   moversLabel?: string;
-  changeLabel?: string; // 「可能影響」裡實際漲跌幅的期間：昨晚／上週
+  changeLabel?: string; // 「可能影響」裡實際漲跌幅的期間：昨／上週
   indices: IndexSeries[];
   movers: Mover[];
   news: Section[];
@@ -104,17 +104,17 @@ const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
       {props.movers.map((m, i) => {
         const style = useEnter(8 + i * 4);
         return (
-          <div key={m.code} style={{...style, display: 'grid', gridTemplateColumns: '300px 210px 1fr 200px', alignItems: 'center',
+          <div key={m.code} style={{...style, display: 'grid', gridTemplateColumns: '300px 1fr 200px 210px', alignItems: 'center',
             gap: 28, marginBottom: 20}}>
             <div style={{fontSize: 38, fontWeight: 800}}>{m.name}</div>
-            <div style={{fontSize: 38, fontWeight: 700, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums'}}>
-              {m.price.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-            </div>
             <div style={{height: 40, display: 'flex', justifyContent: m.change >= 0 ? 'flex-start' : 'flex-end',
               background: '#e6eff7', borderRadius: 999}}>
               <div style={{width: `${Math.abs(m.change) / max * 100}%`, background: tint(m.change), borderRadius: 999, opacity: 0.85}} />
             </div>
             <div style={{fontSize: 40, fontWeight: 800, color: tint(m.change), textAlign: 'right'}}><Pct v={m.change} /></div>
+            <div style={{fontSize: 40, fontWeight: 800, color: tint(m.change), textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums'}}>
+              {m.price.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+            </div>
           </div>
         );
       })}
@@ -122,7 +122,7 @@ const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
   );
 };
 
-// 這則新聞可能影響的個股或大盤：左邊是已經發生的漲跌幅，右邊外框標籤是推估（▲ 可能漲／▼ 可能跌），看不準的不標方向。
+// 這則新聞可能影響的個股或大盤：左邊外框標籤是推估（▲ 可能漲／▼ 可能跌），右邊是已經發生的漲跌幅（昨／上週），看不準的不標方向。
 const INDEX_EN: Record<string, string> = {'標普 500': 'S&P 500', '那斯達克': 'Nasdaq', '道瓊': 'Dow Jones', '費城半導體': 'SOX'};
 const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: string}> = ({impacts, delay, changeLabel}) => (
   <div style={{...useEnter(delay), background: '#fff', border: `3px solid ${C.line}`, borderRadius: 28, padding: '22px 34px 20px'}}>
@@ -136,14 +136,14 @@ const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: string}>
           </div>
           {(value !== 0 || change !== undefined) && (
             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, marginTop: 6, whiteSpace: 'nowrap'}}>
-              {change !== undefined && (
-                <span style={{fontSize: 38, fontWeight: 800, color: tint(change)}}>
-                  <span style={{fontSize: 30, fontWeight: 700, color: C.muted, marginRight: 12}}>{changeLabel}</span><Pct v={change} />
-                </span>
-              )}
               {value !== 0 && (
                 <span style={{color: tint(value), border: `3px solid ${tint(value)}`, borderRadius: 999, padding: '4px 20px', display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 34, fontWeight: 800}}>
                   <Arrow up={value > 0} />{value > 0 ? '可能漲' : '可能跌'}
+                </span>
+              )}
+              {change !== undefined && (
+                <span style={{fontSize: 38, fontWeight: 800, color: tint(change), marginLeft: 'auto'}}>
+                  <span style={{fontSize: 30, fontWeight: 700, color: C.muted, marginRight: 12}}>{changeLabel}</span><Pct v={change} />
                 </span>
               )}
             </div>
@@ -155,7 +155,7 @@ const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: string}>
   </div>
 );
 
-const PointsScene: React.FC<{section: Section; label: string; changeLabel?: string}> = ({section, label, changeLabel = '昨晚'}) => {
+const PointsScene: React.FC<{section: Section; label: string; changeLabel?: string}> = ({section, label, changeLabel = '昨'}) => {
   const sub = useEnter(6);
   const outlook = section.heading === label; // 看點段的標題已放在最上面，不重複顯示
   const impacts = section.impacts ?? [];

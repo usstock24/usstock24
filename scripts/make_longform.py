@@ -538,7 +538,7 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
             "movers": data["movers"],
             "news": [{**{k: s[k] for k in ("heading", "source", "points")},
                       "impacts": shown_impacts(s["impacts"], data)} for s in script["news"]],
-            "changeLabel": "昨晚" if data["kind"] == "daily" else "上週",
+            "changeLabel": "昨" if data["kind"] == "daily" else "上週",
             "taiwan": {k: script["taiwan"][k] for k in ("heading", "source", "points")},
             "closing": script["closing"],
             "scenes": scenes,
