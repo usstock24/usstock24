@@ -72,7 +72,7 @@ SECTION_SCHEMA = {
     "required": ["heading", "source", "points", "narration"],
     "additionalProperties": False,
 }
-# 重點新聞可能影響的個股或大盤。direction：up 可能漲、down 可能跌、unknown 看不準（畫面只標名稱）。
+# 重點新聞可能影響的個股或大盤。direction：up 可能漲、down 可能跌、unknown 看不準（畫面標「受影響」）。
 IMPACT_MAX = 3        # 畫面右側放得下
 IMPACT_NAME_MAX = 8.5   # 以中文字寬計，英數字算 0.6
 NEWS_SCHEMA = {

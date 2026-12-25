@@ -86,10 +86,10 @@ def change(value: float) -> str:
 
 
 def impacts_line(impacts: list[dict]) -> str:
-    """重點新聞可能影響的個股或大盤；看不準方向的只列名稱。舊文章沒有這個欄位。"""
+    """重點新聞可能影響的個股或大盤；看不準方向的標「受影響」。舊文章沒有這個欄位。"""
     if not impacts:
         return ""
-    word = {"up": ' <span class="up">▲ 可能漲</span>', "down": ' <span class="down">▼ 可能跌</span>'}
+    word = {"up": ' <span class="up">▲ 可能漲</span>', "down": ' <span class="down">▼ 可能跌</span>', "unknown": " 受影響"}
     items = "".join(f'<li>{escape(i["name"])}{word.get(i["direction"], "")}</li>' for i in impacts)
     return f'<div class="impacts"><b>可能影響</b><ul>{items}</ul><small>依新聞內容推估，僅供參考</small></div>'
 
