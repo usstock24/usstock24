@@ -491,6 +491,13 @@ def speak_parts(texts: list[str], tmp: Path, out: Path) -> tuple[list[tuple[floa
     return spans, times
 
 
+def shown_impacts(impacts: list[dict], data: dict) -> list[dict]:
+    """畫面上的「可能影響」：名稱、可能方向，加上已核對的實際漲跌幅（每日＝昨晚收盤，一週回顧＝上週）；沒有行情的名稱就不顯示漲跌幅。"""
+    changes = data.get("changes") or {}
+    return [{"name": i["name"], "direction": i["direction"],
+             **({"change": changes[i["name"]]} if i["name"] in changes else {})} for i in impacts]
+
+
 def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | None = None) -> tuple[float, list[dict]]:
     parts = narration_parts(script, now)
     with tempfile.TemporaryDirectory(prefix="longform-") as tmp_name:
@@ -518,7 +525,8 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
             "indices": data["indices"],
             "movers": data["movers"],
             "news": [{**{k: s[k] for k in ("heading", "source", "points")},
-                      "impacts": [{k: i[k] for k in ("name", "direction")} for i in s["impacts"]]} for s in script["news"]],
+                      "impacts": shown_impacts(s["impacts"], data)} for s in script["news"]],
+            "changeLabel": "昨晚" if data["kind"] == "daily" else "上週",
             "taiwan": {k: script["taiwan"][k] for k in ("heading", "source", "points")},
             "closing": script["closing"],
             "scenes": scenes,
