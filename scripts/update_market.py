@@ -132,6 +132,14 @@ def missing_sessions(days: list[str]) -> list[str]:
     return [str(day.date()) for day in sessions if str(day.date()) not in recent]
 
 
+def week_change(bars: list[list]) -> float | None:
+    """整週漲跌幅：最後收盤對「那一週星期一之前」的最後收盤，和四大指數同一個基準（週五休市的那一週也正確）。"""
+    last_day = datetime.fromisoformat(bars[-1][0]).date()
+    monday = (last_day - timedelta(days=last_day.weekday())).isoformat()
+    before = [bar for bar in bars if bar[0] < monday]
+    return round((bars[-1][4] / before[-1][4] - 1) * 100, 2) if before else None
+
+
 def main() -> int:
     now = datetime.now(timezone.utc)
     history, failures = [], []
@@ -157,7 +165,7 @@ def main() -> int:
                 session = "盤中"
 
     recent = [bar[0] for bar in history[0][-2:]]
-    stocks = []
+    stocks, weeks = [], {}
     for code, name, shares, yahoo in SHARES:
         try:
             bars, _ = daily_bars(yahoo, "1mo")
@@ -173,6 +181,7 @@ def main() -> int:
         last_day = datetime.fromisoformat(bars[-1][0]).date()
         week_ago = [bar for bar in bars if datetime.fromisoformat(bar[0]).date() <= last_day - timedelta(days=7)]
         base = (week_ago[-1] if week_ago else bars[0])[4]
+        weeks[code] = week_change(bars)
         stocks.append([
             code, name, price,
             round((price / base - 1) * 100, 2),     # 近 7 日 %
@@ -197,6 +206,7 @@ def main() -> int:
         "label": f"{trading_day.replace('-', '/')} 美東{session} · 更新於 {updated:%m/%d %H:%M}",
         "indexHistory": history,
         "stocks": stocks,
+        "stockWeeks": weeks,  # 一週回顧用的整週漲跌幅
         "missing": failures,
     }
     temp = MARKET_FILE.with_suffix(".json.tmp")

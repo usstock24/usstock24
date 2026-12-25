@@ -156,7 +156,7 @@ def article_page(article: dict, newer: dict | None, older: dict | None) -> str:
     rows = "".join(f'<tr><th scope="row">{escape(m["name"])}</th><td>{m["price"]:,.2f}</td><td>{change(m["change"])}</td></tr>'
                    for m in article["movers"])
     body.append(f'<h2>{"上週" if weekly else ""}大型股漲跌</h2><table><thead><tr><th scope="col">個股</th>'
-                f'<th scope="col">收盤（美元）</th><th scope="col">{"近 7 日" if weekly else "當日漲跌"}</th></tr></thead>'
+                f'<th scope="col">收盤（美元）</th><th scope="col">{"上週漲跌" if weekly else "當日漲跌"}</th></tr></thead>'
                 f'<tbody>{rows}</tbody></table>' + paragraphs(article["stocksText"]))
     for section in [*article["news"], article["taiwan"]]:
         if section is article["taiwan"] and article.get("calendar"):

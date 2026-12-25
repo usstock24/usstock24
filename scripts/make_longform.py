@@ -170,7 +170,7 @@ FIELDS = {
 - title：影片標題，22 字以內，點出上週美股最重要的主線，可帶到本週最大看點，例如「聯準會升息 美股週線收跌 本週看美光財報」。用半形空格隔開各個內容（每個內容 12 字以內），同一個內容裡面不要有空格。
 - intro（開場，約 60～90 字）：「早安，這裡是美股觀測站。今天是 X 月 X 日星期日，」接著說這是美股一週回顧，用兩三句預告上週主線與本週看點。用詞統一：剛結束的這一週（週一到週五）叫「上週」，明天開始的一週叫「本週」。
 - indices（指數，約 110～180 字）：美股四大指數上週漲跌幅（資料已算好，照抄；只講 %，不念點位），一開始就講完四大指數的整週漲跌幅；上週的起伏挑最重要的一兩天講（對照「上週每天的重點」），不要逐日把每個指數都念一遍，以及和約一個月前相比的方向（只說方向，不要自己算新的百分比）。
-- stocks（個股，約 150～220 字）：從大型股「近 7 日漲跌」挑出漲跌最大、最值得一提的 4 到 6 檔，說明漲跌幅；每日重點或新聞有提到原因才講原因。
+- stocks（個股，約 150～220 字）：從大型股「上週漲跌」挑出漲跌最大、最值得一提的 4 到 6 檔，說明漲跌幅；每日重點或新聞有提到原因才講原因。
 - news（3 到 5 段，每段約 180～260 字）：先講上週最重要的 2 到 3 件大事，再講 1 到 2 則週末（上週五收盤後到現在）的新消息。同一件事只講一次：週末消息若是上週大事的後續，就併進同一段。每段：
   - heading：12 字以內的小標
   - source：消息來源（多家報導可寫「綜合整理」）
@@ -232,6 +232,15 @@ def check_market(now: datetime) -> None:
             raise crosscheck.CheckError(f"{name}的行情日期不對（有 {have}，應該是 {want}），這次不做長影片。")
 
 
+def weekly_rows(market: dict) -> list[list]:
+    """一週回顧的個股：把「近 7 日」換成整週漲跌幅，和四大指數同一個起算日；沒有資料的個股不用。"""
+    weeks = market.get("stockWeeks") or {}
+    rows = [[*row[:3], weeks[row[0]], *row[4:]] for row in market["stocks"] if weeks.get(row[0]) is not None]
+    if len(rows) < len(market["stocks"]) / 2:
+        raise crosscheck.CheckError("大部分個股沒有整週漲跌幅，這次不做一週回顧。")
+    return rows
+
+
 def collect(now: datetime, kind: str = "daily", verify: bool = True) -> tuple[str, dict]:
     """組出給 Claude 的資料，並回傳畫面需要的結構化資料。verify：先和第二個來源核對，對不上就丟出錯誤。"""
     market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
@@ -268,9 +277,12 @@ def collect(now: datetime, kind: str = "daily", verify: bool = True) -> tuple[st
         series.append({"name": name, "close": round(last, 2), "change": round(change, 2),
                        "history": [round(c, 2) for c in closes[-44:]], "dates": [bar[0] for bar in history[-44:]]})
 
-    lines += ["", "## 美國大型股（當日漲跌幅、近 7 日漲跌幅、市值十億美元）"]
+    if weekly:
+        market = {**market, "stocks": weekly_rows(market)}
+    span = week_word if weekly else "近 7 日"
+    lines += ["", f"## 美國大型股（當日漲跌幅、{span}漲跌幅、市值十億美元）"]
     for code, name, price, week, cap, day in market["stocks"]:
-        lines.append(f"{name}（{code}）：{price:.2f} 美元，當日 {day:+.2f}%，近 7 日 {week:+.2f}%，市值 {cap:.0f}")
+        lines.append(f"{name}（{code}）：{price:.2f} 美元，當日 {day:+.2f}%，{span} {week:+.2f}%，市值 {cap:.0f}")
 
     try:
         world = g.load_world(None)
@@ -310,7 +322,7 @@ def collect(now: datetime, kind: str = "daily", verify: bool = True) -> tuple[st
     except Exception as error:  # noqa: BLE001
         print(f"警告：新聞讀取失敗（{error}）", file=sys.stderr)
 
-    col = 3 if weekly else 5  # 一週回顧用近 7 日漲跌
+    col = 3 if weekly else 5  # 一週回顧用整週漲跌（weekly_rows 換過）
     movers = sorted(market["stocks"], key=lambda row: abs(row[col]), reverse=True)[:8]
     data = {
         "kind": kind,
