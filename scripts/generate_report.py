@@ -32,7 +32,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from slots import MORNING_HOUR, TAIWAN_EXTRA_CLOSED, is_sunday_short, is_us_open_slot, key_series, previous_key_slot, slot_at, taiwan_session  # 每日重點時段（同一資料夾）
+from slots import AFTERNOON_HOUR, MORNING_HOUR, TAIWAN_EXTRA_CLOSED, is_sunday_short, is_us_open_slot, key_series, previous_key_slot, slot_at, taiwan_session  # 每日重點時段（同一資料夾）
 from update_market import fill_closes  # 補上 Yahoo 漏掉的收盤價
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -525,7 +525,8 @@ def other_markets_open(slot: datetime) -> list[str]:
 def slot_plan(slot: datetime) -> str | None:
     """這個時段要不要做快報：每日三報（slots.key_series）才做，其他整點只更新行情，回傳 None。
 
-    美股開盤前那一則只在今晚美股有開盤時做；早上與下午只要美股或其他主要市場有交易就做（所以週六 14:00 起停止）。
+    美股開盤前那一則只在今晚美股有開盤時做；下午 14:00 只在台股有開盤時做；
+    早上只要美股或其他主要市場有交易就做。
     週一早上固定一則。日曆套件出問題時一律照常產生，不讓快報中斷。
     """
     if not key_series(slot):
@@ -533,6 +534,8 @@ def slot_plan(slot: datetime) -> str | None:
     local = slot.astimezone(TAIPEI)
     if (local.weekday() == 0 and local.hour == MORNING_HOUR) or is_sunday_short(slot):
         return "hourly"
+    if local.hour == AFTERNOON_HOUR and not taiwan_session(slot):
+        return None  # 台股休市沒有收盤可講，日股、陸股這時也還沒收盤（使用者 2026-12-25 決定不做）
     try:
         if us_trading_day(slot) or (not is_us_open_slot(slot) and other_markets_open(slot)):
             return "hourly"
