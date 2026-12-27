@@ -120,7 +120,7 @@ dialog hr { border:0; border-top:1px solid var(--line); margin:20px 0; }
 const $ = id => document.getElementById(id);
 const NAME = {fb: 'Facebook', t0: 'Threads'};
 const HOME = {fb: 'https://www.facebook.com/usstock24h', t0: 'https://www.threads.com/@usstock24h'};
-let S = {posts: []}, cur = null, dirty = new Set(), timer, moved = null;
+let S = {posts: []}, cur = null, dirty = new Set(), marked = new Set(), timer, moved = null;
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 const btn = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = () => fn(b); return b; };
 
@@ -175,10 +175,9 @@ function card(i) {
   area('text', '貼文', i.text, on || !!done);
   area('comment', fb ? '第一則留言' : '留言（連結）', i.comment, on || (done && done.comment === 'ok'));
   if (!done) {
-    const l = el('label', 'check'), x = el('input'); x.type = 'checkbox';
-    if (fb) { x.id = 'ai'; l.append(x, el('span', '', '標示為 AI 生成內容（Facebook 提供的欄位，要不要勾由你決定）')); }
-    else { x.checked = S.inline; x.onchange = () => run('inline', {on: x.checked}); l.append(x, el('span', '', '連結放在主文最後，不另外留言')); }
-    box.append(l);
+    const check = (label, on) => { const l = el('label', 'check'), x = el('input'); x.type = 'checkbox'; x.checked = !!on; l.append(x, el('span', '', label)); box.append(l); return x; };
+    if (!fb) for (const [name, label] of [['clip', '附上影片，可以直接在 Threads 播放'], ['inline', '連結放在主文最後，不另外留言']]) { const x = check(label, S[name]); x.onchange = () => run(name, {on: x.checked}); }
+    const ai = check('標示為 AI 生成內容（平台提供的欄位，要不要勾由你決定）', marked.has(i.id)); ai.onchange = () => ai.checked ? marked.add(i.id) : marked.delete(i.id);
   }
   const row = el('div', 'row');
   if (!done) { const b = btn('只發 ' + NAME[i.kind], () => ask([i.id])); b.disabled = on || !p.open || !linked(i); row.append(b); }
@@ -233,7 +232,7 @@ async function run(name, body, b, label) {
 function ask(ids) { moved = ids; $('askWhat').textContent = '會發到：' + ids.map(i => NAME[item(i).kind]).join('、'); $('ask').showModal(); }
 $('both').onclick = () => ask(targets().map(i => i.id));
 $('no').onclick = () => $('ask').close();
-$('yes').onclick = async () => { $('ask').close(); await run('publish', {ids: moved, ai: !!($('ai') && $('ai').checked)}, $('both'), '發布中…'); };
+$('yes').onclick = async () => { $('ask').close(); await run('publish', {ids: moved, ai: moved.filter(i => marked.has(i))}, $('both'), '發布中…'); };
 $('refresh').onclick = async e => { await run('state', undefined, e.target, '更新中…'); };
 $('logout').onclick = async () => { await keep().catch(() => {}); await api('logout', {}); location.reload(); };
 function setup() {

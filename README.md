@@ -203,7 +203,7 @@ cd us-market-watch && python3 -m http.server 8765
 
 ## FB、Threads 發文網頁
 
-`desk/` 是 Cloudflare Worker `usstock24-desk`：登入後看影片、改貼文，按一下把影片和貼文發到 Facebook 粉專、把貼文發到 Threads，並自動留言放連結；答案揭曉後也能一鍵回覆在同一則底下。
+`desk/` 是 Cloudflare Worker `usstock24-desk`：登入後看影片、改貼文，按一下把影片和貼文發到 Facebook 粉專、把貼文（可附影片）發到 Threads，並自動留言放連結；答案揭曉後也能一鍵回覆在同一則底下。
 
 - 草稿、連結和影片直接讀網站上的 `data/` 與 `videos/`，每天的製作流程不用另外送資料。改過的文字、發布紀錄和加密後的權杖存在 Worker 的 Durable Object。
 - 第一次部署：在終端機執行 `desk/設定發文網頁.sh`（登入 Cloudflare、設定登入密碼）。重跑等於換新密碼與金鑰，FB 和 Threads 要重新連接。只更新程式：`cd desk && npx wrangler@4.177.0 deploy`。

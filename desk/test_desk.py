@@ -122,21 +122,22 @@ try:
     # 一起發；連按三次只發一次
     mode['fail'] = 'private'; assert 'YouTube 上看不到' in go(a['id']).json()['error']
     mode['fail'] = ''; rs = []
-    ts = [threading.Thread(target=lambda: rs.append(go(a['id'], t0['id'], ai=True).status_code)) for _ in range(3)]; [t.start() for t in ts]; [t.join() for t in ts]
+    ts = [threading.Thread(target=lambda: rs.append(go(a['id'], t0['id'], ai=[a['id']]).status_code)) for _ in range(3)]; [t.start() for t in ts]; [t.join() for t in ts]
     assert sorted(rs) == [200, 400, 400], rs
     x, y = wait(a['id']), wait(t0['id'])
     assert x['posted']['status'] == y['posted']['status'] == 'ok' and x['posted']['comment'] == y['posted']['comment'] == 'ok' and x['posted']['url'].endswith('/777') and y['posted']['url'], (x, y)
     assert sorted(kinds()) == sorted(['start', 'up', 'finish', 'comment', 'box', 'send', 'box', 'send']), kinds()
     up, fin = next(s for s in seen if s[0] == 'up'), next(s for s in seen if s[0] == 'finish')[1]; assert up[1:] == (True, 'OAuth PAGETOKEN') and fin['description'] == a['text'] and fin['video_state'] == 'PUBLISHED' and fin['is_ai_generated'] == 'true'
-    boxes = [s[1] for s in seen if s[0] == 'box']; assert boxes[0]['text'] == t0['text'] and boxes[0]['topic_tag'] == '台股' and boxes[1]['reply_to_id'] == '32' and boxes[1]['text'] == t0['comment'], boxes
+    boxes = [s[1] for s in seen if s[0] == 'box']; assert boxes[0]['text'] == t0['text'] and boxes[0]['topic_tag'] == '台股' and boxes[0]['media_type'] == 'VIDEO' and boxes[0]['video_url'] == f'https://usstock24.net/videos/{D(1)}-0800.mp4' and 'is_made_with_ai' not in boxes[0] and boxes[1]['media_type'] == 'TEXT' and boxes[1]['reply_to_id'] == '32' and boxes[1]['text'] == t0['comment'], boxes
     assert '已經發過' in go(a['id']).json()['error'] and '公開' in go(key(0, 0, 'fb')).json()['error']
     # 公布答案各一次
     assert post('answer', id=a['id']).ok and seen[-1] == ('comment', '/g/777/comments', '重點答案') and post('answer', id=a['id']).status_code == 400
     assert post('answer', id=t0['id']).ok and seen[-2][1]['text'] == '重點答案' and get(t0['id'])['posted']['answer'] == 'ok'
     # 連結放主文、改過的字、字數上限
-    i = key(1, 14, 't0'); post('inline', on=True); assert post('save', id=i, text='改', comment=get(i)['comment']).ok and get(i)['edited']
+    i = key(1, 14, 't0'); post('clip', on=False); post('inline', on=True); assert post('save', id=i, text='改', comment=get(i)['comment']).ok and get(i)['edited']
     n = len(seen); assert go(i).ok; wait(i); assert len(seen) == n + 2 and seen[n][1]['text'] == '改\n\n一分鐘重點看這則 Shorts 👇\nhttps://youtube.com/shorts/short-b'
-    post('inline', on=False); i = key(3, 14, 't0'); post('save', id=i, text='字'*499 + '🎆'); assert '上限' in go(i).json()['error'] and post('reset', id=i).ok and not get(i)['edited']
+    assert seen[n][1]['media_type'] == 'TEXT' and 'video_url' not in seen[n][1]
+    post('inline', on=False); post('clip', on=True); i = key(3, 14, 't0'); post('save', id=i, text='字'*499 + '🎆'); assert '上限' in go(i).json()['error'] and post('reset', id=i).ok and not get(i)['edited']
     # FB 失敗的各種情況
     i = key(1, 14, 'fb'); mode['fail'] = 'video'; go(i); x = wait(i); assert '影片檔' in x['job']['error'] and not x.get('posted')
     mode['fail'] = 'finish'; go(i); x = wait(i); assert not x.get('posted') and 'THTOKEN' not in x['job']['error']

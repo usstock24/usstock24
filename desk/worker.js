@@ -218,10 +218,10 @@ export class Desk extends DurableObject {
   save(id, rec) { return this.db.put("rec:" + id, rec); }
   rec(id) { return this.db.get("rec:" + id).then((r) => r || {}); }
   async state() {
-    const [p, t, inline] = [await this.open("page"), await this.open("threads"), !!(await this.db.get("inline"))];
+    const [p, t, inline, clip] = [await this.open("page"), await this.open("threads"), !!(await this.db.get("inline")), (await this.db.get("clip")) !== false];
     const posts = (await this.posts()).map((d) => ({ ...d, items: d.items.map(({ id, kind, text, comment, answer, topic, rec }) =>
       ({ id, kind, text, comment, answer, topic, edited: "draft" in rec || "reply" in rec, posted: rec.posted, job: rec.job && { on: rec.job.on, say: rec.job.say, error: rec.job.error } })) }));
-    return { posts, page: p && p.name, threads: t && "@" + t.name, until: t && t.until, inline };
+    return { posts, page: p && p.name, threads: t && "@" + t.name, until: t && t.until, inline, clip };
   }
 
   // 只在真的改過時才存，沒改的會跟著網站上的草稿和連結更新
@@ -236,7 +236,8 @@ export class Desk extends DurableObject {
   }
 
   // ---- 發布：交給 alarm 做，手機關掉也會做完 ----
-  async start(id, inline, ai) {
+  async start(id, ai) {
+    const inline = !!(await this.db.get("inline")), clip = (await this.db.get("clip")) !== false;      // Threads 的兩個選項
     const i = await this.item(id), fb = i.kind === "fb";
     if (!(await this.open(fb ? "page" : "threads"))) throw new Bad(fb ? "還沒連接粉專" : "還沒連接 Threads");
     if (i.rec.posted) throw new Bad("這則已經發過了，不會重複發");
@@ -250,11 +251,11 @@ export class Desk extends DurableObject {
     if (r && [401, 403, 404].includes(r.status)) throw new Bad("YouTube 上看不到這支影片，可能還沒公開或已改成私人，先不發");
     const now = await this.rec(id);      // 等待期間可能有另一個分頁按了發布
     if (now.posted || now.job?.on) throw new Bad("正在發布，或已經發過了");
-    await this.save(id, { ...now, job: { on: true, step: "wait", say: "準備中", text, reply, video: i.video, topic: i.topic, ai } });
+    await this.save(id, { ...now, job: { on: true, step: "wait", say: "準備中", text, reply, video: fb || clip ? i.video : null, topic: i.topic, ai } });
   }
   async publish(b) {
     const ids = [...new Set(b.ids)].slice(0, 3), bad = [];
-    for (const id of ids) try { await this.start(id, !!(await this.db.get("inline")), !!b.ai); } catch (e) { if (!(e instanceof Bad)) throw e; bad.push((id.endsWith("fb") ? "Facebook：" : "Threads：") + e.message); }
+    for (const id of ids) try { await this.start(id, [].concat(b.ai || []).includes(id)); } catch (e) { if (!(e instanceof Bad)) throw e; bad.push((id.endsWith("fb") ? "Facebook：" : "Threads：") + e.message); }
     if (bad.length < ids.length) await this.db.setAlarm(Date.now());
     if (bad.length) throw new Bad(bad.join("\n"));
   }
@@ -311,13 +312,13 @@ export class Desk extends DurableObject {
       await this.finish(id, r);
     } catch (e) { await this.failed(id, r, e); }
   }
-  async makeThread(t, form) {      // 建立還沒公開的貼文，等它準備好
-    const id = (await this.call("POST", `${this.threads}/v1.0/me/threads`, { form: { media_type: "TEXT", ...form, access_token: t.token } })).id;
-    for (let n = 0; n < 15; n++) {
+  async makeThread(t, form) {      // 建立還沒公開的貼文，等它準備好；附影片時 Threads 要先抓檔和轉檔，最多等 5 分鐘
+    const id = (await this.call("POST", `${this.threads}/v1.0/me/threads`, { form: { media_type: form.video_url ? "VIDEO" : "TEXT", ...form, access_token: t.token } })).id;
+    for (let n = 0; n < (form.video_url ? 150 : 15); n++) {
       await sleep(this.poll / 4);
       const s = await this.call("GET", `${this.threads}/v1.0/${id}`, { query: { fields: "status,error_message", access_token: t.token } });
       if (s.status === "FINISHED") return id;
-      if (["ERROR", "EXPIRED"].includes(s.status)) throw new Bad(`Threads 處理貼文失敗（${s.error_message || s.status}）`);
+      if (["ERROR", "EXPIRED"].includes(s.status)) throw new Bad(`Threads 處理${form.video_url ? "影片" : "貼文"}失敗，還沒有發出（${s.error_message || s.status}）`);
     }
     throw new Bad("Threads 處理太久，還沒有發出，請再試一次");
   }
@@ -327,8 +328,8 @@ export class Desk extends DurableObject {
     if (!t) return this.stop(id, r, "Threads 連接已移除");
     const cut = this.broken(id, r); if (cut) return cut;
     try {
-      await this.step(id, r, "upload", "準備貼文");
-      const topic = String(j.topic || "").replace(/[.&]/g, "").slice(0, 50), box = await this.makeThread(t, { text: j.text, ...(topic && { topic_tag: topic }) });
+      await this.step(id, r, "upload", j.video ? "等 Threads 處理影片" : "準備貼文");
+      const topic = String(j.topic || "").replace(/[.&]/g, "").slice(0, 50), box = await this.makeThread(t, { text: j.text, ...(topic && { topic_tag: topic }), ...(j.video && { video_url: `${SITE}/${j.video}` }), ...(j.ai && { is_made_with_ai: "true" }) });
       r.posted = { status: "unsure", at: stamp() };
       await this.step(id, r, "finish", "送出貼文");
       try { r.posted.post = (await this.sendThread(t, box)).id; } catch (e) { if (e instanceof Bad) delete r.posted; throw e; }
@@ -362,7 +363,7 @@ export class Desk extends DurableObject {
     if (name === "connect") return this.connect(b);
     if (name === "connect-threads") return this.connectThreads(b);
     if (name === "disconnect") return void (await this.db.delete(b.what === "threads" ? "threads" : "page"));
-    if (name === "inline") return this.db.put("inline", !!b.on);
+    if (name === "inline" || name === "clip") return this.db.put(name, !!b.on);
     if (name === "publish") return this.publish(b);
     const i = await this.item(b.id), r = await this.rec(i.id);
     if (r.job?.on) throw new Bad("正在發布中，請等一下");
