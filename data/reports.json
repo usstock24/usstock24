@@ -1,6 +1,169 @@
 {
-  "updatedAt": "2026-12-27T07:47:01+08:00",
+  "updatedAt": "2026-12-28T07:47:38+08:00",
   "reports": [
+    {
+      "slot": "2026-12-28T08:00:00+08:00",
+      "published": "2026-12-27T23:01:55Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNMlI1em1EMVhDMS1PYVhCSktsS0hUQUNaSHdIeUw5dTQyUTlHOF8tRlc3ZG1JRnFHNnBGallLSERvYnJNT1VHeWJNajBsUFhSaExGeXBYdGx0UnlIZE5fQVRRX0d1anBkbkVGdTZSbjhCejdIM2NUUjBlV3dhaDlPbGFydFRqUDd6cC1oWTl5RUQwSDd6eHNRZm9uVzNLM2VYOC1nTjlOV1lUaUpLMmh2RlJBa0tQUnZ2WXVEag?oc=5",
+      "title": "川普不簽字 晶片法案照樣生效？",
+      "market": "美股上週四收盤費城半導體指數跌 0.90%，台積電 ADR 跌 0.50%；今早 07:37 那斯達克 100 期貨跌 0.56%，標普 500 期貨跌 0.30%。",
+      "news": "據 Reuters 報導，川普不會簽署針對中國的 AI 晶片法案，但會讓它成為法律。",
+      "tone": "中性",
+      "watch": "觀察台積電今天能否守住上週四收盤價 2120 元，以及台股半導體族群的開盤表現。",
+      "conclusion": "法案將成法律，晶片股氣氛偏保守。",
+      "narration": {
+        "intro": "川普不簽 AI 晶片法案，卻讓它照樣生效。",
+        "market": "Reuters 說，川普不簽這項中國 AI 晶片法案，但會讓它成為法律；今早那斯達克期貨跌 0.56%。",
+        "news": "上週四費半跌 0.90%，今天台股半導體開盤可能承壓。",
+        "watch": "看台積電今天守不守得住 2120 元。",
+        "conclusion": "法案將成法律，晶片股氣氛偏保守。訂閱頻道，每天早上看懂美股怎麼影響台股。"
+      },
+      "quick": {
+        "dataTime": "12/28 07:47",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "川普不簽字\n法案仍生效？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "川普態度",
+                  "value": "不簽署",
+                  "note": "Reuters 報導：中國 AI 晶片法案"
+                },
+                {
+                  "label": "費城半導體",
+                  "value": "-0.90%",
+                  "change": -0.9,
+                  "note": "上週四收盤"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "不簽也放行\n那斯達克期貨走低",
+            "visual": {
+              "kind": "line",
+              "label": "那斯達克 100 期貨 今早 07:37",
+              "value": 28113.75,
+              "digits": 0,
+              "unit": "點",
+              "change": -0.56,
+              "chart": {
+                "values": [
+                  26713.0,
+                  26884.25,
+                  26015.0,
+                  26322.5,
+                  25987.25,
+                  25748.5,
+                  26249.0,
+                  27385.75,
+                  27370.6797,
+                  28177.5,
+                  27814.5,
+                  28142.5,
+                  28272.5,
+                  28117.75,
+                  28113.75
+                ],
+                "level": 28272.5,
+                "note": "近 15 日走勢，最後一點是今早 07:37，虛線是前一次收盤價"
+              }
+            }
+          },
+          {
+            "key": "news",
+            "headline": "費半上週四跌\n半導體可能承壓",
+            "visual": {
+              "kind": "line",
+              "label": "費城半導體 上週四收盤",
+              "value": 9743.25,
+              "digits": 2,
+              "unit": "點",
+              "change": -0.9,
+              "chart": {
+                "values": [
+                  9362.4805,
+                  8991.8496,
+                  8933.8203,
+                  9228.1396,
+                  8794.9502,
+                  9167.8398,
+                  8886.0801,
+                  8840.1904,
+                  9369.9297,
+                  10180.0303,
+                  10194.4102,
+                  10125.6201,
+                  9662.6396,
+                  9831.2695,
+                  9743.25
+                ],
+                "level": 9743.25,
+                "note": "近 15 個交易日收盤，虛線是上週四收盤價"
+              }
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "台積電\n守得住 2120 元？",
+            "visual": {
+              "kind": "line",
+              "label": "台積電 上週四收盤",
+              "value": 2120.0,
+              "digits": 0,
+              "unit": "元",
+              "change": 2.66,
+              "chart": {
+                "values": [
+                  2260.0,
+                  2140.0,
+                  2130.0,
+                  2120.0,
+                  2110.0,
+                  2010.0,
+                  2050.0,
+                  2000.0,
+                  2020.0,
+                  2090.0,
+                  2125.0,
+                  2195.0,
+                  2145.0,
+                  2065.0,
+                  2120.0
+                ],
+                "level": 2120.0,
+                "note": "近 15 個交易日收盤，虛線是上週四收盤價"
+              }
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "法案將成法律\n晶片股氣氛偏保守",
+            "visual": {
+              "kind": "end",
+              "label": "訂閱就能",
+              "title": "每天早上看懂美股",
+              "when": "怎麼影響台股"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-28-0800.mp4",
+      "videoSeconds": 30.0,
+      "youtube": {
+        "id": "HXjTwoo-M9M",
+        "url": "https://youtube.com/shorts/HXjTwoo-M9M",
+        "privacy": "private",
+        "publishAt": "2026-12-28T00:00:00Z",
+        "uploadedAt": "2026-12-27T23:49:41+00:00"
+      }
+    },
     {
       "slot": "2026-12-27T08:00:00+08:00",
       "published": "2026-12-26T18:20:03Z",
@@ -4882,34 +5045,6 @@
         "privacy": "private",
         "publishAt": "2026-12-11T14:00:00Z",
         "uploadedAt": "2026-12-11T13:50:44+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-11T21:00:00+08:00",
-      "published": "2026-12-11T12:18:15Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=55aef239d2b4ce63a9f84b40d177a49ccace957e4753c9ff84e1e58d6b68f9a6",
-      "title": "Meta 封殺外部 AI 助理",
-      "market": "美股盤前，期貨交易中小幅走高：標普 500 期貨漲 0.13%、那斯達克 100 期貨漲 0.32%、道瓊期貨漲 0.04%；歐股盤中偏弱，歐洲斯托克 50 跌 1.62%、德國 DAX 跌 1.69%、英國富時 100 跌 1.02%。盤前大型股中，美光漲 2.28%、Meta 漲 1.46%，埃克森美孚跌 2.87%、Alphabet 跌 2.01%。",
-      "news": "據 Yahoo 報導，Meta 正把對手的 AI 助理擋在 WhatsApp 之外，已有一位新創創辦人受到衝擊，但英國監管機關正密切關注，Meta 自身的辯護說法可能削弱其立場。",
-      "tone": "中性",
-      "watch": "今晚美股開盤留意那斯達克期貨的漲勢能否延續，若英國監管機關對 Meta 的施壓升溫，相關走勢可能受到牽動。",
-      "narration": {
-        "intro": "台灣時間 21 點，市場快報。",
-        "market": "美股期貨交易中小幅走高，標普 500 期貨漲 0.13%，那斯達克 100 期貨漲 0.32%，道瓊期貨漲 0.04%。歐股盤中仍偏弱，德國 DAX 跌 1.69%，英國富時 100 跌 1.02%。",
-        "news": "據 Yahoo 報導，Meta 這項做法已讓一位新創創辦人受衝擊，英國監管機關也盯上此事。",
-        "watch": "今晚開盤留意科技股能否延續期貨漲勢，若監管施壓升溫，Meta 走勢恐受影響。以上內容僅供參考，不構成投資建議。"
-      },
-      "theme": "盤前焦點",
-      "video": "videos/2026-12-11-2100.mp4",
-      "videoSeconds": 47.5,
-      "youtube": {
-        "id": "hRmnIYTzjgw",
-        "url": "https://youtube.com/shorts/hRmnIYTzjgw",
-        "privacy": "private",
-        "publishAt": "2026-12-11T13:00:00Z",
-        "uploadedAt": "2026-12-11T12:49:05+00:00"
       }
     }
   ]
