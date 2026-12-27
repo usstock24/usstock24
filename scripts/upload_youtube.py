@@ -127,7 +127,7 @@ def metadata(report: dict) -> dict:
     lines.append(f"👍 Facebook 粉絲專頁：{FACEBOOK_URL}")
     lines += [
         "",
-        "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。旁白為合成語音，行情資料可能延遲。",
+        "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。",
         "",
         "#美股 #美股快報 #台股 #Shorts",
     ]
@@ -249,7 +249,7 @@ def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day:
         lines.append(f"🌐 網站（行情每小時更新）：{SITE_URL}")
     lines.append(f"🧵 Threads（每天一個重點）：{THREADS_URL}")
     lines.append(f"👍 Facebook 粉絲專頁：{FACEBOOK_URL}")
-    lines += ["", "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。旁白為合成語音，行情資料可能延遲。",
+    lines += ["", "⚠️ 本影片僅描述市場狀況與新聞，不構成投資建議，也不推薦買賣特定有價證券。",
               "", "#美股 #美股收盤 #台股"]
     status = {"privacyStatus": "public", "selfDeclaredMadeForKids": False}
     if publish > datetime.now(timezone.utc):

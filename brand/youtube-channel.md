@@ -39,7 +39,7 @@ cd video && npx remotion still src/index.ts Avatar ../brand/youtube-avatar.png &
 🧵 Threads（每天一個重點）：https://www.threads.com/@usstock24h
 👍 Facebook：https://www.facebook.com/usstock24h
 
-⚠️ 本頻道內容僅描述市場狀況與新聞，不構成任何投資建議，也不推薦買賣特定有價證券。投資前請自行判斷風險。影片旁白使用合成語音，行情資料可能延遲。
+⚠️ 本頻道內容僅描述市場狀況與新聞，不構成任何投資建議，也不推薦買賣特定有價證券。投資前請自行判斷風險。
 
 ## 關鍵字（頻道設定 → 關鍵字）
 美股, 美股盤後, 美股收盤, 美股期貨, 台股, 台股收盤, 歐股, 那斯達克, 標普500, 道瓊, 費城半導體, 輝達, 台積電ADR, 財經新聞, 每日盤勢, 美股懶人包
