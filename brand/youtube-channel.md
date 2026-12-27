@@ -33,6 +33,7 @@ cd video && npx remotion still src/index.ts Avatar ../brand/youtube-avatar.png &
 【每日快報 Shorts】一次講清楚一件事，以及和台股的關係
 ▸ 08:00 美股收盤與台股開盤前
 ▸ 14:00 台股收盤（台股休市日暫停）
+▸ 週日 08:00 下週重點
 
 📊 行情每小時更新，請到網站：https://usstock24.net/
 🧵 Threads（每天一個重點）：https://www.threads.com/@usstock24h

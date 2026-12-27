@@ -30,6 +30,15 @@ class Afternoon(unittest.TestCase):
         self.assertNotIn("22:00 Shorts", alert.overdue(at("2026-12-28T23:05")))
         self.assertEqual(slots.previous_key_slot(at("2026-12-29T08:00")), at("2026-12-28T14:00"))  # 早上那支要接著看 14:00 以後的新聞
 
+    def test_sunday_every_week(self):
+        for slot in ("2026-12-27T08:00", "2027-01-03T08:00", "2027-02-14T08:00", "2027-06-06T08:00"):
+            self.assertEqual(g.slot_plan(at(slot)), "hourly", slot)
+            self.assertEqual(slots.short_series(at(slot)), "下週重點", slot)
+        for slot in ("2026-12-20T08:00", "2027-01-02T08:00", "2027-01-04T08:00", "2027-01-03T14:00"):
+            self.assertFalse(slots.is_sunday_short(at(slot)), slot)
+        self.assertIsNone(g.slot_plan(at("2027-01-03T14:00")))
+        self.assertIn("08:00 Shorts", alert.overdue(at("2027-01-03T09:05")))  # 沒做出來要通知
+
     def test_no_missing_alert(self):
         self.assertNotIn("14:00 Shorts", alert.overdue(at("2026-12-25T15:05")))
 

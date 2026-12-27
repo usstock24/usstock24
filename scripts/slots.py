@@ -3,6 +3,7 @@
 
 ▸ 早上 08:00：昨晚美股發生什麼事，今天台股要注意什麼（週六與台股休市日只講美股）
   07:30 的長影片已經上架，Shorts 結尾引導去看；週一美股期貨 07:00 恢復交易，以上週五美股收盤為主（台股週一才第一次反應）
+▸ 週日 08:00：下週重點（下週最重要的一件事；一件重要的事都沒有就不做）
 ▸ 下午 14:00：台股收盤與美股期貨
 ▸ 美股開盤前（2026-12-25 起暫停，見 NIGHT_PAUSED_FROM）：紐約當地 09:00，台灣時間夏令 21:00、冬令 22:00（自動依美國夏令時間調整）
 """
@@ -19,7 +20,7 @@ RED_UP_FROM = datetime(2026, 12, 22, 18, tzinfo=TAIPEI)  # 這個時間起網站
 MORNING_HOUR = 8  # 早上那支 Shorts（07:30 長影片上架後半小時）
 AFTERNOON_HOUR = 14
 NIGHT_PAUSED_FROM = datetime(2026, 12, 25, 18, tzinfo=TAIPEI)  # 這個時間起先不做「美股開盤前」那支（使用者決定，續看比率低）；要恢復就改成 None
-SUNDAY_SHORTS = {"2026-12-27"}  # 這幾個週日 08:00 多做一支「下週重點」（先試一次，看成效再決定要不要固定）
+SUNDAY_FROM = datetime(2026, 12, 27, tzinfo=TAIPEI)  # 這天起每週日 08:00 做一支「下週重點」（12/27 試做成效好，使用者決定固定）；要停就改成 None
 SUNDAY_SERIES = "下週台股重點"
 LONGFORM_FILE = Path(__file__).resolve().parent.parent / "data" / "longform.json"
 
@@ -53,7 +54,7 @@ def red_up(moment: datetime) -> bool:
 
 def is_sunday_short(slot: datetime) -> bool:
     local = slot.astimezone(TAIPEI)
-    return local.weekday() == 6 and local.hour == MORNING_HOUR and local.date().isoformat() in SUNDAY_SHORTS
+    return local.weekday() == 6 and local.hour == MORNING_HOUR and SUNDAY_FROM is not None and slot >= SUNDAY_FROM
 
 
 def key_series(slot: datetime) -> str | None:

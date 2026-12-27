@@ -41,7 +41,7 @@ import generate_report as g  # noqa: E402
 import greetings  # noqa: E402
 import make_video as mv  # noqa: E402
 import week_calendar  # noqa: E402
-from slots import TAIPEI, red_up  # noqa: E402
+from slots import TAIPEI, is_sunday_short, red_up  # noqa: E402
 
 LONGFORM_FILE = ROOT / "data" / "longform.json"
 KEEP_LONGFORM = 30           # 網站保留最近幾支
@@ -299,7 +299,8 @@ def collect(now: datetime, kind: str = "daily", verify: bool = True) -> tuple[st
         archive = json.loads(g.ARCHIVE_FILE.read_text(encoding="utf-8"))["reports"] if g.ARCHIVE_FILE.exists() else []
         since = (slot - timedelta(days=7)).isoformat()
         lines += ["", "## 上週每天的重點（每天三個重點時段的快報，台灣時間）"]
-        lines += [report_line(r) for r in sorted(archive, key=lambda r: r["slot"]) if since <= r["slot"] < slot.isoformat()]
+        lines += [report_line(r) for r in sorted(archive, key=lambda r: r["slot"]) if since <= r["slot"] < slot.isoformat()
+                  and not is_sunday_short(datetime.fromisoformat(r["slot"]))]  # 上週日那支是預告，不是發生過的事
         days = [v for v in read_longform()["videos"]
                 if v.get("series", KINDS["daily"]) == KINDS["daily"] and v["date"] >= since[:10]]
         if days:

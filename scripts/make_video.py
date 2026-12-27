@@ -120,6 +120,8 @@ def key_outro(slot: datetime) -> str:
         teaser = "告訴你今晚美股怎麼收盤"
     elif following.hour == MORNING_HOUR and following.weekday() == 0:
         teaser = "整理週末大事和台股開盤前重點" if g.taiwan_session(following) else "整理週末大事"
+    elif following.hour == MORNING_HOUR and following.weekday() == 6:
+        teaser = "告訴你下週最重要的一件事"
     elif following.hour == MORNING_HOUR:
         teaser = "告訴你今晚美股怎麼影響台股" if g.taiwan_session(following) else "告訴你今晚美股怎麼收盤"
     elif following.hour == 14:

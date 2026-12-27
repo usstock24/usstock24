@@ -569,6 +569,7 @@ def next_week(now: datetime) -> list[str]:
     market = json.loads((g.ROOT / "data" / "market.json").read_text(encoding="utf-8"))
     calendar = week_calendar.build(now, market["stocks"])
     if not calendar:
+        alert.add(f"{MORNING_HOUR:02d}:00 Shorts", "下週沒有重要的經濟數據、財報或休市，所以今天的「下週重點」Shorts 不做。這不是故障，不用處理，可以直接關閉。")
         raise g.ReportError("下週沒有重要事件，這支「下週重點」不做。")
     return [line.replace("本週", "下週") for line in week_calendar.describe(calendar)]
 
