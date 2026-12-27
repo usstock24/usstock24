@@ -17,7 +17,7 @@ def day(date, hour, vid, fb=True, ahead=False):
     slot = f'{date}T{hour:02d}:00:00+08:00'
     post = lambda k: {'body': f'{k}內文 a&b', 'question': f'{k}問題？', 'topic': '台股', 'answer': {'text': f'{k}答案'}}
     pub = (now + timedelta(hours=1) if ahead else datetime.fromisoformat(slot)).astimezone(timezone.utc).isoformat()
-    return ({'date': date, 'slot': slot, 'kind': 'daily', 'series': '台股', 'title': '標題' + vid, 'posts': [post('重點'), post('好奇')], 'greeting': '🎆 新年快樂', **({'facebook': '粉專內文'} if fb else {})},
+    return ({'date': date, 'slot': slot, 'kind': 'daily', 'series': '台股', 'title': '標題' + vid, 'posts': [post('重點')], 'greeting': '🎆 新年快樂', **({'facebook': '粉專內文'} if fb else {})},
             {'slot': slot, 'video': f'videos/{date}-{hour:02d}00.mp4', 'youtube': {'id': vid, 'url': 'https://youtube.com/shorts/' + vid, 'publishAt': pub}})
 
 
@@ -136,7 +136,7 @@ try:
     # 連結放主文、改過的字、字數上限
     i = key(1, 14, 't0'); post('inline', on=True); assert post('save', id=i, text='改', comment=get(i)['comment']).ok and get(i)['edited']
     n = len(seen); assert go(i).ok; wait(i); assert len(seen) == n + 2 and seen[n][1]['text'] == '改\n\n一分鐘重點看這則 Shorts 👇\nhttps://youtube.com/shorts/short-b'
-    post('inline', on=False); i = key(1, 14, 't1'); post('save', id=i, text='字'*499 + '🎆'); assert '上限' in go(i).json()['error'] and post('reset', id=i).ok and not get(i)['edited']
+    post('inline', on=False); i = key(3, 14, 't0'); post('save', id=i, text='字'*499 + '🎆'); assert '上限' in go(i).json()['error'] and post('reset', id=i).ok and not get(i)['edited']
     # FB 失敗的各種情況
     i = key(1, 14, 'fb'); mode['fail'] = 'video'; go(i); x = wait(i); assert '影片檔' in x['job']['error'] and not x.get('posted')
     mode['fail'] = 'finish'; go(i); x = wait(i); assert not x.get('posted') and 'THTOKEN' not in x['job']['error']

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""每則 Shorts 都寫好兩版 Threads 貼文草稿（早上與下午另有一則 Facebook 貼文），存到 data/threads.json，給 threads-draft.html 顯示。
+"""每則 Shorts 都寫好一則 Threads 貼文草稿（早上與下午另有一則 Facebook 貼文），存到 data/threads.json，給 threads-draft.html 顯示。
 
   python scripts/make_threads_draft.py            # 排程用：重點時段的快報做好後、這個時段還沒寫過才做
   python scripts/make_threads_draft.py --force    # 立刻重寫最近一個重點時段的草稿
@@ -56,7 +56,7 @@ FACEBOOK_NOTE = """## 另外寫一則 Facebook 貼文（facebook 欄位）
 - 130 到 220 字。第一行是一句話重點（20 字以內），會決定讀者要不要點開。
 - 空一行後列 3 點，每點一行、以「・」開頭，一點只講一件事、最多 2 個數字；至少一點講和台股的關係。
 - 用完整、好懂的句子，不用網路用語、英文縮寫或專有名詞；一定要用時用幾個字解釋。語氣親切有禮，不用表情符號。
-- 最後不要寫問題（程式會接上第 1 則的 question）。其他規則和 Threads 相同，可以用「・」。"""
+- 最後不要寫問題（程式會接上 Threads 那則的 question）。其他規則和 Threads 相同，可以用「・」。"""
 
 FACEBOOK_AFTERNOON = """
 - 這是今天的第二則，早上已經發過昨晚美股的重點。第一行直接講今天台股收盤（或亞股）最重要的一件事，三點也以今天下午的內容為主，不要重講昨晚美股收盤。
@@ -65,25 +65,20 @@ FACEBOOK_AFTERNOON = """
 SYSTEM = """你替台灣財經帳號「美股觀測站 24H」寫 Threads 貼文草稿。讀者是台灣的上班族投資人，用手機滑 Threads。
 帳號主人會在草稿後面加上自己的一句看法，再自己發布。
 
-寫 2 則，講同一個主題、但寫法明顯不同：
-- 第 1 則「重點版」：先講最重要的事實，再用一兩句說明和台股或台灣投資人的關係。
-- 第 2 則「好奇版」：從一個反差、疑問或容易誤解的地方切入，再給出事實。
+寫 1 則（posts 只放 1 個）：先講最重要的事實，再用一兩句說明和台股或台灣投資人的關係。
 
-每則的欄位：
+欄位：
 - body：60 到 150 字，2 到 4 個短段落，段落之間用一個空行。像真人聊天，句子短，不要新聞稿口吻。
 - question：最後一句，請讀者猜漲跌，30 字以內，一眼就能用幾個字回答。要有明確的時間（依今天星期幾與台股、美股下一次開盤：「今天」「明天」「週一」「今晚」「本週」）。
-  兩則要用不同的問法，從下面挑，並換成當天主題裡的市場、族群或公司：
+  只問大盤或單一個股的漲跌（答案一定明確），換成當天主題裡的市場或公司：
   - 猜大盤：「你覺得週一台股會漲還是會跌？」「今晚那斯達克會收漲還是收跌？」
-  - 猜族群：「記憶體族群明天會止跌還是續跌？」「本週半導體會續漲還是拉回？」
-  - 猜個股：「你覺得今天哪一檔半導體股會漲最多？」「台積電明天會漲還是會跌？」「這週哪一檔最可能跌？」
+  - 猜個股：「台積電明天會漲還是會跌？」「今晚輝達會收漲還是收跌？」
   漲和跌兩種答案都要問得中立，不暗示哪個答案對，也不要問讀者買了什麼、要不要買賣。
   不要問「最先看哪一檔」「會先看什麼」「你怎麼看」「有沒有遇過」這類問題。一句只問一個市場，不要把台股和美股放在一起比。
 - topic：最適合的主題。
-- 第 1 則只問大盤或單一個股的漲跌（答案一定明確）；族群和「哪一檔」留給第 2 則。
 - guess：收盤後程式會依這個設定自動公布答案，要和 question 問的完全一致。代號與日期說法見資料最後的「問題的對答案設定」。
-  - kind：direction＝猜漲或跌；most_up＝猜哪一檔漲最多；most_down＝猜哪一檔跌最多。
-  - symbols：猜大盤或個股填 1 個代號；猜族群填 2 到 3 檔代表股（優先 3 檔，多數漲就算漲）；猜哪一檔時填 3 到 6 檔候選，question 要把候選的名稱寫出來或寫明族群。
-    清單裡找不到兩檔以上代表股的族群就不要問。
+  - kind：填 direction（猜漲或跌）。
+  - symbols：剛好 1 個代號（大盤或那檔個股）。
   - period：next＝下一次收盤；week＝整週。
 
 規則：
@@ -186,12 +181,10 @@ WATCHING = re.compile(r"先看|最想看|會看哪|看哪一?檔|關注哪|盯�
 def validate(answer: dict, source: str, asked: datetime, facebook: bool, changes: dict | None = None) -> list[str]:
     problems = []
     posts = answer.get("posts") or []
-    if len({p["question"].strip() for p in posts}) < len(posts):
-        problems.append("兩則的 question 不可以相同")
-    if posts and len(posts[0]["guess"]["symbols"]) != 1:
-        problems.append("第 1 則只能問大盤或單一個股（guess 的 symbols 剛好 1 個）；族群和「哪一檔」請放第 2 則")
-    if len(posts) != 2:
-        problems.append(f"posts 要剛好 2 則（目前 {len(posts)} 則）")
+    if posts and (len(posts[0]["guess"]["symbols"]) != 1 or posts[0]["guess"]["kind"] != "direction"):
+        problems.append("只能問大盤或單一個股會漲還是會跌（guess 的 kind 填 direction、symbols 剛好 1 個）")
+    if len(posts) != 1:
+        problems.append(f"posts 要剛好 1 則（目前 {len(posts)} 則）")
     allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED
     for i, post in enumerate(posts, 1):
         text = f"{post['body']}\n{post['question']}"
@@ -201,7 +194,7 @@ def validate(answer: dict, source: str, asked: datetime, facebook: bool, changes
         if len(post["question"]) > QUESTION_MAX:
             problems.append(f"第 {i} 則 question 太長，請縮到 30 字以內")
         if not GUESS.search(post["question"]) or WATCHING.search(post["question"]):
-            problems.append(f"第 {i} 則 question「{post['question']}」要改成請讀者猜大盤、族群或個股會漲還是會跌，不要問看哪一檔")
+            problems.append(f"第 {i} 則 question「{post['question']}」要改成請讀者猜大盤或個股會漲還是會跌，不要問看哪一檔")
         problems += [f"第 {i} 則：{p}" for p in gs.problems(post["question"], post["guess"], asked)]
         for number in g.numbers_in(text) - allowed:
             problems.append(f"第 {i} 則的數字「{number}」在資料裡找不到")

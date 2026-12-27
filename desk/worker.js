@@ -189,7 +189,7 @@ export class Desk extends DurableObject {
     } catch { if (!this.cache) throw new Bad("讀不到網站上的草稿，請稍後再試"); }
     return this.cache;
   }
-  async posts() {      // 每份草稿 → 影片資訊＋三則可以發的貼文（fb、t0 重點版、t1 好奇版）
+  async posts() {      // 每份草稿 → 影片資訊＋可以發的貼文（fb、t0＝Threads）
     const { drafts, videos, reports } = await this.source(), recs = await this.db.list({ prefix: "rec:" }), out = [];
     for (const d of drafts) {
       if (d.date < (this.env.TEST_START || START) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(d.slot || "")) continue;
@@ -204,7 +204,8 @@ export class Desk extends DurableObject {
       const items = [];
       if (d.facebook) items.push(make("fb", join(d.facebook, d.greeting, d.posts[0].question + "\n留言告訴我你的看法。"),
         join(long && say(long), `每天帶你看懂美股，完整影片都在 YouTube，免費訂閱 👇\n${SUBSCRIBE}`), d.posts[0]));
-      d.posts.slice(0, 2).forEach((p, n) => items.push(make("t" + n, join(p.body, d.greeting, p.question), links.map(say).join("\n\n"), p, { topic: p.topic })));
+      const t = d.posts[0];
+      items.push(make("t0", join(t.body, d.greeting, t.question), links.map(say).join("\n\n"), t, { topic: t.topic }));
       out.push({ key, at, title: d.title, series: d.series || "", video: video && `${SITE}/${video}`, open: !!yt && at <= Date.now(), missing, items });
     }
     return out.sort((a, b) => b.key.localeCompare(a.key));

@@ -118,8 +118,8 @@ dialog hr { border:0; border-top:1px solid var(--line); margin:20px 0; }
 
 <script nonce="__NONCE__">
 const $ = id => document.getElementById(id);
-const NAME = {fb: 'Facebook', t0: 'Threads 重點版', t1: 'Threads 好奇版'};
-const HOME = {fb: 'https://www.facebook.com/usstock24h', t0: 'https://www.threads.com/@usstock24h', t1: 'https://www.threads.com/@usstock24h'};
+const NAME = {fb: 'Facebook', t0: 'Threads'};
+const HOME = {fb: 'https://www.facebook.com/usstock24h', t0: 'https://www.threads.com/@usstock24h'};
 let S = {posts: []}, cur = null, dirty = new Set(), timer, moved = null;
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 const btn = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = () => fn(b); return b; };
@@ -148,17 +148,13 @@ function drawList() {
   $('list').replaceChildren(...S.posts.map(p => {
     const b = btn('', () => pick(p.key));
     b.append(el('span', 'tag', day(p.at) + (p.series ? '・' + p.series : '')), el('b', '', p.title));
-    const fb = p.items.find(i => i.kind === 'fb'), th = p.items.filter(i => i.kind !== 'fb'), t = th.find(i => i.posted) || th.find(i => i.job) || th[0];
-    for (const [n, i] of [['FB', fb], ['Threads', t]]) if (i) { const [w, c] = p.open || i.posted ? status(i) : ['YouTube 公開後可以發', '']; b.append(el('span', 'tag ' + c, n + '：' + w)); }
+    for (const i of p.items) { const [w, c] = p.open || i.posted ? status(i) : ['YouTube 公開後可以發', '']; b.append(el('span', 'tag ' + c, NAME[i.kind] + '：' + w)); }
     b.setAttribute('aria-current', p.key === cur);
     return b;
   }));
 }
-// 一起發：FB 和 Threads 重點版，已經發過的跳過（Threads 任一版發過就算）
-function targets() {
-  const p = post(), free = i => i && !i.posted && !(i.job && i.job.on) && linked(i), th = p.items.filter(i => i.kind !== 'fb');
-  return [p.items.find(i => i.kind === 'fb'), th.some(i => i.posted || (i.job && i.job.on)) ? null : th[0]].filter(free);
-}
+// 一起發：已經發過的跳過
+const targets = () => post().items.filter(i => !i.posted && !(i.job && i.job.on) && linked(i));
 function card(i) {
   const p = post(), on = !!(i.job && i.job.on), done = i.posted, fb = i.kind === 'fb', box = el('div', 'card'), head = el('div', 'row');
   const [w, c] = status(i); head.append(el('h3', '', NAME[i.kind]), el('span', 'soft ' + c, w)); box.append(head);
@@ -213,7 +209,7 @@ function draw() {
   $('title').textContent = p.title; $('when').textContent = (p.open ? 'YouTube 已公開' : 'YouTube 還沒公開') + '・' + day(p.at); $('missing').hidden = !p.missing;
   $('video').hidden = $('get').hidden = !p.video; $('none').hidden = !!p.video;
   if (p.video) { if ($('video').src !== p.video) $('video').src = p.video; $('get').href = p.video; } else $('video').removeAttribute('src');
-  const t = targets(), left = p.items.filter(i => i.kind !== 't1' && !i.posted);
+  const t = targets(), left = p.items.filter(i => !i.posted);
   $('both').disabled = !p.open || !t.length;
   $('both').textContent = t.length === 1 ? '發布 ' + NAME[t[0].kind] : 'FB 和 Threads 一起發';
   $('why').textContent = !p.open ? 'YouTube 公開後才能發' : !S.page && !S.threads ? '先按右上角「連接設定」才能直接發，現在可以先用「複製」手動發' : !t.length && !left.length ? '都發完了' : t.length ? '會發：' + t.map(i => NAME[i.kind]).join('、') : '';

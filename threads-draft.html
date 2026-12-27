@@ -156,16 +156,17 @@ function answerSection(drafts, facebook) {
   box.append(el('h2', '', '公布答案'), el('p', 'sub', facebook ? '貼在原本的貼文底下。' : '只回覆你有發的那幾則，貼在原本的貼文底下。'));
   for (const {d, p, i} of found) {
     const time = slotOf(d) === 'weekly' ? '一週回顧' : slotOf(d).slice(11, 16);
-    box.append(textCard('回覆這則', `${label(d.date)} ${time}${facebook ? '' : ' ' + NAMES[i]}`, p.answer.text));
+    box.append(textCard('回覆這則', `${label(d.date)} ${time}${facebook || d.posts.length === 1 ? '' : ' ' + NAMES[i]}`, p.answer.text));
   }
   box.append(textCard('回給猜對的人', '每個留言都可以用', HIT), textCard('回給沒猜對的人', '每個留言都可以用', MISS));
   return [box];
 }
 
-function card(post, i, key, links = [], greeting = '') {
+// only：現在每個時段只寫一則；2026-12-27 以前的舊草稿有兩版
+function card(post, i, key, links = [], greeting = '', only = false) {
   const box = el('article');
   const head = el('div', 'head');
-  head.append(el('b', '', NAMES[i] || '草稿'), el('span', '', '主題填：' + post.topic));
+  head.append(el('b', '', only ? '貼文' : NAMES[i] || '草稿'), el('span', '', '主題填：' + post.topic));
   const preview = el('p', 'text');
   const id = `view-${key}-${i}`;
   const lab = el('label', '', '你的一句看法（會放在問題前面，可不填）'); lab.htmlFor = id;
@@ -213,13 +214,13 @@ function autoNote(draft) {
   }
   if (!AUTO) return [];
   const due = draft.kind === 'weekly' ? '07:31' : slotOf(draft).slice(11, 14) + '01';
-  return [el('p', 'warn', `🤖 重點版會在 ${due} 左右自動發文，不用手動發。想自己發的話，請在那之前發，程式就不會重複。`)];
+  return [el('p', 'warn', `🤖 這則會在 ${due} 左右自動發文，不用手動發。想自己發的話，請在那之前發，程式就不會重複。`)];
 }
 
-// Threads：今天的每個時段一段（兩版草稿、發文後的留言）
+// Threads：今天的每個時段一段（草稿、發文後的留言）
 async function threadsSection(draft, newest) {
   const box = el('section'), links = await findLinks(draft);
-  box.append(...heading(draft, newest), ...autoNote(draft), ...draft.posts.map((p, i) => card(p, i, `${draft.date}-${hourOf(draft)}`, links, draft.greeting)));
+  box.append(...heading(draft, newest), ...autoNote(draft), ...draft.posts.map((p, i) => card(p, i, `${draft.date}-${hourOf(draft)}`, links, draft.greeting, draft.posts.length === 1)));
   box.append(links.length ? replyCard(links)
     : el('p', 'sub', '這個時段的影片還沒公開，公開後重新整理，這裡會出現留言文字和連結。'));
   return box;
@@ -272,7 +273,7 @@ showPane();
     // 最新要貼的放最上面，接著是公布答案，再來是今天稍早的
     threads.append(await threadsSection(current[0], true), ...answerSection(drafts, false));
     for (const d of current.slice(1)) threads.append(await threadsSection(d));
-    threads.append(...olderList(rest, d => d.posts.map((p, i) => card(p, i, `${d.date}-${hourOf(d)}`, [], d.greeting))));
+    threads.append(...olderList(rest, d => d.posts.map((p, i) => card(p, i, `${d.date}-${hourOf(d)}`, [], d.greeting, d.posts.length === 1))));
 
     const withFacebook = drafts.filter(d => d.facebook), now = withFacebook.filter(d => d.date === day);
     for (const [i, d] of now.entries()) facebook.append(await facebookSection(d, i === 0));
