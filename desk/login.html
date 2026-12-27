@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登入｜美股觀測站發文</title>
+<link rel="icon" href="/logo.png">
+<style nonce="__NONCE__">
+body { margin:0; min-height:100vh; display:grid; place-items:center; background:#f6fbff; color:#23384a; font:16px/1.6 "PingFang TC","Noto Sans TC",sans-serif; }
+form { width:min(340px,calc(100vw - 40px)); }
+img { width:64px; border-radius:50%; } h1 { font-size:22px; margin:10px 0 20px; }
+input, button { font:inherit; width:100%; box-sizing:border-box; border-radius:8px; padding:12px; }
+input { background:#ffffff; color:inherit; border:1px solid #dceaf5; margin:6px 0 14px; }
+button { background:#ff8a5c; color:#3a1d10; border:0; font-weight:600; cursor:pointer; }
+:focus-visible { outline:2px solid #ff8a5c; outline-offset:2px; }
+p { color:#b3261e; min-height:26px; }
+</style>
+</head>
+<body>
+<form>
+  <img src="/logo.png" alt=""><h1>美股觀測站發文</h1>
+  <input type="text" name="username" value="usstock24" autocomplete="username" hidden>
+  <label for="p">密碼</label><input id="p" type="password" autocomplete="current-password" required autofocus>
+  <button>登入</button><p role="alert"></p>
+</form>
+<script nonce="__NONCE__">
+document.querySelector('form').onsubmit = async e => {
+  e.preventDefault(); const b = document.querySelector('button'), m = document.querySelector('p'); b.disabled = true; m.textContent = '';
+  try {
+    const r = await fetch('/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({password: document.getElementById('p').value})});
+    if (r.ok) return location.reload();
+    m.textContent = (await r.json()).error;
+  } catch (x) { m.textContent = '連線失敗，請再試一次'; }
+  b.disabled = false;
+};
+</script>
+</body>
+</html>

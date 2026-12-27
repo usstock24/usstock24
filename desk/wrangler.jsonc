@@ -1,0 +1,12 @@
+{
+  // 美股觀測站：FB、Threads 發文網頁（登入後才能用）。部署用 desk/設定發文網頁.sh
+  "name": "usstock24-desk",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }, { "type": "Data", "globs": ["**/*.png"], "fallthrough": true }],
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }],
+  "observability": { "enabled": true }
+}

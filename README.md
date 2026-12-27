@@ -200,3 +200,13 @@ cd us-market-watch && python3 -m http.server 8765
 ## 每日文章頁（`scripts/build_articles.py`）
 
 長影片做好時，通過檢查的旁白稿會存成 `data/articles/日期.json`；每次部署再產生 `/daily/日期/` 文章頁、`/daily/` 清單、首頁「每日文章」區塊，並列入 sitemap。文章全部保留。內容有錯時直接改那一天的 JSON 再部署。流量統計用 Cloudflare Web Analytics，識別碼放在 repo variable `CF_ANALYTICS_TOKEN`，沒設定就不加。
+
+## FB、Threads 發文網頁
+
+`desk/` 是 Cloudflare Worker `usstock24-desk`：登入後看影片、改貼文，按一下把影片和貼文發到 Facebook 粉專、把貼文發到 Threads，並自動留言放連結；答案揭曉後也能一鍵回覆在同一則底下。
+
+- 草稿、連結和影片直接讀網站上的 `data/` 與 `videos/`，每天的製作流程不用另外送資料。改過的文字、發布紀錄和加密後的權杖存在 Worker 的 Durable Object。
+- 第一次部署：在終端機執行 `desk/設定發文網頁.sh`（登入 Cloudflare、設定登入密碼）。重跑等於換新密碼與金鑰，FB 和 Threads 要重新連接。只更新程式：`cd desk && npx wrangler@4.177.0 deploy`。
+- Threads 權杖 60 天到期，網頁每週自動更新。
+- 測試：`python3 -B desk/test_desk.py`（假的 Facebook 和 Threads，不會真的發文）。
+- 使用發文網頁時，`THREADS_AUTO` 保持關閉，不然會和自動發文重複。

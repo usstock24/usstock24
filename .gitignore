@@ -12,3 +12,5 @@ videos/
 dist/
 .openai/
 preview-test/
+# Cloudflare 本機暫存
+.wrangler/

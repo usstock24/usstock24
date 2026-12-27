@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>發文｜美股觀測站</title>
+<link rel="icon" href="/logo.png">
+<style nonce="__NONCE__">
+:root { color-scheme:light; --bg:#f6fbff; --card:#fff; --line:#cfe0ee; --text:#23384a; --soft:#566d80; --blue:#b84a1f; --peach:#ff8a5c; --on:#3a1d10; --red:#b3261e; --green:#1b7a45; --yellow:#e0a100; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 "PingFang TC","Noto Sans TC",sans-serif; }
+[hidden] { display:none !important; }
+button, textarea, input { font:inherit; color:inherit; }
+button { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 14px; cursor:pointer; min-height:44px; }
+button:hover:not(:disabled) { border-color:var(--peach); }
+button:disabled { opacity:.5; cursor:default; }
+button.main { background:var(--peach); border-color:var(--peach); color:var(--on); font-weight:600; }
+:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+a { color:var(--blue); }
+header { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; padding:12px 24px; background:var(--card); border-bottom:1px solid var(--line); }
+header img { width:40px; height:40px; border-radius:50%; }
+h1 { font-size:20px; margin:0; margin-right:auto; }
+h2 { font-size:22px; line-height:1.4; margin:0 0 4px; }
+h3 { font-size:18px; margin:0; margin-right:auto; }
+.soft { color:var(--soft); font-size:14px; }
+main { display:grid; grid-template-columns:300px minmax(0,1fr); max-width:1280px; margin:auto; }
+nav { border-right:1px solid var(--line); padding:12px; }
+nav button { display:block; width:100%; text-align:left; border-color:transparent; background:transparent; padding:12px; margin-bottom:4px; }
+nav button[aria-current=true] { background:var(--card); border-color:var(--line); }
+nav b { display:block; font-weight:500; line-height:1.45; }
+.tag { display:block; font-size:14px; color:var(--soft); }
+.ok { color:var(--green); } .bad { color:var(--red); }
+#detail { padding:24px; min-width:0; }
+.cols { display:grid; grid-template-columns:240px minmax(0,1fr); gap:24px; margin-top:18px; align-items:start; }
+video, .none { display:block; width:100%; aspect-ratio:9/16; background:#e6eff7; border:1px solid var(--line); border-radius:10px; }
+.none { display:grid; place-content:center; }
+.btn { display:block; text-align:center; margin-top:10px; border:1px solid var(--line); border-radius:8px; padding:9px 14px; color:var(--text); text-decoration:none; background:var(--card); }
+#both { width:100%; min-height:52px; font-size:18px; }
+.row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.row label { font-weight:600; margin-right:auto; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-top:18px; }
+textarea, input[type=text], input[type=password] { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px; margin:8px 0 16px; }
+textarea { resize:vertical; line-height:1.65; field-sizing:content; min-height:110px; }
+.note { border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin:12px 0; background:var(--card); white-space:pre-line; }
+.note.warn { border-color:var(--yellow); } .note.bad { border-color:var(--red); } .note.ok { border-color:var(--green); }
+.check { display:flex; gap:10px; align-items:flex-start; margin:0 0 14px; }
+.check input { width:20px; height:20px; margin:3px 0 0; accent-color:var(--blue); flex:none; }
+dialog { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:24px; width:min(560px,calc(100vw - 32px)); max-height:90vh; overflow:auto; }
+dialog::backdrop { background:rgba(20,40,60,.5); }
+dialog .row { justify-content:flex-end; margin-top:10px; } .card > h3 { margin-top:18px; }
+dialog hr { border:0; border-top:1px solid var(--line); margin:20px 0; }
+@media (max-width:900px) { main { grid-template-columns:1fr; } nav { border-right:0; border-bottom:1px solid var(--line); max-height:240px; overflow:auto; } }
+@media (max-width:640px) { .cols { grid-template-columns:1fr; } .left { max-width:220px; } header, #detail { padding-left:16px; padding-right:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="/logo.png" alt="">
+  <h1>美股觀測站發文</h1>
+  <span id="who" class="soft"></span>
+  <button id="link">連接設定</button>
+  <button id="refresh">重新整理</button>
+  <button id="logout">登出</button>
+</header>
+<main>
+  <nav id="list" aria-label="貼文"></nav>
+  <section id="detail">
+    <p id="empty" class="soft">正在讀取貼文…</p>
+    <div id="body" hidden>
+      <h2 id="title"></h2>
+      <div id="when" class="soft"></div>
+      <div id="missing" class="note warn">今天早上的長影片還沒有公開連結，留言裡不會有長影片。可以稍後重新整理再發。</div>
+      <div class="cols">
+        <div class="left">
+          <video id="video" controls preload="metadata" playsinline></video>
+          <div id="none" class="none">沒有影片檔</div>
+          <a id="get" class="btn" target="_blank" rel="noopener">打開影片檔</a>
+        </div>
+        <div>
+          <button id="both" class="main">FB 和 Threads 一起發</button>
+          <p id="why" class="soft"></p>
+          <div id="cards"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="ask">
+  <h2>確定要發布嗎？</h2>
+  <p id="askWhat"></p>
+  <p class="soft">按下後會立刻公開，並自動把連結留言在貼文底下。</p>
+  <div class="row"><button id="no">取消</button><button id="yes" class="main">確認發布</button></div>
+</dialog>
+
+<dialog id="setup">
+  <h2>連接設定</h2>
+  <p class="soft">每個平台只需要連接一次。密鑰用完就丟，權杖加密後保存。</p>
+  <h3>Facebook 粉專</h3>
+  <div id="fbOn"><p class="ok">已連接「<span id="fbName"></span>」</p><div class="row"><button id="fbOff">移除連接</button></div></div>
+  <form id="fbForm">
+    <label for="app">應用程式編號</label><input type="text" id="app" inputmode="numeric" autocomplete="off">
+    <label for="secret">應用程式密鑰</label><input type="password" id="secret" autocomplete="off">
+    <label for="tok">用戶存取權杖</label><input type="password" id="tok" autocomplete="off">
+    <div class="row"><button class="main">連接 Facebook</button></div>
+  </form>
+  <hr>
+  <h3>Threads</h3>
+  <div id="thOn"><p class="ok">已連接 <span id="thName"></span></p><p id="thUntil" class="soft"></p><div class="row"><button id="thOff">移除連接</button></div></div>
+  <form id="thForm">
+    <label for="thTok">Threads 存取權杖</label><input type="password" id="thTok" autocomplete="off">
+    <label for="thSecret">Threads 應用程式密鑰（權杖只有一小時效期時才需要）</label><input type="password" id="thSecret" autocomplete="off">
+    <div class="row"><button class="main">連接 Threads</button></div>
+  </form>
+  <p id="setupMsg" class="note bad" role="alert" hidden></p>
+  <div class="row"><button id="close">關閉</button></div>
+</dialog>
+
+<script nonce="__NONCE__">
+const $ = id => document.getElementById(id);
+const NAME = {fb: 'Facebook', t0: 'Threads 重點版', t1: 'Threads 好奇版'};
+const HOME = {fb: 'https://www.facebook.com/usstock24h', t0: 'https://www.threads.com/@usstock24h', t1: 'https://www.threads.com/@usstock24h'};
+let S = {posts: []}, cur = null, dirty = new Set(), timer, moved = null;
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+const btn = (text, fn, cls) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = () => fn(b); return b; };
+
+async function api(name, body) {
+  const r = await fetch('/' + name, {method: body ? 'POST' : 'GET', headers: {'Content-Type': 'application/json'}, body: body && JSON.stringify(body)});
+  if (r.status === 401) { location.reload(); throw new Error('請重新登入'); }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || '沒有成功');
+  return d;
+}
+const post = () => S.posts.find(p => p.key === cur);
+const item = id => S.posts.flatMap(p => p.items).find(i => i.id === id);
+const fields = id => ({id, text: $('text-' + id).value, comment: $('comment-' + id).value});
+const linked = i => i.kind === 'fb' ? S.page : S.threads;
+const day = s => new Date(s).toLocaleString('zh-TW', {timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false});
+const size = s => [...s].reduce((n, c) => n + (/\p{Extended_Pictographic}/u.test(c) ? new TextEncoder().encode(c).length : 1), 0);
+
+function status(i) {
+  if (i.job && i.job.on) return ['發布中：' + i.job.say, ''];
+  if (i.posted) return i.posted.status === 'ok' ? ['已發布 ' + i.posted.at, 'ok'] : ['請確認有沒有發出', 'bad'];
+  if (i.job && i.job.error) return ['沒有發布成功', 'bad'];
+  return ['還沒發', ''];
+}
+function drawList() {
+  $('list').replaceChildren(...S.posts.map(p => {
+    const b = btn('', () => pick(p.key));
+    b.append(el('span', 'tag', day(p.at) + (p.series ? '・' + p.series : '')), el('b', '', p.title));
+    const fb = p.items.find(i => i.kind === 'fb'), th = p.items.filter(i => i.kind !== 'fb'), t = th.find(i => i.posted) || th.find(i => i.job) || th[0];
+    for (const [n, i] of [['FB', fb], ['Threads', t]]) if (i) { const [w, c] = p.open || i.posted ? status(i) : ['YouTube 公開後可以發', '']; b.append(el('span', 'tag ' + c, n + '：' + w)); }
+    b.setAttribute('aria-current', p.key === cur);
+    return b;
+  }));
+}
+// 一起發：FB 和 Threads 重點版，已經發過的跳過（Threads 任一版發過就算）
+function targets() {
+  const p = post(), free = i => i && !i.posted && !(i.job && i.job.on) && linked(i), th = p.items.filter(i => i.kind !== 'fb');
+  return [p.items.find(i => i.kind === 'fb'), th.some(i => i.posted || (i.job && i.job.on)) ? null : th[0]].filter(free);
+}
+function card(i) {
+  const p = post(), on = !!(i.job && i.job.on), done = i.posted, fb = i.kind === 'fb', box = el('div', 'card'), head = el('div', 'row');
+  const [w, c] = status(i); head.append(el('h3', '', NAME[i.kind]), el('span', 'soft ' + c, w)); box.append(head);
+  if (on) box.append(el('div', 'note', i.job.say + '，可以關掉網頁，會繼續做完'));
+  else if (i.job && i.job.error) { const n = el('div', 'note bad', i.job.error); n.setAttribute('role', 'alert'); box.append(n); }
+  else if (done && done.status !== 'ok') box.append(el('div', 'note bad', '不確定有沒有發出，請先去看一下。有的話按「標示為已發布」，沒有的話按「取消已發布標示」再重發。'));
+  if (done && done.url) { const a = el('a', '', '看貼文'); a.href = done.url; a.target = '_blank'; a.rel = 'noopener'; box.append(a); }
+  const area = (name, label, value, locked) => {
+    const r = el('div', 'row'), l = el('label', '', label), t = el('textarea'), n = el('span', 'soft');
+    t.id = name + '-' + i.id; l.htmlFor = t.id; t.value = value; t.readOnly = locked;
+    const count = () => { const s = size(t.value); n.textContent = fb ? s + ' 字' : s + ' / 500 字'; n.className = !fb && s > 500 ? 'bad' : 'soft'; };
+    t.oninput = () => { count(); dirty.add(i.id); clearTimeout(timer); timer = setTimeout(() => keep().catch(e => alert(e.message)), 800); };
+    count();
+    r.append(l, n, btn('複製', async b => { await navigator.clipboard.writeText(t.value); b.textContent = '已複製'; setTimeout(() => b.textContent = '複製', 1500); }));
+    box.append(r, t);
+  };
+  box.append(el('p', ''));
+  area('text', '貼文', i.text, on || !!done);
+  area('comment', fb ? '第一則留言' : '留言（連結）', i.comment, on || (done && done.comment === 'ok'));
+  if (!done) {
+    const l = el('label', 'check'), x = el('input'); x.type = 'checkbox';
+    if (fb) { x.id = 'ai'; l.append(x, el('span', '', '標示為 AI 生成內容（Facebook 提供的欄位，要不要勾由你決定）')); }
+    else { x.checked = S.inline; x.onchange = () => run('inline', {on: x.checked}); l.append(x, el('span', '', '連結放在主文最後，不另外留言')); }
+    box.append(l);
+  }
+  const row = el('div', 'row');
+  if (!done) { const b = btn('只發 ' + NAME[i.kind], () => ask([i.id])); b.disabled = on || !p.open || !linked(i); row.append(b); }
+  if (!on) {
+    if (done && done.post && done.status === 'ok' && linked(i) && ['failed', 'unsure'].includes(done.comment)) row.append(btn('補發留言', b => run('comment', {id: i.id}, b, '留言中…')));
+    if (!done && i.edited) row.append(btn('還原成預設內容', () => { if (confirm('放棄你改過的文字，換回預設內容？')) { dirty.delete(i.id); run('reset', {id: i.id}); } }));
+    if (!done || done.status !== 'ok') row.append(btn('標示為已發布', () => run('manual', {id: i.id})));
+    if (done) row.append(btn('取消已發布標示', () => { if (confirm('取消後可以再發一次。確定沒有發出這則貼文嗎？')) run('unmark', {id: i.id}); }));
+    row.append(btn('打開' + (fb ? '粉專' : ' Threads'), () => window.open(HOME[i.kind], '_blank', 'noopener')));
+  }
+  box.append(row);
+  if (i.answer && done && !on) {
+    box.append(el('h3', '', '公布答案'), el('div', 'note', i.answer));
+    const r = el('div', 'row');
+    if (done.answer === 'ok') r.append(el('span', 'ok', '答案已經回覆在貼文底下'));
+    else if (done.post && linked(i)) r.append(btn('把答案留言到這則', b => run('answer', {id: i.id}, b, '留言中…'), 'main'));
+    r.append(btn('複製答案', async b => { await navigator.clipboard.writeText(i.answer); b.textContent = '已複製'; }));
+    box.append(r);
+  }
+  return box;
+}
+function draw() {
+  $('who').textContent = 'FB ' + (S.page ? '已連接' : '未連接') + '・Threads ' + (S.threads ? '已連接' : '未連接');
+  if (!post()) cur = S.posts[0] ? S.posts[0].key : null;
+  drawList();
+  const p = post(); $('body').hidden = !p; $('empty').hidden = !!p;
+  if (!p) { $('empty').textContent = '還沒有貼文。12/28 早上 08:00 起，每支 Shorts 的貼文會自動出現在這裡。'; return; }
+  $('title').textContent = p.title; $('when').textContent = (p.open ? 'YouTube 已公開' : 'YouTube 還沒公開') + '・' + day(p.at); $('missing').hidden = !p.missing;
+  $('video').hidden = $('get').hidden = !p.video; $('none').hidden = !!p.video;
+  if (p.video) { if ($('video').src !== p.video) $('video').src = p.video; $('get').href = p.video; } else $('video').removeAttribute('src');
+  const t = targets(), left = p.items.filter(i => i.kind !== 't1' && !i.posted);
+  $('both').disabled = !p.open || !t.length;
+  $('both').textContent = t.length === 1 ? '發布 ' + NAME[t[0].kind] : 'FB 和 Threads 一起發';
+  $('why').textContent = !p.open ? 'YouTube 公開後才能發' : !S.page && !S.threads ? '先按右上角「連接設定」才能直接發，現在可以先用「複製」手動發' : !t.length && !left.length ? '都發完了' : t.length ? '會發：' + t.map(i => NAME[i.kind]).join('、') : '';
+  $('cards').replaceChildren(...p.items.map(card));
+}
+async function keep() {
+  clearTimeout(timer);
+  for (const id of [...dirty]) if ($('text-' + id)) { dirty.delete(id); try { S = await api('save', fields(id)); } catch (e) { dirty.add(id); throw e; } }
+  drawList();
+}
+async function pick(key) { try { await keep(); } catch (e) { alert(e.message); return; } cur = key; draw(); }
+async function run(name, body, b, label) {
+  const old = b && b.textContent;
+  if (b) { b.disabled = true; b.textContent = label; }
+  let ok = true;
+  try { if (name !== 'reset') await keep(); S = await api(name, body); }
+  catch (e) { ok = false; alert(e.message); try { S = await api('state'); } catch (x) {} }
+  if (b) { b.disabled = false; b.textContent = old; }
+  draw(); return ok;
+}
+function ask(ids) { moved = ids; $('askWhat').textContent = '會發到：' + ids.map(i => NAME[item(i).kind]).join('、'); $('ask').showModal(); }
+$('both').onclick = () => ask(targets().map(i => i.id));
+$('no').onclick = () => $('ask').close();
+$('yes').onclick = async () => { $('ask').close(); await run('publish', {ids: moved, ai: !!($('ai') && $('ai').checked)}, $('both'), '發布中…'); };
+$('refresh').onclick = async e => { await run('state', undefined, e.target, '更新中…'); };
+$('logout').onclick = async () => { await keep().catch(() => {}); await api('logout', {}); location.reload(); };
+function setup() {
+  $('fbOn').hidden = !S.page; $('fbForm').hidden = !!S.page; $('fbName').textContent = S.page || '';
+  $('thOn').hidden = !S.threads; $('thForm').hidden = !!S.threads; $('thName').textContent = S.threads || '';
+  $('thUntil').textContent = S.until ? '權杖有效到 ' + new Date(S.until).toLocaleDateString('zh-TW') + '，會自動更新' : '';
+  $('setupMsg').hidden = true;
+}
+$('link').onclick = () => { setup(); $('setup').showModal(); };
+$('close').onclick = () => $('setup').close();
+async function connect(e, name, body) {
+  e.preventDefault(); const b = e.target.querySelector('button'), old = b.textContent; b.disabled = true; b.textContent = '連接中…'; $('setupMsg').hidden = true;
+  try { await keep(); S = await api(name, body); e.target.reset(); setup(); draw(); }
+  catch (x) { $('setupMsg').textContent = x.message; $('setupMsg').hidden = false; }
+  b.disabled = false; b.textContent = old;
+}
+$('fbForm').onsubmit = e => connect(e, 'connect', {app: $('app').value, secret: $('secret').value, token: $('tok').value});
+$('thForm').onsubmit = e => connect(e, 'connect-threads', {token: $('thTok').value, secret: $('thSecret').value});
+for (const [id, what] of [['fbOff', 'page'], ['thOff', 'threads']]) $(id).onclick = async () => { if (confirm('移除後要重新連接才能直接發布，確定嗎？')) { await run('disconnect', {what}); setup(); } };
+setInterval(async () => { if (!dirty.size && S.posts.some(p => p.items.some(i => i.job && i.job.on))) { try { S = await api('state'); draw(); } catch (e) {} } }, 2000);
+(async () => { try { S = await api('state'); draw(); } catch (e) { $('empty').textContent = e.message; } })();
+</script>
+</body>
+</html>
