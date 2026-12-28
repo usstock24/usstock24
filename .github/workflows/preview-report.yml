@@ -88,7 +88,7 @@ jobs:
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           NOW: ${{ inputs.now }}
-        run: python scripts/make_threads_draft.py --now "$NOW" && cp data/threads.json data/reports.json preview/
+        run: python scripts/make_threads_draft.py --force --now "$NOW" && cp data/threads.json data/reports.json preview/
 
       - uses: actions/upload-artifact@v4
         with:
