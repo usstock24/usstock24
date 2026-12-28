@@ -15,7 +15,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -139,6 +139,39 @@ SLOT_NOTES = {
 }
 
 
+def last_us_close(now: datetime) -> tuple[date, str] | None:
+    """昨晚美股沒有開盤時（週一、週日、美股休市後），回傳上一個交易日與它的說法，例如「上週四」；昨晚有開盤則回傳 None。"""
+    today = now.astimezone(TAIPEI).date()
+    day = gs.previous_session("us", today)
+    if day == today - timedelta(days=1):
+        return None
+    monday = today - timedelta(days=today.weekday() if today.weekday() < 6 else -1)  # 週日發的貼文，剛結束的這一週叫「上週」
+    return day, f"{'上週' if day < monday else '週'}{gs.WEEK[day.weekday()]}"
+
+
+def close_note(now: datetime) -> str:
+    last = last_us_close(now)
+    if not last:
+        return ""
+    return (f"## 美股收盤的日期說法（優先於其他規則與例句）\n昨晚美股沒有開盤，最近一次收盤是{last[1]}（{last[0].month} 月 {last[0].day} 日）。"
+            f"講美股收盤的漲跌一律寫「{last[1]}」，不要寫「昨晚」「前一晚」「昨天」。")
+
+
+LAST_NIGHT = re.compile(r"昨晚|前一晚|前晚|昨夜|昨日|昨天")
+US_STOCKS = re.compile("美股|美國股市|美國晶片股|ADR|費半|" + "|".join(map(re.escape, gs.US.values())))
+MOVED = re.compile(r"漲|跌|收盤|走弱|走強|走高|走低|重挫|反彈")
+
+
+def wrong_night(name: str, text: str, now: datetime) -> list[str]:
+    """昨晚美股沒有開盤，卻把美股的漲跌說成昨晚（2026-12-28 早上的 FB 草稿把上週四寫成「前一晚」）。"""
+    last = last_us_close(now)
+    if not last:
+        return []
+    return [f"{name}「{part.strip()}」的日期不對：昨晚美股沒有開盤，美股的漲跌要寫「{last[1]}」"
+            for part in re.split(r"[，。；！？\n]", text)
+            if LAST_NIGHT.search(part) and US_STOCKS.search(part) and MOVED.search(part)]
+
+
 def slot_kind(slot: datetime) -> str:
     hour = slot.astimezone(TAIPEI).hour
     return "morning" if hour == MORNING_HOUR else "afternoon" if hour == 14 else "evening"
@@ -168,7 +201,10 @@ def source_for(now: datetime, kind: str, report: dict | None) -> tuple[str, dict
         if part not in ("morning", "sunday"):  # 下午與晚上只用那則快報的內容，不混入昨晚收盤的數字
             return (f"## 這一則的主題（{slot.astimezone(TAIPEI):%H:%M}「{key_series(slot)}」）\n{SLOT_NOTES[part]}\n{topic}\n\n"
                     f"今天是 {slot.astimezone(TAIPEI):%m 月 %d 日}，星期{'一二三四五六日'[slot.astimezone(TAIPEI).weekday()]}。"), changes
-        lines.append(f"## 這一則的主題（{'週日' if sunday else '今天'}早上「{key_series(slot)}」）\n{SLOT_NOTES[part]}\n{topic}")
+        note = SLOT_NOTES[part]
+        if part == "morning" and last_us_close(now):
+            note = note.replace("昨晚美股收盤", f"{last_us_close(now)[1]}美股收盤")
+        lines.append(f"## 這一則的主題（{'週日' if sunday else '今天'}早上「{key_series(slot)}」）\n{note}\n{topic}")
         if not sunday and not taiwan_session(now):
             lines.append("今天台股不開盤，不要寫今天台股開盤或今天台股怎麼走。")
     return "\n\n".join(lines), changes
@@ -201,6 +237,7 @@ def validate(answer: dict, source: str, asked: datetime, facebook: bool, changes
         if len(re.findall(r"\d[\d,]*\.\d+", text)) > NUMBERS_MAX:
             problems.append(f"第 {i} 則數字太多，最多留 3 個")
         problems += direction.problems(f"第 {i} 則", text, changes or {})
+        problems += wrong_night(f"第 {i} 則", text, asked)
         mix = compare.mixed(text)
         if mix:
             problems.append(f"第 {i} 則的{mix}")
@@ -220,6 +257,7 @@ def validate(answer: dict, source: str, asked: datetime, facebook: bool, changes
         if len(re.findall(r"\d[\d,]*\.\d+", text)) > FACEBOOK_NUMBERS:
             problems.append("facebook 數字太多，最多 6 個")
         problems += direction.problems("facebook", text, changes or {})
+        problems += wrong_night("facebook", text, asked)
         if compare.mixed(text):
             problems.append(f"facebook 的{compare.mixed(text)}")
         problems += [f"facebook 出現不可使用的字眼「{word}」" for word in g.BANNED_WORDS if word in text]
@@ -276,6 +314,8 @@ def main() -> int:
             return 0
 
     source, changes = source_for(now, kind, report)
+    if close_note(now):
+        source += "\n\n" + close_note(now)
     # 粉專早上、下午各一則（週日是一週回顧），晚上不寫
     part = "morning" if kind == "weekly" else slot_kind(datetime.fromisoformat(report["slot"]))
     facebook = part if part in FACEBOOK_PARTS else ""
