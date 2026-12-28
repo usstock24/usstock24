@@ -425,6 +425,32 @@ def caption_timing(text: str, speech_frames: int, total_frames: int, times: list
     return captions
 
 
+LOUDNESS = -15.0  # 旁白音量（LUFS）；YouTube、FB、Threads 上的影片大約 -14，太小聲會被滑走
+LOUDNESS_RANGE = (-18.0, -13.0)
+
+
+def loudness(path: Path) -> float | None:
+    """整段聲音的平均響度（LUFS）；量不到或沒有聲音回傳 None。"""
+    text = subprocess.run([tool("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+                          check=True, capture_output=True, text=True).stderr
+    found = re.findall(r"I:\s+(-?\d+(?:\.\d+)?) LUFS", text)
+    return float(found[-1]) if found and float(found[-1]) > -69 else None
+
+
+def finish_audio(source: Path, out: Path, seconds: float) -> None:
+    """旁白調到固定音量（ElevenLabs 不同聲音的音量差很多，Lucy 只有約 -31），尖峰壓在 -1.5 dB 以下，再補靜音到影片長度。"""
+    now = loudness(source)
+    gain = f"volume={LOUDNESS - now:.2f}dB," if now is not None else ""
+    # 先用 192 kHz 壓尖峰，避免轉檔後爆音；level=false 才不會自動再放大
+    subprocess.run([tool("ffmpeg"), "-v", "error", "-y", "-i", str(source), "-ar", "48000", "-ac", "1", "-af",
+                    f"aresample=192000,{gain}alimiter=limit=0.84:level=false:latency=true,aresample=48000,apad=whole_dur={seconds}",
+                    "-t", str(seconds), str(out)], check=True)
+    result = loudness(out)
+    print(f"旁白音量：{now} → {result} LUFS", file=sys.stderr)
+    if result is None or not LOUDNESS_RANGE[0] <= result <= LOUDNESS_RANGE[1]:
+        print(f"警告：旁白音量 {result} LUFS 不在 {LOUDNESS_RANGE} 之間，請檢查。", file=sys.stderr)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--slot", help="整點，例如 2026-12-04T19（預設最新一則）")
@@ -471,8 +497,7 @@ def main() -> None:
                                                               times[i] and [t - cuts[i] for t in times[i]],
                                                               lines_for(narration[part]))})
                 total_seconds = sum(scene["frames"] for scene in scenes) / FPS
-                subprocess.run([tool("ffmpeg"), "-v", "error", "-y", "-i", str(mp3), "-ar", "48000", "-ac", "1",
-                                "-af", f"apad=whole_dur={total_seconds}", "-t", str(total_seconds), str(audio)], check=True)
+                finish_audio(mp3, audio, total_seconds)
             except Exception as error:  # noqa: BLE001
                 print(f"警告：ElevenLabs 失敗（{error}），改用 macOS 語音。", file=sys.stderr)
                 eleven, scenes = False, []

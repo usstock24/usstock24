@@ -526,8 +526,7 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
                 text, speech, frames, times[i] and [t - cuts[i] for t in times[i]])})
         seconds = sum(s["frames"] for s in scenes) / FPS
         audio = tmp / "narration.wav"
-        subprocess.run([mv.tool("ffmpeg"), "-v", "error", "-y", "-i", str(joined), "-ar", "48000", "-ac", "1",
-                        "-af", f"apad=whole_dur={seconds}", "-t", str(seconds), str(audio)], check=True)
+        mv.finish_audio(joined, audio, seconds)
         local = now.astimezone(TAIPEI)
         props = {
             "dateLabel": f"{local.year} 年 {local.month} 月 {local.day} 日 星期{WEEKDAYS[local.weekday()]}",
