@@ -438,12 +438,12 @@ def loudness(path: Path) -> float | None:
 
 
 def finish_audio(source: Path, out: Path, seconds: float) -> None:
-    """旁白調到固定音量（ElevenLabs 不同聲音的音量差很多，Lucy 只有約 -31），尖峰壓在 -1.5 dB 以下，再補靜音到影片長度。"""
+    """旁白調到固定音量（ElevenLabs 不同聲音的音量差很多，Lucy 只有約 -31），尖峰壓在 -3 dB 以下（影片轉檔後會再高一點），再補靜音到影片長度。"""
     now = loudness(source)
     gain = f"volume={LOUDNESS - now:.2f}dB," if now is not None else ""
     # 先用 192 kHz 壓尖峰，避免轉檔後爆音；level=false 才不會自動再放大
     subprocess.run([tool("ffmpeg"), "-v", "error", "-y", "-i", str(source), "-ar", "48000", "-ac", "1", "-af",
-                    f"aresample=192000,{gain}alimiter=limit=0.84:level=false:latency=true,aresample=48000,apad=whole_dur={seconds}",
+                    f"aresample=192000,{gain}alimiter=limit=0.7:level=false:latency=true,aresample=48000,apad=whole_dur={seconds}",
                     "-t", str(seconds), str(out)], check=True)
     result = loudness(out)
     print(f"旁白音量：{now} → {result} LUFS", file=sys.stderr)
