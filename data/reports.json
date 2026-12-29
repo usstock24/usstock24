@@ -1,6 +1,150 @@
 {
-  "updatedAt": "2026-12-29T07:31:24+08:00",
+  "updatedAt": "2026-12-29T13:40:00+08:00",
   "reports": [
+    {
+      "slot": "2026-12-29T14:00:00+08:00",
+      "published": "2026-12-29T01:44:51Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPc2lIcTZLdTJpUDFtQ2JUTlp0LThNbUVjZ094RHE1X2ZmSmJ1LS16ZFNoYkFRZjFIelpYaEpMYmlIVkxsZ2RVLUNuazFSc0FWRDdrYnpTMDBTQ2dSMWFrc3NHY0tSNjNwQ0RLZGdyLXZONkJsV3dHX1NQdU1LSU5Gd2w1SFQyWTdBREs0OVBGX0I0VjJZVFNZYkhyVmljYTZ5ZEE?oc=5",
+      "title": "台股大漲 2.39% 台積電卻只漲 0.94%？",
+      "market": "昨晚美股三大指數小跌，費城半導體指數則漲 0.84%，可能帶動今天台股電子股；台股加權指數今天收漲 2.39%，聯發科漲 5.76%、台達電漲 5.26%、日月光投控漲 4.42%，台積電漲 0.94%。",
+      "news": "據 Reuters 報導，荷莫茲海峽遇襲引發供給擔憂，國際油價小漲，西德州原油今天下午漲 1.36% 至 80.98 美元；亞股今天普遍上漲，台股表現居前。",
+      "tone": "偏多",
+      "watch": "今晚觀察費城半導體指數能否延續昨晚 0.84% 的漲勢。",
+      "conclusion": "今天撐台股的不是台積電，是其他權值股。",
+      "narration": {
+        "intro": "台股大漲 2.39%，台積電卻只漲 0.94%。",
+        "market": "撐盤的是其他權值股，聯發科漲 5.76%、台達電漲 5.26%。",
+        "news": "昨晚費半漲 0.84%，可能帶動台股電子股。",
+        "watch": "今晚看費半能不能延續昨晚的漲勢。",
+        "conclusion": "今天撐台股的不是台積電，是其他權值股。訂閱頻道，每天早上看懂美股怎麼影響台股。"
+      },
+      "quick": {
+        "dataTime": "12/29 13:40",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "台積電小漲\n台股怎麼大漲？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "台積電",
+                  "value": "+0.94%",
+                  "change": 0.94,
+                  "note": "今天收盤"
+                },
+                {
+                  "label": "台股加權",
+                  "value": "+2.39%",
+                  "change": 2.39,
+                  "note": "今天收盤"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "聯發科、台達電\n都漲超過 5%",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "聯發科",
+                  "when": "今天收盤",
+                  "change": 5.76
+                },
+                {
+                  "name": "台達電",
+                  "when": "今天收盤",
+                  "change": 5.26
+                },
+                {
+                  "name": "台積電",
+                  "when": "今天收盤",
+                  "change": 0.94
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "費半昨晚收漲\n電子股跟著走強",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "費城半導體",
+                  "value": "+0.84%",
+                  "change": 0.84,
+                  "note": "昨晚收盤"
+                },
+                {
+                  "label": "台股加權",
+                  "value": "+2.39%",
+                  "change": 2.39,
+                  "note": "今天收盤"
+                }
+              ],
+              "link": "接著開盤的台股"
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "今晚看費半\n能不能續漲？",
+            "visual": {
+              "kind": "line",
+              "label": "費城半導體 昨晚收盤",
+              "value": 9825.07,
+              "digits": 2,
+              "unit": "點",
+              "change": 0.84,
+              "chart": {
+                "values": [
+                  8991.8496,
+                  8933.8203,
+                  9228.1396,
+                  8794.9502,
+                  9167.8398,
+                  8886.0801,
+                  8840.1904,
+                  9369.9297,
+                  10180.0303,
+                  10194.4102,
+                  10125.6201,
+                  9662.6396,
+                  9831.2695,
+                  9743.25,
+                  9825.07
+                ],
+                "level": 9825.07,
+                "note": "近 15 個交易日收盤，虛線是昨晚收盤價"
+              }
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "撐台股的主角\n不是台積電",
+            "visual": {
+              "kind": "end",
+              "label": "訂閱就能",
+              "title": "每天早上看懂美股",
+              "when": "怎麼影響台股"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-29-1400.mp4",
+      "videoSeconds": 29.6,
+      "youtube": {
+        "id": "JR4hJaHOTVQ",
+        "url": "https://youtube.com/shorts/JR4hJaHOTVQ",
+        "privacy": "private",
+        "publishAt": "2026-12-29T06:00:00Z",
+        "uploadedAt": "2026-12-29T05:42:11+00:00"
+      }
+    },
     {
       "slot": "2026-12-29T08:00:00+08:00",
       "published": "2026-12-28T20:45:55Z",
@@ -5233,34 +5377,6 @@
         "privacy": "public",
         "publishAt": null,
         "uploadedAt": "2026-12-11T17:22:31+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-12T00:00:00+08:00",
-      "published": "2026-12-11T13:47:36Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=9c3683b883886bb6b3b2363e52afc3d4a428e2497f5704931a32302fb2293c3a",
-      "title": "費半彈 2.49% 分析師猜博通客戶",
-      "market": "美股盤中反彈，那斯達克綜合指數漲 0.82%、標普 500 漲 0.49%、道瓊漲 0.39%，費城半導體指數漲 2.49% 領漲；歐股交易中走弱，德國 DAX 跌 1.66%、歐洲斯托克 50 跌 1.32%。資金面上，西德州原油期貨重挫 6.86% 至 76.29 美元，10 年期公債殖利率降至 4.87%，VIX 恐慌指數跌 7.43%。",
-      "news": "據 Yahoo 報導，Susquehanna 與摩根大通（JPMorgan）分析師推測，博通第五個神秘 AI 晶片客戶可能是 SpaceX 旗下的 AI 部門 xAI。",
-      "tone": "中性",
-      "watch": "市場關注美股盤中反彈能否延續到收盤，若半導體漲勢維持、VIX 續降，代表前一交易日的 AI 賣壓暫緩；油價急跌與殖利率走低能否延續也是焦點。",
-      "narration": {
-        "intro": "台灣時間 0 點，市場快報。",
-        "market": "美股盤中走高，那斯達克漲 0.82%，標普 500 漲 0.49%，道瓊漲 0.39%。歐股仍在交易，德國 DAX 跌 1.66%；西德州原油重挫 6.86%，恐慌指數降 7.43%。",
-        "news": "據 Yahoo 報導，分析師推測博通第五個神秘 AI 晶片客戶，可能是 SpaceX 旗下的 xAI。",
-        "watch": "接下來看美股反彈能否撐到收盤，以及油價急跌與殖利率走低能否延續。以上內容僅供參考，不構成投資建議。"
-      },
-      "theme": "盤中快訊",
-      "video": "videos/2026-12-12-0000.mp4",
-      "videoSeconds": 48.3,
-      "youtube": {
-        "id": "bINXyVrLghE",
-        "url": "https://youtube.com/shorts/bINXyVrLghE",
-        "privacy": "private",
-        "publishAt": "2026-12-11T16:00:00Z",
-        "uploadedAt": "2026-12-11T15:49:15+00:00"
       }
     }
   ]
