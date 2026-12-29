@@ -1,6 +1,141 @@
 {
-  "updatedAt": "2026-12-29T13:40:00+08:00",
+  "updatedAt": "2026-12-30T07:47:04+08:00",
   "reports": [
+    {
+      "slot": "2026-12-30T08:00:00+08:00",
+      "published": "2026-12-29T21:19:53Z",
+      "approx": false,
+      "source": "Yahoo",
+      "url": "https://finnhub.io/api/news?id=e2a7b772863e4d32055e185dab7056d05d0bc14c2921fb3f3125ee38364ff40c",
+      "title": "台股今天看南亞科？美光跌 4.54%",
+      "market": "美股昨晚收跌，費城半導體跌 1.94%，記憶體股領跌，美光跌 4.54%、SK 海力士跌 3.42%；台股昨天收漲 2.39%，南亞科漲 6.48% 收 287.5 元。",
+      "news": "據 Yahoo 報導，TrendForce 預估 NAND 價格下滑、DRAM 漲勢放緩，加上美國國防部將中國 DRAM 廠長鑫存儲移出軍方企業名單，美光股價走弱。",
+      "tone": "偏空",
+      "watch": "留意南亞科今天能否守住昨天收盤價 287.5 元。",
+      "conclusion": "昨晚壓住記憶體股的，是報價展望轉弱。",
+      "narration": {
+        "intro": "今天台股先看記憶體，美光昨晚跌 4.54%。",
+        "market": "TrendForce 預估 NAND 價格下滑，SK 海力士也跌 3.42%。",
+        "news": "南亞科昨天才漲 6.48%，今天台股開盤可能承壓。",
+        "watch": "先看南亞科能不能守住 287.5 元。",
+        "conclusion": "昨晚壓住記憶體股的，是報價展望轉弱。訂閱頻道，每天早上看懂美股怎麼影響台股。"
+      },
+      "quick": {
+        "dataTime": "12/30 07:47",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "南亞科今天\n會有壓力嗎？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "今天先看",
+                  "value": "記憶體",
+                  "note": "南亞科 昨天收 287.5 元"
+                },
+                {
+                  "label": "美光",
+                  "value": "-4.54%",
+                  "change": -4.54,
+                  "note": "昨晚收盤"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "記憶體報價\n展望轉弱",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "美光",
+                  "when": "昨晚收盤",
+                  "change": -4.54
+                },
+                {
+                  "name": "SK 海力士",
+                  "when": "昨晚收盤",
+                  "change": -3.42
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "南亞科昨天\n才大漲一波",
+            "visual": {
+              "kind": "line",
+              "label": "南亞科 昨天收盤",
+              "value": 287.5,
+              "digits": 2,
+              "unit": "元",
+              "change": 6.48,
+              "chart": {
+                "values": [
+                  328.5,
+                  314.5,
+                  325.0,
+                  303.0,
+                  286.5,
+                  278.5,
+                  300.0,
+                  317.5,
+                  289.0,
+                  299.5,
+                  288.5,
+                  276.5,
+                  270.0,
+                  270.0,
+                  287.5
+                ],
+                "level": 287.5,
+                "note": "近 15 個交易日收盤，虛線是昨天收盤價"
+              }
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "287.5 元\n守不守得住？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "前天收盤",
+                  "value": "270",
+                  "note": "南亞科前天平盤收 270 元"
+                },
+                {
+                  "label": "觀察價位",
+                  "value": "287.5",
+                  "note": "南亞科昨天收盤價"
+                }
+              ]
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "記憶體股走弱\n主因是報價展望",
+            "visual": {
+              "kind": "end",
+              "label": "訂閱就能",
+              "title": "每天早上看懂美股",
+              "when": "怎麼影響台股"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-30-0800.mp4",
+      "videoSeconds": 27.1,
+      "youtube": {
+        "id": "zLaW8BtAsB4",
+        "url": "https://youtube.com/shorts/zLaW8BtAsB4",
+        "privacy": "private",
+        "publishAt": "2026-12-30T00:00:00Z",
+        "uploadedAt": "2026-12-29T23:48:28+00:00"
+      }
+    },
     {
       "slot": "2026-12-29T14:00:00+08:00",
       "published": "2026-12-29T01:44:51Z",
@@ -5349,34 +5484,6 @@
         "privacy": "private",
         "publishAt": "2026-12-11T18:00:00Z",
         "uploadedAt": "2026-12-11T17:49:37+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-12T01:00:00+08:00",
-      "published": "2026-12-11T15:37:00Z",
-      "approx": false,
-      "source": "Yahoo",
-      "url": "https://finnhub.io/api/news?id=1b74f6f34f026ea3694827ae6900358ce7fd49ce618b29f7c8ab0495dd225551",
-      "title": "博通飆 7.07% 美銀憂支出放緩",
-      "market": "美股盤中走揚，費城半導體指數漲 3.94%、那斯達克綜合指數漲 1.20%、標普 500 指數漲 0.77%、道瓊工業指數漲 0.42%，那斯達克 100 期貨交易中漲 1.75%；歐股已收盤，德國 DAX 跌 1.13%、歐洲斯托克 50 跌 0.74%。",
-      "news": "據 Yahoo 報導，美國銀行在博通財報後重新調整對博通的評價，指出其 AI 營收正在倍增，但擔心 2028 財年支出可能放緩；博通盤中漲 7.07%，台積電 ADR 盤中漲 1.72%，另有 Yahoo 文章指博通悄悄鎖定台積電最稀缺的資源，台灣半導體供應鏈與博通動向連動。",
-      "tone": "偏多",
-      "watch": "市場接下來關注 AI 支出能否延續，若美銀擔憂的支出放緩跡象浮現，博通與台灣 AI 供應鏈的漲勢恐面臨考驗。",
-      "narration": {
-        "intro": "台灣時間 1 點，市場快報。",
-        "market": "美股盤中走揚，費半大漲 3.94%，那斯達克漲 1.20%，標普 500 漲 0.77%，道瓊漲 0.42%；恐慌指數跌 10.45%，西德州原油重挫 5.88%。",
-        "news": "據 Yahoo 報導，美銀指博通 AI 營收倍增，但憂 2028 財年支出放緩；另有文章指博通鎖定台積電最稀缺資源。",
-        "watch": "接下來關注 AI 支出能否延續，若美銀擔憂的放緩跡象浮現，台灣 AI 供應鏈恐受波動。以上內容僅供參考，不構成投資建議。"
-      },
-      "theme": "個股焦點",
-      "video": "videos/2026-12-12-0100.mp4",
-      "videoSeconds": 50.1,
-      "youtube": {
-        "id": "6YtDJ026KBQ",
-        "url": "https://youtube.com/shorts/6YtDJ026KBQ",
-        "privacy": "public",
-        "publishAt": null,
-        "uploadedAt": "2026-12-11T17:22:31+00:00"
       }
     }
   ]
