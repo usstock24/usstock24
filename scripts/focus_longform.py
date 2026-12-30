@@ -12,7 +12,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,6 +32,10 @@ LIMITS = {  # 各段旁白字數上限（下限）
 TITLE_MAX = 26
 QUESTION_MAX = 8             # 封面問句每行字數
 HISTORY_DAYS = 62
+NEWS_MOVERS, NEWS_HOURS, NEWS_EACH = 3, 40, 20   # 另外抓漲跌最大的幾檔、最近幾小時、每檔幾則個股新聞
+NAMES_EN = {"MU": "Micron", "SKHY": "Hynix", "NVDA": "Nvidia", "AVGO": "Broadcom", "TSM": "TSMC", "TSLA": "Tesla", "AAPL": "Apple",
+            "MSFT": "Microsoft", "AMZN": "Amazon", "META": "Meta", "GOOGL": "Google", "ANT": "Anthropic", "LLY": "Lilly", "V": "Visa",
+            "XOM": "Exxon", "WMT": "Walmart", "JPM": "JPMorgan", "ORCL": "Oracle", "NFLX": "Netflix"}
 
 
 def obj(**properties) -> dict:
@@ -60,6 +64,9 @@ FIELDS = """這支影片的重點是「一支只講一件大事」。先從資�
 2. 和台灣的產業直接有關（半導體、記憶體、AI 伺服器、蘋果供應鏈等），講得出會影響哪些台灣公司。
 3. 資料裡找得到原因和具體數字，講得出不同看法，而且問題能在影片裡給出清楚的答案。
 第一名的個股有原因可講時就選它；沒有才往下選。主題選定後，what、why、views 都只講這個主題，其他公司的新聞放 briefs。
+
+講原因時，先讀完主角的個股新聞，把其中說到的具體原因（例如產品價格預估、競爭對手、客戶、財報、政策）都整理出來，最直接的放最前面；利率、成交清淡、均線這類大環境因素只能補充，不能取代具體原因。
+沒看到某種消息，不代表沒有發生：不可以寫「沒有看到壞消息」「資料裡沒有」，更不可以拿來當結論。旁白是講給觀眾聽的，不要提到「資料裡」「資料顯示」。
 
 觀眾多半只看前兩分半鐘，所以重點放前面，不要賣關子，不要說「我們馬上來看」「第一則來看」這類空話。每一句都要有新資訊。
 
@@ -174,6 +181,9 @@ def validate(script: dict, source: str, data: dict) -> list[str]:
         if len(impact["name"]) > 8:
             problems.append(f"taiwan.impacts 的「{impact['name']}」太長")
 
+    for field, text in texts.items():
+        if found := re.search(r"資料(?:裡|未|沒|顯示|中(?!心))|沒有?看到", text):
+            problems.append(f"{field} 寫了「{found.group()}」，請改成直接講事實，不要用「沒看到消息」當理由")
     allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED
     for field, text in texts.items():
         for level in lf.LEVEL.findall(text):
@@ -188,8 +198,33 @@ def validate(script: dict, source: str, data: dict) -> list[str]:
     return problems
 
 
-def build_script(now: datetime) -> tuple[dict, dict]:
+def mover_news(movers: list[dict], now: datetime) -> list[str]:
+    """跌漲最大的幾檔，各自的個股新聞（摘要較完整）。只看綜合新聞時，較早的個股消息會被擠掉，原因就會講錯。"""
+    lines, day = [], now.astimezone(timezone.utc).date()
+    for mover in movers[:NEWS_MOVERS]:
+        try:
+            news = g.finnhub_get("company-news", {"symbol": mover["code"], "from": (day - timedelta(days=2)).isoformat(), "to": day.isoformat()})
+        except Exception as error:  # noqa: BLE001
+            print(f"警告：{mover['name']} 的個股新聞讀取失敗（{type(error).__name__}）。", file=sys.stderr)
+            continue
+        items = g.pick_candidates(news, now, set(), NEWS_HOURS, 200)
+        # 標題或摘要有提到這家公司的排前面
+        words = [mover["name"].lower(), mover["code"].lower(), NAMES_EN.get(mover["code"], mover["name"]).lower()]
+        about = lambda item: any(re.search(rf"\b{re.escape(w)}\b", item["headline"].lower()) for w in words)  # noqa: E731
+        items = sorted(items, key=lambda item: not about(item))[:NEWS_EACH]
+        print(f"{mover['name']}：個股新聞 {len(items)} 則", file=sys.stderr)
+        lines += ["", f"## {mover['name']}（{mover['code']}，當日 {mover['change']:+.2f}%）的個股新聞"]
+        lines += [f"- [{i.get('source')}] {g.taipei_label(i['datetime'])}｜{i['headline']}｜{(i.get('summary') or '').strip()[:600]}" for i in items]
+    return lines
+
+
+def gather(now: datetime) -> tuple[str, dict]:
     source, data = lf.collect(now, "daily")
+    return "\n".join([source, *mover_news(data["movers"], now)]), data
+
+
+def build_script(now: datetime) -> tuple[dict, dict]:
+    source, data = gather(now)
     feedback = None
     for attempt in range(lf.SCRIPT_ATTEMPTS):
         script = ask(source, list(data["changes"]), feedback)
@@ -258,7 +293,7 @@ def main() -> None:
     g.load_env_file()
     now = datetime.fromisoformat(args.now) if args.now else datetime.now(lf.TAIPEI)
     if args.script:
-        source, data = lf.collect(now, "daily")
+        source, data = gather(now)
         script = json.loads(args.script.read_text(encoding="utf-8"))
         if problems := validate(script, source, data):
             print("提醒，稿子和現在的資料有出入：", *problems, sep="\n  - ", file=sys.stderr)
