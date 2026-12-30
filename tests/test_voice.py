@@ -31,6 +31,14 @@ class Voice(unittest.TestCase):
     def test_other_voice_is_kept(self):
         self.assertEqual(chosen("2027-01-03T08:00:00+08:00", "abc"), "abc")
 
+    def test_dram(self):
+        self.assertEqual(mv.spoken_text("生產DRAM的南亞科，DRAM 漲 3%"), "生產D RAM的南亞科，D RAM漲百分之三")
+        lines = ["DRAM還會漲，", "NAND會跌。"]
+        spoken = mv.spoken_text("".join(lines))
+        shown = mv.caption_timing("".join(lines), 300, 300, [i * 0.2 for i in range(len(spoken))], lines)
+        self.assertEqual([c["text"] for c in shown], lines)  # 字幕仍是 DRAM
+        self.assertEqual(shown[1]["from"], round(spoken.index("NAND") * 0.2 * mv.FPS))
+
     def used(self, run) -> list[str]:
         """實際送給 ElevenLabs 的聲音。"""
         paths = []

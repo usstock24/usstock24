@@ -268,6 +268,7 @@ def zh_number(text: str) -> str:
 def spoken_text(text: str) -> str:
     """讓語音念得順：去掉括號裡的英文代號、百分比與數字改成中文讀法。只用在語音，畫面字幕不變。"""
     text = text.replace("USStock24", "US Stock 24")  # 頻道名稱拆開念
+    text = re.sub(r"(?<![A-Za-z])DRAM(?![A-Za-z])", "D RAM", text)  # 念「D RAM」，不要連成一個字
     # 上調、下調、調升、調降的「調」念ㄊㄧㄠˊ，語音常念成ㄉㄧㄠˋ，換成同音的「條」；強調、單調、調查不受影響。
     text = re.sub(r"(?<=[上下])調(?![查度派動])", "條", text)
     text = re.sub(r"(?<![強單低高步])調(?=[升降漲高低])", "條", text)
