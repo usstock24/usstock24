@@ -5,6 +5,7 @@ import PAGE from "./index.html";
 import LOGIN from "./login.html";
 import PRIVACY from "./privacy.html";
 import LOGO from "./logo.png";
+import ICON from "./icon.png";
 
 const PAGE_NAME = "美股觀測站24H", THREADS_NAME = "usstock24h", SITE = "https://usstock24.net";
 const START = "2026-12-28";      // 這天以前的貼文都是手動發的，不列出來
@@ -42,14 +43,60 @@ const json = (d, status = 200, more = {}) => new Response(JSON.stringify(d), { s
 function html(t, status = 200) {
   const n = crypto.randomUUID();
   return new Response(t.replaceAll("__NONCE__", n), { status, headers: { ...HEAD, "Content-Type": "text/html; charset=utf-8",
-    "Content-Security-Policy": `default-src 'none'; img-src 'self'; media-src 'self' ${SITE}; connect-src 'self'; style-src 'nonce-${n}'; script-src 'nonce-${n}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` } });
+    "Content-Security-Policy": `default-src 'none'; img-src 'self'; media-src 'self' ${SITE}; connect-src 'self'; manifest-src 'self'; worker-src 'self'; style-src 'nonce-${n}'; script-src 'nonce-${n}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` } });
 }
 
+// ---- 手機提醒 ----
+const SOON = 10 * 60e3, AGAIN = 30 * 60e3, STALE = 4 * 3600e3;      // YouTube 公開 10 分鐘後還沒發就提醒，再過 30 分鐘提醒第二次；超過 4 小時就不提醒
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com)$/;
+const url64 = (b) => b64(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+const unurl64 = (s) => unb64(s.replace(/-/g, "+").replace(/_/g, "/"));
+const join = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let k = 0; for (const x of a) { o.set(x, k); k += x.length; } return o; };
+async function mac(key, data) {
+  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, data));
+}
+// 依 RFC 8291 加密通知內容，只有那支手機解得開
+async function seal(text, { p256dh, auth }) {
+  const EC = { name: "ECDH", namedCurve: "P-256" }, theirs = unurl64(p256dh), one = Uint8Array.of(1);
+  const mine = await crypto.subtle.generateKey(EC, true, ["deriveBits"]), pub = new Uint8Array(await crypto.subtle.exportKey("raw", mine.publicKey));
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: await crypto.subtle.importKey("raw", theirs, EC, false, []) }, mine.privateKey, 256));
+  const ikm = await mac(await mac(unurl64(auth), shared), join(enc.encode("WebPush: info\0"), theirs, pub, one));
+  const salt = crypto.getRandomValues(new Uint8Array(16)), prk = await mac(salt, ikm);
+  const cek = (await mac(prk, join(enc.encode("Content-Encoding: aes128gcm\0"), one))).slice(0, 16), iv = (await mac(prk, join(enc.encode("Content-Encoding: nonce\0"), one))).slice(0, 12);
+  const k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, join(enc.encode(text), Uint8Array.of(2))));
+  return join(salt, Uint8Array.of(0, 0, 16, 0, 65), pub, body);
+}
+// 手機端：收到通知就顯示，點了打開那一則
+const SW = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch {}
+  e.waitUntil(self.registration.showNotification(d.title || "發文提醒", { body: d.body || "有貼文可以發了", icon: "/icon.png", tag: d.id || "desk", renotify: true, data: { id: d.id || "" } }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const id = e.notification.data.id;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((all) => {
+    if (all[0]) { all[0].postMessage({ id }); return all[0].focus(); }
+    return self.clients.openWindow("/#" + id);
+  }));
+});`;
+const MANIFEST = { name: "發文｜美股觀測站", short_name: "美股發文", start_url: "/", scope: "/", display: "standalone", background_color: "#f6fbff", theme_color: "#f6fbff",
+  icons: [{ src: "/icon.png", sizes: "512x512", type: "image/png" }] };
+
 export default {
+  // 每 5 分鐘檢查一次有沒有該發還沒發的
+  async scheduled(_, env) { if (ready(env)) await env.DESK.get(env.DESK.idFromName("desk")).remind(); },
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname, desk = env.DESK.get(env.DESK.idFromName("desk"));
     if (!ready(env)) return new Response("還沒設定完成", { status: 503, headers: HEAD });
     if (path === "/logo.png") return new Response(LOGO, { headers: { ...HEAD, "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
+    if (path === "/icon.png") return new Response(ICON, { headers: { ...HEAD, "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
+    if (path === "/sw.js") return new Response(SW, { headers: { ...HEAD, "Content-Type": "text/javascript; charset=utf-8" } });
+    if (path === "/manifest.webmanifest") return new Response(JSON.stringify(MANIFEST), { headers: { ...HEAD, "Content-Type": "application/manifest+json; charset=utf-8" } });
     if (path === "/privacy" && ["GET", "HEAD"].includes(req.method)) return html(PRIVACY);      // 公開，Meta 應用程式要用
     if (req.method === "POST" && req.headers.get("Origin") !== url.origin) return json({ error: "不允許" }, 403);
     if (path === "/login" && req.method === "POST") {
@@ -99,6 +146,7 @@ export class Desk extends DurableObject {
     this.threads = t ? t + "/t" : "https://graph.threads.com";
     this.oembed = t ? t + "/oembed" : "https://www.youtube.com/oembed";
     this.poll = t ? 200 : 8000;
+    this.again = t ? 1500 : AGAIN;
   }
 
   // ---- 登入次數：同一個來源 15 分鐘內 5 次，全部來源一小時 60 次 ----
@@ -221,7 +269,72 @@ export class Desk extends DurableObject {
     const [p, t, inline, clip] = [await this.open("page"), await this.open("threads"), !!(await this.db.get("inline")), (await this.db.get("clip")) !== false];
     const posts = (await this.posts()).map((d) => ({ ...d, items: d.items.map(({ id, kind, text, comment, answer, topic, rec }) =>
       ({ id, kind, text, comment, answer, topic, edited: "draft" in rec || "reply" in rec, posted: rec.posted, job: rec.job && { on: rec.job.on, say: rec.job.say, error: rec.job.error } })) }));
-    return { posts, page: p && p.name, threads: t && "@" + t.name, until: t && t.until, inline, clip };
+    return { posts, page: p && p.name, threads: t && "@" + t.name, until: t && t.until, inline, clip, pushKey: (await this.vapid()).pub, devices: (await this.db.list({ prefix: "push:" })).size };
+  }
+
+  // ---- 手機提醒 ----
+  vapid() {      // 推播用的識別金鑰，第一次用到時產生，只留在這裡
+    return this.ctx.blockConcurrencyWhile(async () => {
+      let v = await this.db.get("vapid");
+      if (!v) {
+        const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+        v = { pub: url64(await crypto.subtle.exportKey("raw", k.publicKey)), key: await crypto.subtle.exportKey("jwk", k.privateKey) };
+        await this.db.put("vapid", v);
+      }
+      return v;
+    });
+  }
+  // 回傳 ok 已送出、gone 手機已取消、fail 沒送成
+  async push(sub, msg) {
+    const v = await this.vapid(), part = (o) => url64(enc.encode(JSON.stringify(o)));
+    const head = part({ typ: "JWT", alg: "ES256" }) + "." + part({ aud: new URL(sub.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://usstock24.net" });
+    const k = await crypto.subtle.importKey("jwk", v.key, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+    const jwt = head + "." + url64(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, enc.encode(head)));
+    try {
+      const r = await fetch(sub.endpoint, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(15e3), body: await seal(JSON.stringify(msg), sub),
+        headers: { Authorization: `vapid t=${jwt}, k=${v.pub}`, TTL: "3600", Urgency: "high", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream" } });
+      if (!r.ok) console.warn("推播沒有送成", r.status);
+      return r.ok ? "ok" : [404, 410].includes(r.status) ? "gone" : "fail";
+    } catch (e) { console.warn("推播沒有送成", e.name); return "fail"; }
+  }
+  // 同一支 Shorts 的 FB 和 Threads 合成一則，只寫還沒發的
+  async remind() {
+    const now = Date.now(), subs = await this.db.list({ prefix: "push:" });
+    if (!subs.size) return;
+    let posts;
+    try { posts = await this.posts(); } catch (e) { return console.warn("提醒：讀不到草稿", e.name); }
+    for (const p of posts) {
+      const wait = now - p.at, left = p.items.filter((i) => !i.rec.posted), k = "nudge:" + p.key;
+      if (!p.open || wait < SOON || wait > STALE || !left.length || p.items.some((i) => i.rec.job?.on)) continue;
+      const n = (await this.db.get(k)) || { times: 0, last: 0 };
+      if (n.times >= 2 || (n.times && now - n.last < this.again)) continue;
+      await this.db.put(k, { times: n.times + 1, last: now });
+      const where = left.map((i) => (i.kind === "fb" ? "FB" : "Threads")).join("、");
+      const msg = { id: p.key, title: n.times || left.length < p.items.length ? `還沒發到 ${where}` : `可以發 ${where} 了`, body: p.title };
+      const got = await Promise.all([...subs].map(async ([key, s]) => { const r = await this.push(s, msg); if (r === "gone") await this.db.delete(key); return r; }));
+      if (!got.includes("ok")) await this.db.put(k, n);      // 全都沒送成，下次再試
+    }
+    for (const [k] of await this.db.list({ prefix: "nudge:" })) if (!posts.some((p) => "nudge:" + p.key === k)) await this.db.delete(k);
+  }
+  async device(name, b) {
+    const end = String(b.endpoint || ""), key = "push:" + url64(await crypto.subtle.digest("SHA-256", enc.encode(end)));
+    if (name === "push-off") return void (await this.db.delete(key));
+    if (name === "push-test") {
+      const s = await this.db.get(key);
+      if (!s) throw new Bad("這支手機還沒開啟提醒");
+      const r = await this.push(s, { title: "測試通知", body: "提醒已開啟，到時間還沒發才會通知你" });
+      if (r === "gone") await this.db.delete(key);
+      if (r !== "ok") throw new Bad(r === "gone" ? "這支手機的提醒已失效，請重新開啟" : "通知沒有送出，請稍後再試");
+      return;
+    }
+    let u;
+    try { u = new URL(end); } catch { throw new Bad("手機給的通知網址不對"); }
+    const test = this.env.TEST_BASE && end.startsWith(this.env.TEST_BASE + "/push/");
+    if (!test && !(u.protocol === "https:" && !u.port && PUSH_HOSTS.test(u.hostname))) throw new Bad("這個瀏覽器的通知服務不支援");
+    const { p256dh, auth } = b.keys || {};
+    try { if (unurl64(p256dh).length !== 65 || unurl64(auth).length !== 16) throw 0; } catch { throw new Bad("手機給的通知金鑰不對"); }
+    if (!(await this.db.get(key)) && (await this.db.list({ prefix: "push:" })).size >= 10) throw new Bad("最多 10 個裝置");
+    await this.db.put(key, { endpoint: end, p256dh, auth });
   }
 
   // 只在真的改過時才存，沒改的會跟著網站上的草稿和連結更新
@@ -365,6 +478,7 @@ export class Desk extends DurableObject {
     if (name === "disconnect") return void (await this.db.delete(b.what === "threads" ? "threads" : "page"));
     if (name === "inline" || name === "clip") return this.db.put(name, !!b.on);
     if (name === "publish") return this.publish(b);
+    if (["push-on", "push-off", "push-test"].includes(name)) return this.device(name, b);
     const i = await this.item(b.id), r = await this.rec(i.id);
     if (r.job?.on) throw new Bad("正在發布中，請等一下");
     if (name === "save") return this.edit(i, b);

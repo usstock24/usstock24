@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>發文｜美股觀測站</title>
 <link rel="icon" href="/logo.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <style nonce="__NONCE__">
 :root { color-scheme:light; --bg:#f6fbff; --card:#fff; --line:#cfe0ee; --text:#23384a; --soft:#566d80; --blue:#b84a1f; --peach:#ff8a5c; --on:#3a1d10; --red:#b3261e; --green:#1b7a45; --yellow:#e0a100; }
 * { box-sizing:border-box; }
@@ -58,6 +60,7 @@ dialog hr { border:0; border-top:1px solid var(--line); margin:20px 0; }
   <img src="/logo.png" alt="">
   <h1>美股觀測站發文</h1>
   <span id="who" class="soft"></span>
+  <button id="bell">手機提醒</button>
   <button id="link">連接設定</button>
   <button id="refresh">重新整理</button>
   <button id="logout">登出</button>
@@ -114,6 +117,17 @@ dialog hr { border:0; border-top:1px solid var(--line); margin:20px 0; }
   </form>
   <p id="setupMsg" class="note bad" role="alert" hidden></p>
   <div class="row"><button id="close">關閉</button></div>
+</dialog>
+
+<dialog id="alarm">
+  <h2>手機提醒</h2>
+  <p>Shorts 公開 10 分鐘後還沒發 FB 或 Threads，會通知這支手機。過 30 分鐘還沒發，再提醒一次。都發了就不會通知。自己手動發的，要按「標示為已發布」。</p>
+  <p id="alarmMsg" class="note" role="status"></p>
+  <div id="ios" hidden>
+    <p>iPhone、iPad 要先把這個網頁加到主畫面：</p>
+    <ol><li>用 Safari 打開這個網頁，按「分享」</li><li>選「加入主畫面」</li><li>從主畫面打開「美股發文」，再登入一次</li><li>按「手機提醒」，再按「開啟」</li></ol>
+  </div>
+  <div class="row"><button id="alarmClose">關閉視窗</button><button id="alarmOff">停止提醒</button><button id="alarmTest">送測試通知</button><button id="alarmOn" class="main">開啟</button></div>
 </dialog>
 
 <script nonce="__NONCE__">
@@ -252,8 +266,50 @@ async function connect(e, name, body) {
 $('fbForm').onsubmit = e => connect(e, 'connect', {app: $('app').value, secret: $('secret').value, token: $('tok').value});
 $('thForm').onsubmit = e => connect(e, 'connect-threads', {token: $('thTok').value, secret: $('thSecret').value});
 for (const [id, what] of [['fbOff', 'page'], ['thOff', 'threads']]) $(id).onclick = async () => { if (confirm('移除後要重新連接才能直接發布，確定嗎？')) { await run('disconnect', {what}); setup(); } };
+// ---- 手機提醒 ----
+const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let sub = null;
+async function findSub() {
+  if (!canPush) return;
+  const r = await navigator.serviceWorker.register('/sw.js');
+  sub = await r.pushManager.getSubscription();
+  const k = sub && sub.options.applicationServerKey;
+  if (k && String(new Uint8Array(k)) !== String(bytes(S.pushKey))) { await sub.unsubscribe(); sub = null; }      // 網頁重新設定過，要重開
+  if (sub && Notification.permission === 'granted') S = await api('push-on', sub.toJSON()); else sub = null;       // 伺服器若沒記到就補上
+  $('bell').textContent = sub ? '手機提醒：開' : '手機提醒';
+}
+function drawAlarm(say, bad) {
+  const no = !canPush ? (iphone ? 'iPhone、iPad 要從主畫面打開才能收通知。' : '這個瀏覽器不支援通知，請換 Chrome 或 Safari。') : Notification.permission === 'denied' ? '通知被封鎖了，請到手機設定允許這個網頁的通知。' : '';
+  $('alarmMsg').textContent = say || no || (sub ? '這支手機已開啟提醒。' : '這支手機還沒開啟。');
+  $('alarmMsg').className = 'note ' + (bad || no ? 'bad' : sub ? 'ok' : '');
+  $('ios').hidden = canPush || !iphone; $('alarmOn').hidden = !!sub || !!no; $('alarmOff').hidden = $('alarmTest').hidden = !sub;
+  $('bell').textContent = sub ? '手機提醒：開' : '手機提醒';
+}
+async function alarmDo(btn, job) {
+  btn.disabled = true;
+  try { drawAlarm(await job()); } catch (e) { drawAlarm(e.name === 'NotAllowedError' ? '沒有允許通知，所以還沒開啟。' : e.message, true); }
+  finally { btn.disabled = false; }
+}
+$('bell').onclick = () => { drawAlarm(); $('alarm').showModal(); };
+$('alarmClose').onclick = () => $('alarm').close();
+$('alarmOn').onclick = e => alarmDo(e.target, async () => {
+  if (await Notification.requestPermission() !== 'granted') throw new Error('沒有允許通知，所以還沒開啟。');
+  const r = await navigator.serviceWorker.ready, s = await r.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(S.pushKey)});
+  S = await api('push-on', s.toJSON()); sub = s;
+  await api('push-test', {endpoint: s.endpoint});
+  return '已開啟，並送出一則測試通知。';
+});
+$('alarmTest').onclick = e => alarmDo(e.target, async () => { await api('push-test', {endpoint: sub.endpoint}); return '已送出測試通知。'; });
+$('alarmOff').onclick = e => alarmDo(e.target, async () => { S = await api('push-off', {endpoint: sub.endpoint}); await sub.unsubscribe(); sub = null; return '已停止提醒。'; });
+async function show(key) { if (S.posts.some(p => p.key === key)) await pick(key); else draw(); }
+if (canPush) navigator.serviceWorker.onmessage = async e => { try { await keep(); S = await api('state'); } catch (x) { return; } await show(e.data.id); };      // 點了通知
 setInterval(async () => { if (!dirty.size && S.posts.some(p => p.items.some(i => i.job && i.job.on))) { try { S = await api('state'); draw(); } catch (e) {} } }, 2000);
-(async () => { try { S = await api('state'); draw(); } catch (e) { $('empty').textContent = e.message; } })();
+(async () => {
+  try { S = await api('state'); await show(location.hash.slice(1)); } catch (e) { $('empty').textContent = e.message; return; }
+  findSub().catch(() => {});
+})();
 </script>
 </body>
 </html>

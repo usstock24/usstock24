@@ -1,11 +1,15 @@
 """在本機跑發文網頁，用假的網站、Facebook 和 Threads 測試，不會真的發文。python3 -B desk/test_desk.py（--stay 測完不關，方便看畫面）"""
-import json, os, signal, subprocess, sys, tempfile, threading, time
+import base64, json, os, signal, subprocess, sys, tempfile, threading, time
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import requests
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, utils
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 HERE, TPE = Path(__file__).resolve().parent, timezone(timedelta(hours=8))
 seen, mode, clip = [], {'fail': ''}, os.urandom(2_500_000)
@@ -52,6 +56,7 @@ class Fake(BaseHTTPRequestHandler):
 
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        if self.path.startswith('/push/'): pushed.append((self.path[6:], dict(self.headers), raw)); return self.out({}, mode.get('push', 201))
         if self.path.startswith('/up/'):
             seen.append(('up', raw == clip, self.headers['Authorization'])); return self.out({'success': True})
         d = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
@@ -68,6 +73,26 @@ class Fake(BaseHTTPRequestHandler):
         if mode['fail'] == 'finish': return err()
         if mode['fail'] == 'drop': return self.out({}, 502)
         self.out({'success': True})
+
+
+pushed = []
+b64u = lambda b: base64.urlsafe_b64encode(b).decode().rstrip('=')
+unb = lambda s: base64.urlsafe_b64decode(s + '='*(-len(s) % 4))
+raw = lambda k: k.public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+phone, secret = ec.generate_private_key(ec.SECP256R1()), os.urandom(16)      # 假手機
+
+
+def opened(p, key):
+    """照瀏覽器的做法解開通知，並驗證識別簽章。"""
+    name, h, b = p
+    pub = b[21:86]; kdf = lambda salt, info, n, k: HKDF(hashes.SHA256(), n, salt, info).derive(k)
+    ikm = kdf(secret, b'WebPush: info\0' + raw(phone.public_key()) + pub, 32, phone.exchange(ec.ECDH(), ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), pub)))
+    t = AESGCM(kdf(b[:16], b'Content-Encoding: aes128gcm\0', 16, ikm)).decrypt(kdf(b[:16], b'Content-Encoding: nonce\0', 12, ikm), b[86:], None)
+    assert t[-1] == 2 and h['Content-Encoding'] == 'aes128gcm' and int(h['TTL']) > 0
+    jwt, k = h['Authorization'].removeprefix('vapid t=').split(', k=')
+    a, c, sig = jwt.split('.'); sig = unb(sig); claim = json.loads(unb(c)); assert k == key and claim['aud'] == f'http://127.0.0.1:{fake.server_port}' and time.time() < claim['exp'] < time.time() + 86400
+    ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), unb(k)).verify(utils.encode_dss_signature(int.from_bytes(sig[:32], 'big'), int.from_bytes(sig[32:], 'big')), f'{a}.{c}'.encode(), ec.ECDSA(hashes.SHA256()))
+    return json.loads(t[:-1])
 
 
 fake = ThreadingHTTPServer(('127.0.0.1', 0), Fake); threading.Thread(target=fake.serve_forever, daemon=True).start()
@@ -150,6 +175,29 @@ try:
     mode['fail'] = 'threply'; go(i); x = wait(i); assert x['posted']['status'] == 'ok' and x['posted']['comment'] == 'failed' and 'THTOKEN' not in x['job']['error']
     i = key(2, 8, 't0'); mode['fail'] = 'thdrop'; go(i); x = wait(i); assert x['posted']['status'] == 'unsure'
     mode['fail'] = ''; assert '已經發過' in go(i).json()['error']
+    # 手機提醒：公開檔案不含資料；沒登入不能登記；只收正規的通知服務
+    r = requests.get(U + '/sw.js'); assert r.ok and 'javascript' in r.headers['Content-Type'] and requests.get(U + '/manifest.webmanifest').json()['display'] == 'standalone' and requests.get(U + '/icon.png').content[:4] == b'\x89PNG'
+    keys = {'p256dh': b64u(raw(phone.public_key())), 'auth': b64u(secret)}; end = f'http://127.0.0.1:{fake.server_port}/push/'
+    assert requests.post(U + '/push-on', json={'endpoint': end + 'a', 'keys': keys}, headers=O).status_code == 401
+    for bad in ('https://evil.test/x', 'https://fcm.googleapis.com.evil.test/x', 'http://fcm.googleapis.com/x', 'x'): assert post('push-on', endpoint=bad, keys=keys).status_code == 400, bad
+    assert post('push-on', endpoint=end + 'a', keys={'p256dh': 'AA', 'auth': 'AA'}).status_code == 400
+    cron = lambda: (requests.get(U + '/cdn-cgi/handler/scheduled').raise_for_status(), [pushed.pop(0) for _ in list(pushed)])[1]
+    def add(mins, vid):      # 幾分鐘前公開的 Shorts
+        at = datetime.now(TPE) - timedelta(minutes=mins); a, b = day(at.date().isoformat(), at.hour, vid)
+        a['slot'] = b['slot'] = at.strftime('%Y-%m-%dT%H:%M:00+08:00'); b['youtube']['publishAt'] = at.isoformat()
+        data['threads']['drafts'].append(a); data['reports']['reports'].append(b); return at.strftime('%Y%m%d-%H%M')
+    new = add(60, 'new'); add(5, 'fresh'); add(300, 'stale'); time.sleep(10.5)      # 草稿 10 秒內不重讀
+    assert cron() == []                                                       # 還沒有手機登記
+    st = post('push-on', endpoint=end + 'a', keys=keys).json(); assert st['devices'] == 1 and post('push-on', endpoint=end + 'a', keys=keys).json()['devices'] == 1
+    assert post('push-test', endpoint=end + 'a').ok and opened(pushed.pop(), st['pushKey'])['title'] == '測試通知' and post('push-test', endpoint=end + 'zz').status_code == 400
+    mode['push'] = 500; assert len(cron()) == 1                               # 沒送成，下次重試
+    mode['push'] = 201; got = [opened(p, st['pushKey']) for p in cron()]; assert got == [{'id': new, 'title': '可以發 FB、Threads 了', 'body': '標題new'}], got
+    assert cron() == [] and post('manual', id=new + '-fb').ok; time.sleep(1.6)      # 不連續吵；發了一邊，只提醒另一邊
+    got = [opened(p, st['pushKey'])['title'] for p in cron()]; assert got == ['還沒發到 Threads'], got
+    time.sleep(1.6); assert cron() == []                                      # 最多兩次
+    two = add(50, 'two'); done = add(40, 'done'); time.sleep(10.5); assert post('manual', id=done + '-fb').ok and post('manual', id=done + '-t0').ok
+    mode['push'] = 410; got = cron(); assert [opened(p, st['pushKey'])['id'] for p in got] == [two] and state()['devices'] == 0      # 都發了不提醒；手機取消後自動移除
+    mode['push'] = 201; post('push-on', endpoint=end + 'a', keys=keys); assert post('push-off', endpoint=end + 'a').json()['devices'] == 0
     if '--stay' in sys.argv:
         print('網址', U, '測試密碼', PW, flush=True); time.sleep(900)
     codes = [requests.post(U + '/login', json={'password': 'x'}, headers=O).status_code for _ in range(7)]; assert codes[-1] == 429, codes

@@ -4,6 +4,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  "triggers": { "crons": ["*/5 * * * *"] },      // 手機提醒
   "preview_urls": false,
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }, { "type": "Data", "globs": ["**/*.png"], "fallthrough": true }],
   "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }] },

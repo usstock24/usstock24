@@ -209,5 +209,6 @@ cd us-market-watch && python3 -m http.server 8765
 - 草稿、連結和影片直接讀網站上的 `data/` 與 `videos/`，每天的製作流程不用另外送資料。改過的文字、發布紀錄和加密後的權杖存在 Worker 的 Durable Object。
 - 第一次部署：在終端機執行 `desk/設定發文網頁.sh`（登入 Cloudflare、設定登入密碼）。重跑等於換新密碼與金鑰，FB 和 Threads 要重新連接。只更新程式：`cd desk && npx wrangler@4.177.0 deploy`。
 - Threads 權杖 60 天到期，網頁每週自動更新。
+- 手機提醒：網頁上按「手機提醒」開啟（iPhone、iPad 要先加到主畫面）。Worker 每 5 分鐘檢查一次，Shorts 公開 10 分鐘後 FB 或 Threads 還沒發就通知，再過 30 分鐘提醒第二次，超過 4 小時不再提醒。
 - 測試：`python3 -B desk/test_desk.py`（假的 Facebook 和 Threads，不會真的發文）。
 - 使用發文網頁時，`THREADS_AUTO` 保持關閉，不然會和自動發文重複。
