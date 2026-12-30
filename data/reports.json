@@ -1,6 +1,150 @@
 {
-  "updatedAt": "2026-12-30T07:47:04+08:00",
+  "updatedAt": "2026-12-30T13:40:01+08:00",
   "reports": [
+    {
+      "slot": "2026-12-30T14:00:00+08:00",
+      "published": "2026-12-30T03:47:23Z",
+      "approx": false,
+      "source": "Yahoo",
+      "url": "https://finnhub.io/api/news?id=01391259be6c2cb77eeed7e908d0b64a47858a4f0eae07ebbf75a89e7f8bfbd3",
+      "title": "台股漲 0.78% 鴻海廣達卻收跌？",
+      "market": "台股加權指數今天收漲 0.78%，台積電收 2175 元、漲 1.64%，聯發科漲 1.22%；鴻海跌 1.53%、廣達跌 1.03%、日月光投控跌 1.15%。昨晚美股收跌，費城半導體指數跌 1.94%。",
+      "news": "據 Yahoo 報導，美股期貨在聯準會公布 12 月會議紀錄前走穩，投資人關注聯準會的利率動向；Investing.com 指出，美股前一晚已連續第二個交易日收跌。",
+      "tone": "中性",
+      "watch": "今晚聯準會將公布 12 月會議紀錄，觀察官員對未來升息速度的看法；那斯達克期貨目前漲 0.50%。",
+      "conclusion": "今天是台積電撐住大盤，多數權值股沒跟上。",
+      "narration": {
+        "intro": "台股收漲 0.78%，鴻海、廣達卻收跌。",
+        "market": "撐盤的是台積電，收 2175 元漲 1.64%，聯發科也漲 1.22%；鴻海跌 1.53%。",
+        "news": "昨晚費半跌 1.94%，可能拖累台股，今天權值股漲跌分歧。",
+        "watch": "今晚看聯準會 12 月會議紀錄，對升息速度怎麼說。",
+        "conclusion": "今天是台積電撐住大盤，多數權值股沒跟上。訂閱頻道，每天早上看懂美股怎麼影響台股。"
+      },
+      "quick": {
+        "dataTime": "12/30 13:40",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "台股收漲\n誰在撐盤？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "台股加權",
+                  "value": "+0.78%",
+                  "change": 0.78,
+                  "note": "今天收盤"
+                },
+                {
+                  "label": "台積電",
+                  "value": "+1.64%",
+                  "change": 1.64,
+                  "note": "今天收盤"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "台積電漲 1.64%\n鴻海跌 1.53%",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "台積電",
+                  "when": "今天收盤",
+                  "change": 1.64
+                },
+                {
+                  "name": "聯發科",
+                  "when": "今天收盤",
+                  "change": 1.22
+                },
+                {
+                  "name": "鴻海",
+                  "when": "今天收盤",
+                  "change": -1.53
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "費半昨晚跌\n權值股分歧",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "費城半導體",
+                  "value": "-1.94%",
+                  "change": -1.94,
+                  "note": "昨晚收盤"
+                },
+                {
+                  "label": "台股加權",
+                  "value": "+0.78%",
+                  "change": 0.78,
+                  "note": "今天收盤"
+                }
+              ],
+              "link": "接著開盤的台股"
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "今晚聯準會\n會議紀錄",
+            "visual": {
+              "kind": "line",
+              "label": "那斯達克 100 期貨 今天 13:30",
+              "value": 28159.5,
+              "digits": 0,
+              "unit": "點",
+              "change": 0.5,
+              "chart": {
+                "values": [
+                  26884.25,
+                  26015.0,
+                  26322.5,
+                  25987.25,
+                  25748.5,
+                  26249.0,
+                  27385.75,
+                  27370.6797,
+                  28177.5,
+                  27814.5,
+                  28142.5,
+                  28272.5,
+                  28184.75,
+                  28020.75,
+                  28159.5
+                ],
+                "level": 28020.75,
+                "note": "近 15 日走勢，最後一點是今天 13:30，虛線是前一次收盤價"
+              }
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "台積電撐住大盤\n多數權值股沒跟",
+            "visual": {
+              "kind": "end",
+              "label": "訂閱就能",
+              "title": "每天早上看懂美股",
+              "when": "怎麼影響台股"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-30-1400.mp4",
+      "videoSeconds": 34.1,
+      "youtube": {
+        "id": "k25bvu_ZoIM",
+        "url": "https://youtube.com/shorts/k25bvu_ZoIM",
+        "privacy": "private",
+        "publishAt": "2026-12-30T06:00:00Z",
+        "uploadedAt": "2026-12-30T05:41:59+00:00"
+      }
+    },
     {
       "slot": "2026-12-30T08:00:00+08:00",
       "published": "2026-12-29T21:19:53Z",
@@ -5456,34 +5600,6 @@
         "privacy": "private",
         "publishAt": "2026-12-11T19:00:00Z",
         "uploadedAt": "2026-12-11T18:48:59+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-12T02:00:00+08:00",
-      "published": "2026-12-11T16:23:03Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE15dE56NEt0ZENsY081YmJuaHhqdUlzQTFXaEg4Wmt6NWZOYzlSNklWWDM0NHVsblpsanp1aDNibDNUdnZDWFhDRmtyeDI0a21tdE9wc1lnZ3d3NTc5X25WckxmSnFxVUs4U1VwZ2dGblktWGZ2cFpyVktoTQ?oc=5",
-      "title": "油價重挫 5.88% 美股止跌回升",
-      "market": "美股盤中走揚，那斯達克綜合指數漲 1.21%、道瓊漲 0.36%、費城半導體指數漲 4.06%，標普 500 期貨交易中漲 0.67%；歐股已收盤，歐洲斯托克 50 跌 0.74%，盤中西德州原油期貨跌 5.88% 至每桶 77.09 美元。",
-      "news": "據路透報導，美股在油價大跌之際反彈；另據 CNBC 報導，芝加哥聯準銀行總裁古爾斯比（Goolsbee）擔心通膨正在惡化，點名服務業通膨與 AI 建設相關項目。",
-      "tone": "偏多",
-      "watch": "市場關注油價跌勢是否延續，若 10 年期公債殖利率續降，科技股的反彈力道可能延續。",
-      "narration": {
-        "intro": "台灣時間 2 點，市場快報。",
-        "market": "美股盤中走揚，那斯達克綜合指數漲 1.21%，道瓊漲 0.36%，費半漲 4.06%。同一時間，10 年期公債殖利率降到 4.88%，VIX 恐慌指數跌 10.71%。",
-        "news": "路透報導，美股這波回升與油價下滑同步出現。芝加哥聯準銀行總裁古爾斯比則警告，服務業與 AI 建設相關項目讓通膨正在惡化。",
-        "watch": "接下來看油價跌勢是否延續，若殖利率續降，科技股反彈力道可能延續。以上內容僅供參考，不構成投資建議。"
-      },
-      "theme": "數字看盤",
-      "video": "videos/2026-12-12-0200.mp4",
-      "videoSeconds": 52.3,
-      "youtube": {
-        "id": "fH5e6iCQym8",
-        "url": "https://youtube.com/shorts/fH5e6iCQym8",
-        "privacy": "private",
-        "publishAt": "2026-12-11T18:00:00Z",
-        "uploadedAt": "2026-12-11T17:49:37+00:00"
       }
     }
   ]
