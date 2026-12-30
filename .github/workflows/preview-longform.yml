@@ -8,6 +8,11 @@ on:
       now:
         description: "模擬的執行時間（台灣時間，留空＝現在）"
         required: false
+      style:
+        description: "平日版型（auto＝依日期）"
+        type: choice
+        options: [auto, new, old]
+        default: auto
       script_only:
         description: "只寫腳本，不念、不做影片（約 2 分鐘）"
         type: boolean
@@ -45,12 +50,12 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          ELEVENLABS_VOICE_ID: sZB4Q3GDBENMlfIYbV8M
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
           ELEVENLABS_MODEL: eleven_v4
           ELEVENLABS_TEMPO: "1.0"
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           NOW: ${{ inputs.now }}
-        run: python scripts/focus_longform.py ${NOW:+--now "$NOW"} --script try-focus.json --out preview/longform.mp4 ${{ inputs.script_only && '--script-only' || '' }}
+        run: python scripts/make_longform.py ${NOW:+--now "$NOW"} --style ${{ inputs.style }} --out preview/longform.mp4 ${{ inputs.script_only && '--script-only' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

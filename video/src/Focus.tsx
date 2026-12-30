@@ -7,7 +7,7 @@ import type {Bar} from './Covers';
 import type {Caption, Impact, IndexSeries, Mover} from './Longform';
 import {Arrow, Pct, setRedUp, tint} from './trend';
 
-// 新版平日長影片（1920×1080）：一支只講一件大事。配色與元件沿用 Longform。
+// 平日長影片「美股收盤總整理」（1920×1080）：一支只講一件大事。配色與元件沿用 Longform。
 type Scene = {key: string; frames: number; captions: Caption[]};
 type Hero = {name: string; change: number; price?: number; history: number[]; from: string; to: string; bars: Bar[]; code: string};
 export type FocusProps = {
@@ -18,7 +18,7 @@ export type FocusProps = {
   views: {heading: string; worry: string[]; hope: string[]; source: string};
   taiwan: {heading: string; points: string[]; impacts: Impact[]};
   briefs: {heading: string; point: string; source: string}[];
-  tonight: {points: string[]; takeaway: string};
+  tonight: {label: string; points: string[]; takeaway: string};
   scenes: Scene[]; greeting?: string; redUp?: boolean;
 };
 
@@ -88,12 +88,7 @@ const HookScene: React.FC<{props: FocusProps}> = ({props}) => {
         <div style={{...useEnter(10), fontSize: fit(question, 730, 112), fontWeight: 900, lineHeight: 1.28}}>{question.map((line, i) => <div key={i}>{line}</div>)}</div>
       </div>
       {chart && (
-        <div style={{...card, ...useEnter(4), padding: '32px 44px 44px'}}>
-          <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: 30, fontSize: 32, fontWeight: 700, color: C.muted}}>
-            <span>{hero.name}{hero.code && ` ${hero.code}`}</span><span style={{fontSize: 28, fontWeight: 600}}>近兩個月</span>
-          </div>
-          <Candles bars={hero.bars} width={806} height={480} shown={shown} />
-        </div>
+        <div style={useEnter(4)}><Candles bars={hero.bars} width={900} height={600} shown={shown} /></div>
       )}
     </div>
   );
@@ -224,7 +219,7 @@ const BriefsScene: React.FC<{props: FocusProps; active: number}> = ({props, acti
 
 const TonightScene: React.FC<{props: FocusProps}> = ({props}) => (
   <>
-    <Heading label="今晚看什麼" />
+    <Heading label={props.tonight.label} />
     <Points points={props.tonight.points} size={60} />
     <div style={{...card, ...useEnter(40), padding: '36px 48px', marginTop: 40, borderColor: C.blue}}>
       <div style={{fontSize: 36, fontWeight: 800, color: C.blue, marginBottom: 12}}>今天的結論</div>

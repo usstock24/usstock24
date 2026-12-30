@@ -1,14 +1,10 @@
-#!/usr/bin/env python3
-"""新版平日長影片（樣片）：一支只講一件大事，約 4 分半。
+"""平日長影片「美股收盤總整理」的新版（2026-12-31 起）：一支只講一件大事，約 4 分半。
 
 開場直接講重點 → 行情 15 秒帶過 → 今天的主題（發生什麼事、為什麼、不同看法）→ 和台股的關係 → 三則快訊 → 今晚看什麼。
-資料收集、數字核對、配音與合成都沿用 make_longform.py。
-
-用法：python scripts/focus_longform.py --now 2026-12-30T06:53:00+08:00 --out preview/longform.mp4 [--script-only]
+由 make_longform.py 呼叫；資料收集、數字核對、配音、合成與上傳都沿用那邊的程式。
 """
 from __future__ import annotations
 
-import argparse
 import json
 import re
 import sys
@@ -88,20 +84,46 @@ FIELDS = """這支影片的重點是「一支只講一件大事」。先從資�
 source 寫消息來源（例如 Yahoo、路透）。全片旁白合計約 1100 到 1280 字，同一件事只講一次。"""
 
 
-def system_prompt() -> str:
+# 台股休市（週六、台灣假日）或今晚美股不開盤時，補在欄位說明後面，優先於上面的規定
+TAIWAN_CLOSED = """
+
+今天台股休市，以下規定優先於上面的欄位說明：
+- 不要說「今天台股」「台股今天」「今天可能影響台灣」。taiwan 改講台股下一個交易日開盤後，可能受影響的公司或族群，heading 也要符合這個意思（例如「台股開市後留意什麼」）。"""
+US_CLOSED = """
+
+今晚美股休市，以下規定優先於上面的欄位說明：
+- 不要說「今晚」要看什麼。tonight 改講美股下一個交易日之前值得留意的 1 到 2 件事（只用資料中出現的，資料沒有明確日期就不要說日期）。"""
+
+
+def us_tonight(now: datetime) -> bool:
+    """今晚美股有沒有開盤。"""
+    return g.calendar(g.US_CALENDAR).is_session(now.astimezone(lf.TAIPEI).date().isoformat())
+
+
+def system_prompt(now: datetime) -> str:
     return ("你是台灣財經 YouTube 頻道「美股觀測站 24H」的主編，負責平日早上 7:30 的橫式影片「美股收盤總整理」。\n"
             "這是一支四分半鐘的影片，觀眾是台灣的上班族投資人，早上通勤時收看。說話像一個懂市場的朋友在解釋，清楚、不誇張。\n\n"
-            + lf.RULES + compare.RULES + "\n\n" + FIELDS)
+            + lf.RULES + compare.RULES + "\n\n" + FIELDS
+            + ("" if lf.taiwan_open(now) else TAIWAN_CLOSED) + ("" if us_tonight(now) else US_CLOSED))
 
 
-def ask(source: str, heroes: list[str], feedback: str | None) -> dict:
+def recent_titles(now: datetime) -> list[str]:
+    """最近三支長影片的標題，避免連著問同一個問題。"""
+    today = now.astimezone(lf.TAIPEI).date().isoformat()
+    return [f"{v['date']}｜{v['title']}" for v in lf.read_longform()["videos"] if v["date"] < today][:3]
+
+
+def ask(source: str, heroes: list[str], feedback: str | None, now: datetime) -> dict:
     import anthropic
 
     content = f"{source}\n\n## 可用的主角\n{'、'.join(heroes)}"
+    if titles := recent_titles(now):
+        content += ("\n\n## 最近幾支影片的標題\n" + "\n".join(titles)
+                    + "\n可以選同一家公司，但要有新的消息、問不同的問題；標題裡的數字是前幾天的，不要使用。")
     if feedback:
         content += f"\n\n## 上一版未通過檢查，請修正\n{feedback}"
     with anthropic.Anthropic().beta.messages.stream(
-        model=g.MODEL, max_tokens=24000, system=system_prompt(), messages=[{"role": "user", "content": content}],
+        model=g.MODEL, max_tokens=24000, system=system_prompt(now), messages=[{"role": "user", "content": content}],
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
     ) as stream:
@@ -120,7 +142,7 @@ def narration_parts(script: dict, now: datetime | None = None) -> list[tuple[str
     return [(key, text.strip()) for key, text in parts]
 
 
-def validate(script: dict, source: str, data: dict) -> list[str]:
+def validate(script: dict, source: str, data: dict, now: datetime) -> list[str]:
     problems, changes = [], data["changes"]
     if script["hero"] not in changes:
         problems.append(f"hero「{script['hero']}」不在可用的主角清單裡")
@@ -186,6 +208,10 @@ def validate(script: dict, source: str, data: dict) -> list[str]:
     for field, text in texts.items():
         if found := re.search(r"資料(?:裡|未|沒|顯示|中(?!心))|沒有?看到", text):
             problems.append(f"{field} 寫了「{found.group()}」，請改成直接講事實，不要用「沒看到消息」當理由")
+    for closed, pattern, word in ((not lf.taiwan_open(now), r"今天[^，。]{0,8}台(?:股|灣)|台股今天", "今天台股休市"), (not us_tonight(now), "今晚", "今晚美股休市")):
+        for field, text in {**texts, "taiwan.heading": script["taiwan"]["heading"]}.items():
+            if closed and (found := re.search(pattern, text)):
+                problems.append(f"{field} 寫了「{found.group()}」，但{word}，請改掉")
     allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED
     for field, text in texts.items():
         for level in lf.LEVEL.findall(text):
@@ -229,8 +255,8 @@ def build_script(now: datetime) -> tuple[dict, dict]:
     source, data = gather(now)
     feedback = None
     for attempt in range(lf.SCRIPT_ATTEMPTS):
-        script = ask(source, list(data["changes"]), feedback)
-        problems = validate(script, source, data)
+        script = ask(source, list(data["changes"]), feedback, now)
+        problems = validate(script, source, data, now)
         if not problems:
             return script, data
         print(f"第 {attempt + 1} 次腳本未通過：", *problems, sep="\n  - ", file=sys.stderr)
@@ -269,15 +295,20 @@ def hero_card(name: str, data: dict) -> dict:
     return card
 
 
+def tonight_label(now: datetime) -> str:
+    return "今晚看什麼" if us_tonight(now) else "接下來看什麼"
+
+
 def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path) -> tuple[float, list[dict]]:
     props = {key: script[key] for key in ("title", "question", "what", "why", "views", "taiwan", "briefs", "tonight")}
     props.update(hero=hero_card(script["hero"], data), series=data["series"], marketLabel=data["marketLabel"],
                  indices=data["indices"], movers=data["movers"])
+    props["tonight"] = {**script["tonight"], "label": tonight_label(now)}
     return lf.compose(narration_parts(script, now), props, now, out, thumb, "Focus", "FocusThumb", GROUPS)
 
 
-def chapters(script: dict, scenes: list[dict]) -> list[tuple[int, str]]:
-    names = {"hook": "今天的重點", "indices": "四大指數與個股", "tonight": "今晚看什麼", "brief0": "其他三則快訊",
+def chapters(script: dict, scenes: list[dict], now: datetime) -> list[tuple[int, str]]:
+    names = {"hook": "今天的重點", "indices": "四大指數與個股", "tonight": tonight_label(now), "brief0": "其他三則快訊",
              **{key: script[key]["heading"] for key in ("what", "why", "views", "taiwan")}}
     out, frame = [], 0
     for scene in scenes:
@@ -287,33 +318,22 @@ def chapters(script: dict, scenes: list[dict]) -> list[tuple[int, str]]:
     return out
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--now")
-    parser.add_argument("--out", type=Path, default=ROOT / "preview" / "longform.mp4")
-    parser.add_argument("--script", type=Path, help="直接用這份稿子，不重新寫")
-    parser.add_argument("--script-only", action="store_true")
-    args = parser.parse_args()
-    args.out = args.out.resolve()
-    g.load_env_file()
-    now = datetime.fromisoformat(args.now) if args.now else datetime.now(lf.TAIPEI)
-    if args.script:
-        source, data = gather(now)
-        script = json.loads(args.script.read_text(encoding="utf-8"))
-        if problems := validate(script, source, data):
-            print("提醒，稿子和現在的資料有出入：", *problems, sep="\n  - ", file=sys.stderr)
-    else:
-        script, data = build_script(now)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.with_suffix(".json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
-    sizes = {key: len(text) for key, text in narration_parts(script)}
-    print("各段字數：", sizes, "合計：", sum(sizes.values()))
-    if args.script_only:
-        return
-    seconds, scenes = render(script, data, now, args.out, args.out.with_suffix(".png"))
-    print("章節：", " / ".join(f"{t // 60}:{t % 60:02d} {name}" for t, name in chapters(script, scenes)))
-    print(f"長影片完成：{args.out}（{seconds / 60:.1f} 分鐘）")
+def as_article(script: dict) -> dict:
+    """轉成 make_longform.py 稿子的欄位，網站文章頁、YouTube 說明與 data/longform.json 都用這一份。"""
+    def section(part: dict, points: list[str]) -> dict:
+        return {"heading": part["heading"], "source": part["source"], "points": points, "narration": part["narration"]}
 
-
-if __name__ == "__main__":
-    main()
+    what, why, views, taiwan = (script[key] for key in ("what", "why", "views", "taiwan"))
+    return {
+        "title": script["title"],
+        "intro": re.sub(r"這裡是美股觀測站[，。]?", "", script["hook"]),
+        "indices": script["indices"],
+        "stocks": "",
+        "news": [section(what, what["points"]),
+                 section(why, [f"{f['label']}：{f['value']}" for f in why["figures"]] + why["points"]),
+                 section(views, [f"擔心：{t}" for t in views["worry"]] + [f"樂觀：{t}" for t in views["hope"]])],
+        "taiwan": {"heading": taiwan["heading"], "source": "綜合整理", "points": taiwan["points"], "narration": taiwan["narration"],
+                   "impacts": [{"name": i["name"], "direction": i["direction"]} for i in taiwan["impacts"]]},
+        "more": [section(b, [b["point"]]) for b in script["briefs"]],
+        "closing": script["tonight"]["narration"],
+    }

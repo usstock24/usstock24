@@ -16,9 +16,9 @@ export const Candles: React.FC<{bars: Bar[]; width: number; height: number; coun
   const rows = bars.slice(-count);
   const hi = Math.max(...rows.map((b) => b[2])), lo = Math.min(...rows.map((b) => b[3]));
   const y = (v: number) => (hi - v) / (hi - lo) * height;
-  const right = 74;
+  const tag = Math.max(72, `${Math.round(rows[rows.length - 1][4])}`.length * 15 + 16), right = tag + 2;
   const step = (width - right) / rows.length;
-  const unit = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => (hi - lo) / s <= 5) ?? 1000;
+  const unit = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((s) => (hi - lo) / s <= 5) ?? 5000;
   const ticks = Array.from({length: 12}, (_, i) => (Math.ceil(lo / unit) + i) * unit).filter((v) => v < hi);
   const last = rows[rows.length - 1];
   const paint = (up: boolean) => tint(up ? 1 : -1);
@@ -39,8 +39,8 @@ export const Candles: React.FC<{bars: Bar[]; width: number; height: number; coun
           </g>
         );
       })}
-      <rect x={width - right + 8} y={y(last[4]) - 20} width={72} height={40} rx={6} fill={paint(last[4] >= last[1])} />
-      <text x={width - right + 44} y={y(last[4]) + 9} textAnchor="middle" fontSize={25} fontWeight={800} fill="#fff" fontFamily={FONT}>{Math.round(last[4])}</text>
+      <rect x={width - right + 8} y={y(last[4]) - 20} width={tag} height={40} rx={6} fill={paint(last[4] >= last[1])} />
+      <text x={width - right + 8 + tag / 2} y={y(last[4]) + 9} textAnchor="middle" fontSize={25} fontWeight={800} fill="#fff" fontFamily={FONT}>{Math.round(last[4])}</text>
     </svg>
   );
 };
@@ -72,22 +72,9 @@ const Left: React.FC<{p: FocusProps}> = ({p}) => (
 );
 
 // 右側是主角近兩個月的 K 線；拿不到股價時只放文字。
-export const CoverPlain: React.FC<FocusProps> = (p) => (setRedUp(p.redUp), (
+export const FocusThumb: React.FC<FocusProps> = (p) => (setRedUp(p.redUp), (
   <AbsoluteFill style={{background: BACKGROUND, color: C.ink, fontFamily: FONT}}>
     <Top p={p} /><Left p={p} />
     {p.hero.bars.length > 1 && <div style={{position: 'absolute', right: 56, top: 186}}><Candles bars={p.hero.bars} width={590} height={400} /></div>}
-  </AbsoluteFill>
-));
-export const CoverCard: React.FC<FocusProps> = (p) => (setRedUp(p.redUp), (
-  <AbsoluteFill style={{background: BACKGROUND, color: C.ink, fontFamily: FONT}}>
-    <Top p={p} /><Left p={p} />
-    {p.hero.bars.length > 1 && (
-      <div style={{position: 'absolute', right: 56, top: 150, background: '#fff', border: `2px solid ${C.line}`, borderRadius: 28, boxShadow: '0 12px 34px rgba(74,143,209,.16)', padding: '28px 34px 34px'}}>
-        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 26, fontSize: 28, fontWeight: 700, color: C.muted}}>
-          <span>{p.hero.name}{p.hero.code && ` ${p.hero.code}`}</span><span style={{fontSize: 24, fontWeight: 600}}>近兩個月</span>
-        </div>
-        <Candles bars={p.hero.bars} width={530} height={350} />
-      </div>
-    )}
   </AbsoluteFill>
 ));

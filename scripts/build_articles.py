@@ -158,7 +158,7 @@ def article_page(article: dict, newer: dict | None, older: dict | None) -> str:
     body.append(f'<h2>{"上週" if weekly else ""}大型股漲跌</h2><table><thead><tr><th scope="col">個股</th>'
                 f'<th scope="col">收盤（美元）</th><th scope="col">{"上週漲跌" if weekly else "當日漲跌"}</th></tr></thead>'
                 f'<tbody>{rows}</tbody></table>' + paragraphs(article["stocksText"]))
-    for section in [*article["news"], article["taiwan"]]:
+    for section in [*article["news"], article["taiwan"], *article.get("more", [])]:  # more：新版影片的三則快訊
         if section is article["taiwan"] and article.get("calendar"):
             body.append(calendar_table(article["calendar"]) + paragraphs(article.get("calendarText", "")))
         points = "".join(f"<li>{escape(p)}</li>" for p in section["points"])
@@ -287,6 +287,8 @@ def save_article(script: dict, data: dict, record: dict, now: datetime) -> Path:
         "stocksText": script["stocks"], "news": [{**s, "impacts": [{"name": i["name"], "direction": i["direction"]} for i in s.get("impacts", [])]} for s in script["news"]],
         "taiwan": script["taiwan"], "closing": script["closing"],
     }
+    if script.get("more"):
+        article["more"] = script["more"]
     if data.get("calendar"):
         article["calendar"], article["calendarText"] = data["calendar"], script.get("calendar", "")
     if record.get("youtube"):

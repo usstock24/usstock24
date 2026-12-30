@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""每日橫式長影片（16:9，約 5～8 分鐘）：週二到週六「美股收盤總整理」、週日「美股一週回顧」。
+"""每日橫式長影片（16:9）：週二到週六「美股收盤總整理」（FOCUS_FROM 起用 focus_longform.py 的新版，約 4 分半）、週日「美股一週回顧」。
 
 流程：
 1. 收集資料：美股四大指數近 2 個月走勢（data/market.json）、個股當日漲跌、全球行情、
@@ -51,6 +51,7 @@ KEEP_LONGFORM = 30           # 網站保留最近幾支
 DAILY_WINDOWS = [((6, 52), (7, 30)), ((7, 45), (9, 0))]
 PUBLISH_TIME = (7, 30)       # 預約公開時間（台灣時間）
 FPS = 30
+FOCUS_FROM = "2026-12-31"     # 這天起，平日的收盤總整理改用新版（focus_longform.py，一支只講一件大事）；改成 None 就回到舊版
 WEEKDAYS = "一二三四五六日"
 INDEX_NAMES = ["標普 500", "那斯達克", "道瓊", "費城半導體"]  # 與 data/market.json 的 indexHistory 順序相同
 SCRIPT_ATTEMPTS = 5
@@ -632,14 +633,54 @@ def not_expected(now: datetime) -> str | None:
     return None
 
 
-def publish_daily(script: dict, data: dict, now: datetime, out: Path, thumb: Path, seconds: float, scenes: list[dict],
+def use_focus(now: datetime, kind: str, style: str = "auto") -> bool:
+    if kind != "daily" or style == "old":
+        return False
+    return style == "new" or bool(FOCUS_FROM) and now.astimezone(TAIPEI).date().isoformat() >= FOCUS_FROM
+
+
+def produce(now: datetime, kind: str, out: Path, thumb: Path, style: str = "auto", given: dict | None = None,
+            script_only: bool = False) -> tuple[dict, dict, float, list[tuple[int, str]]]:
+    """寫稿、念稿、做影片。回傳（文章與上傳用的稿子、資料、秒數、章節）。given：直接用這份稿子，新舊版看它的欄位。
+    新版做不出來（稿子一直不合格、畫面出錯）就改用舊版，當天才不會沒有影片；行情對不上則兩版都不做。"""
+    if "hook" in given if given else use_focus(now, kind, style):
+        import focus_longform as focus
+        try:
+            script, data = (given, focus.gather(now)[1]) if given else focus.build_script(now)
+            save_script(out, script, focus.narration_parts(script, now))
+            if script_only:
+                return focus.as_article(script), data, 0, []
+            seconds, scenes = focus.render(script, data, now, out, thumb)
+            return focus.as_article(script), data, seconds, focus.chapters(script, scenes, now)
+        except g.ReportError:
+            raise
+        except Exception as error:  # noqa: BLE001
+            if given or style == "new":
+                raise
+            print(f"警告：新版長影片做不出來（{type(error).__name__}：{error}），今天改用舊版。", file=sys.stderr)
+            alert.add("長影片改用舊版", f"今天的長影片照常發布，但新版做不出來，改用舊版。\n\n原因：{type(error).__name__}：{error}")
+    script, data = (given, collect(now, kind)[1]) if given else build_script(now, kind)
+    save_script(out, script, narration_parts(script))
+    if script_only:
+        return script, data, 0, []
+    seconds, scenes = render(script, data, now, out, thumb)
+    return script, data, seconds, chapters(script, scenes, kind)
+
+
+def save_script(out: Path, script: dict, parts: list[tuple[str, str]]) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.with_suffix(".json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
+    sizes = {key: len(text) for key, text in parts}
+    print("各段字數：", sizes, "合計：", sum(sizes.values()))
+
+
+def publish_daily(script: dict, data: dict, now: datetime, out: Path, thumb: Path, seconds: float, marks: list[tuple[int, str]],
                   notify: bool = True, kind: str = "daily") -> None:
     import upload_youtube as up
     from datetime import timezone
 
     local = now.astimezone(TAIPEI)
     publish = local.replace(hour=PUBLISH_TIME[0], minute=PUBLISH_TIME[1], second=0, microsecond=0)
-    marks = chapters(script, scenes, kind)
     record = {"date": local.date().isoformat(), "series": KINDS[kind], "title": script["title"], "summary": script["intro"],
               "seconds": round(seconds), "chapters": [[t, name] for t, name in marks],
               "publishAt": publish.isoformat()}
@@ -665,8 +706,9 @@ def main() -> None:
     parser.add_argument("--script-only", action="store_true")
     parser.add_argument("--daily", action="store_true", help="排程用：該做才做，做好上傳 YouTube 並更新網站資料")
     parser.add_argument("--force", action="store_true", help="與 --daily 一起用：不看時間與是否做過")
-    parser.add_argument("--script", type=Path, help="與 --daily 一起用：直接用這份檢查過的稿子（試做產生的 longform.json），不重新寫稿")
+    parser.add_argument("--script", type=Path, help="直接用這份檢查過的稿子（試做產生的 longform.json），不重新寫稿")
     parser.add_argument("--no-notify", action="store_true", help="上傳時不通知訂閱者（重新製作時用）")
+    parser.add_argument("--style", choices=["auto", "new", "old"], default="auto", help="平日版型：auto 依日期、new 新版、old 舊版")
     parser.add_argument("--kind", choices=list(KINDS), help="指定類型（預設依星期：週日一週回顧、其他收盤總整理）")
     args = parser.parse_args()
     args.out = args.out.resolve()  # Remotion 在 video/ 底下執行，路徑要用絕對路徑
@@ -681,24 +723,17 @@ def main() -> None:
         with tempfile.TemporaryDirectory(prefix="longform-out-") as tmp_name:
             check_market(now)  # 日期連續；collect() 會再和第二個來源核對
             out, thumb = Path(tmp_name) / "longform.mp4", Path(tmp_name) / "thumb.png"
-            if args.script:
-                script, data = json.loads(args.script.read_text(encoding="utf-8")), collect(now, kind)[1]
-            else:
-                script, data = build_script(now, kind)
-            seconds, scenes = render(script, data, now, out, thumb)
+            given = json.loads(args.script.read_text(encoding="utf-8")) if args.script else None
+            script, data, seconds, marks = produce(now, kind, out, thumb, args.style, given)
             print(f"長影片完成（{KINDS[kind]}，{seconds / 60:.1f} 分鐘）：{script['title']}")
-            publish_daily(script, data, now, out, thumb, seconds, scenes, notify=not args.no_notify, kind=kind)
+            publish_daily(script, data, now, out, thumb, seconds, marks, notify=not args.no_notify, kind=kind)
         return
-    script, data = build_script(now, kind)
     print(f"類型：{KINDS[kind]}")
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.with_suffix(".json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
-    sizes = {key: len(text) for key, text in narration_parts(script)}
-    print("各段字數：", sizes, "合計：", sum(sizes.values()))
+    given = json.loads(args.script.read_text(encoding="utf-8")) if args.script else None
+    _, _, seconds, marks = produce(now, kind, args.out, args.out.with_suffix(".png"), args.style, given, args.script_only)
     if args.script_only:
         return
-    seconds, scenes = render(script, data, now, args.out, args.out.with_suffix(".png"))
-    print("章節：", " / ".join(f"{t // 60}:{t % 60:02d} {name}" for t, name in chapters(script, scenes, kind)))
+    print("章節：", " / ".join(f"{t // 60}:{t % 60:02d} {name}" for t, name in marks))
     print(f"長影片完成：{args.out}（{seconds / 60:.1f} 分鐘）")
 
 
