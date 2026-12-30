@@ -4,16 +4,16 @@ import {Greeting, Logo} from './Brand';
 import {Arrow, Pct, setRedUp, tint} from './trend';
 
 // 橫式長影片（1920×1080）：每日美股收盤總整理。配色與網站、Shorts 相同。
-const C = {bg: '#f6fbff', panel: '#ffffff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689', blue: '#e8703f'};
-const SHADOW = '0 8px 24px rgba(74,143,209,0.12)';
-const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif';
+export const C = {bg: '#f6fbff', panel: '#ffffff', line: '#dceaf5', ink: '#23384a', muted: '#5f7689', blue: '#e8703f'};
+export const SHADOW = '0 8px 24px rgba(74,143,209,0.12)';
+export const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif';
 
-type Caption = {text: string; from: number; to: number};
+export type Caption = {text: string; from: number; to: number};
 type Scene = {key: string; frames: number; captions: Caption[]};
-type Impact = {name: string; direction: 'up' | 'down' | 'unknown'; change?: number}; // change＝實際漲跌幅，沒有行情就不顯示
+export type Impact = {name: string; direction: 'up' | 'down' | 'unknown'; change?: number}; // change＝實際漲跌幅，沒有行情就不顯示
 type Section = {heading: string; source: string; points: string[]; impacts?: Impact[]};
-type IndexSeries = {name: string; close: number; change: number; history: number[]; dates: string[]};
-type Mover = {code: string; name: string; price: number; change: number};
+export type IndexSeries = {name: string; close: number; change: number; history: number[]; dates: string[]};
+export type Mover = {code: string; name: string; price: number; change: number};
 // 本週重點行事曆：一天一張卡，事件依台灣時間排列。forecast／previous 只有經濟數據才有。
 type CalendarEvent = {kind: '數據' | '聯準會' | '財報' | '台灣' | '休市'; title: string; time?: string; forecast?: string; previous?: string; star?: boolean};
 type CalendarDay = {date: string; weekday: string; events: CalendarEvent[]};
@@ -37,7 +37,7 @@ export type LongformProps = {
 };
 
 
-const useEnter = (delay = 0) => {
+export const useEnter = (delay = 0) => {
   const frame = useCurrentFrame();
   const p = interpolate(frame - delay, [0, 16], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic),
@@ -45,7 +45,7 @@ const useEnter = (delay = 0) => {
   return {opacity: p, transform: `translateY(${(1 - p) * 30}px)`};
 };
 
-const Heading: React.FC<{label: string; sub?: string}> = ({label, sub}) => {
+export const Heading: React.FC<{label: string; sub?: string}> = ({label, sub}) => {
   const style = useEnter(0);
   return (
     <div style={{...style, display: 'flex', alignItems: 'baseline', gap: 24, marginBottom: 44}}>
@@ -57,7 +57,7 @@ const Heading: React.FC<{label: string; sub?: string}> = ({label, sub}) => {
 };
 
 // 指數走勢小圖：近 2 個月收盤，畫出的長度隨時間展開。
-const Spark: React.FC<{series: IndexSeries; delay: number}> = ({series, delay}) => {
+export const Spark: React.FC<{series: IndexSeries; delay: number}> = ({series, delay}) => {
   const frame = useCurrentFrame();
   const w = 360, h = 130;
   const lo = Math.min(...series.history), hi = Math.max(...series.history);
@@ -124,7 +124,7 @@ const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
 
 // 這則新聞可能影響的個股或大盤：左邊外框標籤是推估（▲ 可能漲／▼ 可能跌），右邊是已經發生的漲跌幅（昨／上週），看不準的標灰色「受影響」。
 const INDEX_EN: Record<string, string> = {'標普 500': 'S&P 500', '那斯達克': 'Nasdaq', '道瓊': 'Dow Jones', '費城半導體': 'SOX'};
-const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: string}> = ({impacts, delay, changeLabel}) => (
+export const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: string}> = ({impacts, delay, changeLabel}) => (
   <div style={{...useEnter(delay), background: '#fff', border: `3px solid ${C.line}`, borderRadius: 28, padding: '22px 34px 20px'}}>
     <div style={{fontSize: 38, fontWeight: 800, color: C.blue, marginBottom: 8}}>可能影響</div>
     {impacts.map(({name, direction, change}, i) => {
@@ -290,7 +290,7 @@ const SceneBody: React.FC<{scene: Scene; props: LongformProps}> = ({scene, props
   return <PointsScene section={props.news[index]} label={`重點新聞 ${index + 1}／${props.news.length}`} changeLabel={props.changeLabel} />;
 };
 
-const Captions: React.FC<{captions: Caption[]}> = ({captions}) => {
+export const Captions: React.FC<{captions: Caption[]}> = ({captions}) => {
   const frame = useCurrentFrame();
   const current = captions.find((c) => frame >= c.from && frame < c.to);
   if (!current) return null;

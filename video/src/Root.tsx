@@ -3,6 +3,7 @@ import {Composition, Still} from 'remotion';
 import {Avatar, Banner, FacebookCover, Favicon, Share} from './Brand';
 import {Report, ReportProps, sampleProps} from './Report';
 import {QuickShort, QuickShortProps} from './QuickShort';
+import {Focus, FocusProps, FocusThumb} from './Focus';
 import {Longform, LongformProps, LongThumb, longformSample} from './Longform';
 
 export const FPS = 30;
@@ -37,6 +38,19 @@ export const RemotionRoot: React.FC = () => (
     durationInFrames={30 * FPS}
     defaultProps={{slotLabel: '', series: '', dataTime: '', scenes: []} as QuickShortProps}
     calculateMetadata={({props}: {props: QuickShortProps}) => ({
+      durationInFrames: Math.max(1, props.scenes.reduce((sum, scene) => sum + scene.frames, 0)),
+    })}
+  />
+  <Still id="FocusThumb" component={FocusThumb} width={1280} height={720} defaultProps={{hero: {history: []}, question: []} as unknown as FocusProps} />
+  <Composition
+    id="Focus"
+    component={Focus}
+    width={1920}
+    height={1080}
+    fps={FPS}
+    durationInFrames={60 * FPS}
+    defaultProps={{scenes: []} as unknown as FocusProps}
+    calculateMetadata={({props}: {props: FocusProps}) => ({
       durationInFrames: Math.max(1, props.scenes.reduce((sum, scene) => sum + scene.frames, 0)),
     })}
   />

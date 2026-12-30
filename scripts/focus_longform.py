@@ -52,26 +52,29 @@ SCHEMA = obj(
     views=obj(heading=TEXT, worry=TEXTS, hope=TEXTS, source=TEXT, narration=TEXT),
     taiwan=obj(heading=TEXT, points=TEXTS, impacts={"type": "array", "items": IMPACT}, narration=TEXT),
     briefs={"type": "array", "items": obj(heading=TEXT, point=TEXT, source=TEXT, narration=TEXT)},
-    tonight=obj(points=TEXTS, narration=TEXT),
+    tonight=obj(points=TEXTS, takeaway=TEXT, narration=TEXT),
 )
 
 FIELDS = """這支影片的重點是「一支只講一件大事」。先從資料裡選出昨晚美股最值得講的一件事當主題，條件依序是：
-1. 有一檔知名個股或一個指數明顯漲跌，而且資料裡找得到原因。2. 台灣投資人會關心。3. 資料夠多，講得出原因和不同看法。
+1. 漲跌幅夠大：優先選大型股當日漲跌幅最大的前三名，或整個族群、指數的大動作；漲跌不到 2% 的個股，除非消息非常重大，不要當主題。
+2. 和台灣的產業直接有關（半導體、記憶體、AI 伺服器、蘋果供應鏈等），講得出會影響哪些台灣公司。
+3. 資料裡找得到原因和具體數字，講得出不同看法，而且問題能在影片裡給出清楚的答案。
+第一名的個股有原因可講時就選它；沒有才往下選。主題選定後，what、why、views 都只講這個主題，其他公司的新聞放 briefs。
 
 觀眾多半只看前兩分半鐘，所以重點放前面，不要賣關子，不要說「我們馬上來看」「第一則來看」這類空話。每一句都要有新資訊。
 
 各欄位：
-- title：影片標題，26 字以內，寫成一個完整、看得懂的問句或「事件＋問句」，只講這個主題，不要用空格把好幾件事串在一起。要有公司或指數名稱，有明顯漲跌就寫出漲跌幅。例如「輝達為什麼大跌 5.21%？大客戶開始找別人了嗎」。問的問題影片裡一定要回答到，不可以誇大。
+- title：影片標題，26 字以內，寫成一個完整、看得懂的問句或「事件＋問句」，只講這個主題，不要用空格把好幾件事串在一起。要有公司或指數名稱，有明顯漲跌就寫出漲跌幅。例如「輝達為什麼大跌 5.21%？大客戶開始找別人了嗎」。問的問題影片裡一定要給出清楚的答案（不要問「影響多大」這種最後只能說看不出來的問題），不可以誇大。
 - hero：這個主題的主角，只能從「可用的主角」清單照抄一個名稱。
 - question：封面上的大字問句，1 到 2 行，每行 8 字以內，和 title 呼應但更短，例如 ["大客戶", "要跑了？"]。不要放數字（漲跌幅會自動顯示）。
 - hook（開場，50～80 字）：第一句直接講主角發生什麼事和漲跌幅，接著講為什麼值得關心，最後一句是「這裡是美股觀測站，」加上今天要回答的問題。不要說早安、不要報日期。
 - indices（行情，60～95 字）：用一兩句講完四大指數昨晚的漲跌幅（四個都要講），再用一句話說整體氣氛。不要講其他數字。
 - what（發生什麼事，130～200 字）：把事情說清楚：誰、做了什麼、市場怎麼反應。heading 14 字以內；points 2 到 3 條，每條 18 字以內。
-- why（為什麼、影響多大，150～230 字）：解釋原因，用一般人聽得懂的話講明白背後的道理，專有名詞第一次出現要用半句話解釋。figures 放 1 到 3 個最關鍵的數字：value 是數字（照抄資料，例如「3%～8%」），label 是 10 字以內的說明；不要放主角當天的漲跌幅（畫面已經有）。points 1 到 2 條，每條 18 字以內。
+- why（為什麼、影響多大，150～230 字）：解釋原因，用一般人聽得懂的話講明白背後的道理，專有名詞第一次出現要用半句話解釋。figures 放 1 到 3 個最關鍵的數字：value 是數字（照抄資料，例如「3%～8%」），label 是 10 字以內的說明；不要放主角當天的漲跌幅（畫面已經有），也不要放和主題沒有直接關係的數字（例如公債殖利率）。points 1 到 2 條，每條 18 字以內。
 - views（不同看法，130～200 字）：資料裡看法偏空和偏多的理由都要講，說清楚是誰的看法；資料只有單邊看法時，另一邊可以寫資料裡相關的事實（例如需求仍在成長），不要自己編。worry（擔心的理由）和 hope（樂觀的理由）各 1 到 2 條，每條 16 字以內。最後用一句話回答 title 的問題；答案還不確定就老實說還看不出來，以及要看什麼才知道。
 - taiwan（跟台股的關係，170～250 字）：這個主題和昨晚的美股，今天可能影響台灣哪些公司或族群、為什麼。heading 14 字以內；points 2 條，每條 18 字以內。impacts 放 2 到 3 個可能受影響的台灣個股或大盤（大盤寫「加權指數」），旁白要有提到，8 字以內；direction 依新聞推估，up 可能漲、down 可能跌、unknown 看不準；reason 寫理由（不會顯示）。只能講資料裡有的公司，或大家都知道做同一種產品的台灣公司（例如記憶體的南亞科、華邦電），不要牽強。
 - briefs：剛好 3 則，主題以外最重要的新聞，每則 55～80 字，直接講發生什麼事和為什麼重要。heading 12 字以內，point 20 字以內。
-- tonight（今晚看什麼，90～140 字）：今晚到明天值得留意的 1 到 2 件事，最後一句總結今天的主題。points 2 條，每條 20 字以內。資料沒有明確時間就不要說時間。影片會自動加上免責聲明與訂閱口播，不必寫。
+- tonight（今晚看什麼，90～140 字）：今晚到明天值得留意的 1 到 2 件事，最後一句總結今天的主題。points 2 條，每條 20 字以內。takeaway 是畫面上的一句話結論，直接回答 title 的問題，34 字以內。資料沒有明確時間就不要說時間。影片會自動加上免責聲明與訂閱口播，不必寫。
 
 source 寫消息來源（例如 Yahoo、路透）。全片旁白合計約 1100 到 1350 字。"""
 
@@ -158,6 +161,7 @@ def validate(script: dict, source: str, data: dict) -> list[str]:
     lines("views.hope", script["views"]["hope"], (1, 2), 20)
     lines("taiwan.points", script["taiwan"]["points"], (2, 2), 22)
     lines("tonight.points", script["tonight"]["points"], (2, 2), 24)
+    lines("tonight.takeaway", [script["tonight"]["takeaway"]], (1, 1), 38)
     lines("heading", [script[k]["heading"] for k in ("what", "why", "views", "taiwan")], (4, 4), 16)
     lines("briefs.heading", [b["heading"] for b in script["briefs"]], (3, 3), 15)
     lines("briefs.point", [b["point"] for b in script["briefs"]], (3, 3), 24)
@@ -210,7 +214,7 @@ def hero_card(name: str, data: dict) -> dict:
         market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
         code, price = next((row[0], row[2]) for row in market["stocks"] if row[1] == name)
         card["price"] = price
-        symbol = next((s[3] for s in update_market.STOCKS if s[0] == code), code)
+        symbol = next((s[3] for s in update_market.SHARES if s[0] == code), code)
         try:
             bars, _ = update_market.daily_bars(symbol, "3mo")
             rows = [(bar[0], bar[4]) for bar in bars][-HISTORY_DAYS:]

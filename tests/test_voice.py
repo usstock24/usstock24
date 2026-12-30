@@ -49,9 +49,11 @@ class Voice(unittest.TestCase):
         part = {"heading": "a", "source": "b", "points": [], "narration": "測試。"}
         script = {"title": "t", "intro": "早安。", "indices": "一。", "stocks": "二。", "news": [], "taiwan": part, "closing": "三。"}
 
+        data = {"kind": "daily", "series": "", "marketLabel": "", "moversLabel": "", "indices": [], "movers": []}
+
         def run():
             with self.assertRaises(Stop):
-                lf.render(script, {}, datetime.fromisoformat("2026-12-31T06:53:00+08:00"), Path("/dev/null"))
+                lf.render(script, data, datetime.fromisoformat("2026-12-31T06:53:00+08:00"), Path("/dev/null"))
         self.assertIn(mv.HSIN_YI, self.used(run)[0])
 
     def test_short_uses_it(self):
