@@ -1,6 +1,147 @@
 {
-  "updatedAt": "2026-12-30T13:40:01+08:00",
+  "updatedAt": "2026-12-31T07:47:26+08:00",
   "reports": [
+    {
+      "slot": "2026-12-31T08:00:00+08:00",
+      "published": "2026-12-30T21:24:36Z",
+      "approx": false,
+      "source": "Yahoo",
+      "url": "https://finnhub.io/api/news?id=cc0cd8683f5b8fba9b3859d54bf6f4379ac99acd3034d2f0303923d5d2174908",
+      "title": "台積電今天接得住？費半跌 1.49%",
+      "market": "美股昨晚連續第三天收跌，標普 500 跌 0.84%、那斯達克跌 0.83%，費城半導體跌 1.49%，輝達跌 2.46%、Meta 跌 2.34%；台積電昨天收 2175 元，漲 1.64%。",
+      "news": "據 Yahoo 報導，美股連三跌，主要受輝達、Meta 等科技權值股拖累，市場對 AI 的擔憂升高；Reuters 也指出聯準會會議紀錄偏鷹。",
+      "tone": "偏空",
+      "watch": "留意台積電今天能否守住昨天收盤價 2175 元。",
+      "conclusion": "AI 股昨晚領跌，台積電的漲勢先受考驗。",
+      "narration": {
+        "intro": "今天台股先看台積電，昨晚費半跌了 1.49%。",
+        "market": "美股連三跌，輝達跌 2.46%、Meta 跌 2.34%，報導指 AI 擔憂升溫。",
+        "news": "台積電昨天漲 1.64%，費半走弱，今天台股開盤可能承壓。",
+        "watch": "先看台積電能不能守住昨天收盤 2175 元。",
+        "conclusion": "AI 股昨晚領跌，台積電的漲勢先受考驗。跨年快樂，倒數許願，記得留一個給自己！訂閱頻道，每天早上看懂美股怎麼影響台股。"
+      },
+      "quick": {
+        "dataTime": "12/31 07:47",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "台積電今天\n漲勢接得住？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "今天先看",
+                  "value": "台積電",
+                  "note": "台積電 昨天收 2175 元"
+                },
+                {
+                  "label": "費城半導體",
+                  "value": "-1.49%",
+                  "change": -1.49,
+                  "note": "昨晚收盤"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "美股連三跌\nAI 股領跌",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "輝達",
+                  "when": "昨晚收盤",
+                  "change": -2.46
+                },
+                {
+                  "name": "Meta",
+                  "when": "昨晚收盤",
+                  "change": -2.34
+                },
+                {
+                  "name": "那斯達克",
+                  "when": "昨晚收盤",
+                  "change": -0.83
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "台積電昨漲 1.64%\n開盤恐承壓",
+            "visual": {
+              "kind": "line",
+              "label": "台積電 昨天收盤",
+              "value": 2175.0,
+              "digits": 0,
+              "unit": "元",
+              "change": 1.64,
+              "chart": {
+                "values": [
+                  2120.0,
+                  2110.0,
+                  2010.0,
+                  2050.0,
+                  2000.0,
+                  2020.0,
+                  2090.0,
+                  2125.0,
+                  2195.0,
+                  2145.0,
+                  2065.0,
+                  2120.0,
+                  2120.0,
+                  2140.0,
+                  2175.0
+                ],
+                "level": 2175.0,
+                "note": "近 15 個交易日收盤，虛線是昨天收盤價"
+              }
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "觀察價位\n2175 元",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "台積電昨收",
+                  "value": "2175",
+                  "note": "單位元，昨天漲 1.64%"
+                },
+                {
+                  "label": "今天觀察",
+                  "value": "守住?",
+                  "note": "看開盤後能否站穩昨收"
+                }
+              ]
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "AI 股領跌\n台積電漲勢受考驗",
+            "visual": {
+              "kind": "end",
+              "label": "訂閱就能",
+              "title": "每天早上看懂美股",
+              "when": "怎麼影響台股",
+              "greeting": "跨年快樂"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-31-0800.mp4",
+      "videoSeconds": 37.5,
+      "youtube": {
+        "id": "1NZE3obMOAU",
+        "url": "https://youtube.com/shorts/1NZE3obMOAU",
+        "privacy": "private",
+        "publishAt": "2026-12-31T00:00:00Z",
+        "uploadedAt": "2026-12-30T23:49:16+00:00"
+      }
+    },
     {
       "slot": "2026-12-30T14:00:00+08:00",
       "published": "2026-12-30T03:47:23Z",
@@ -5572,34 +5713,6 @@
         "privacy": "private",
         "publishAt": "2026-12-11T20:00:00Z",
         "uploadedAt": "2026-12-11T19:48:54+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-12T03:00:00+08:00",
-      "published": "2026-12-11T17:41:43Z",
-      "approx": false,
-      "source": "Reuters",
-      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPVk4yNTRGY0Nxdjc3SWxaLUx2RDNqZGZoTERYZEpoN2k1TjRWd1daZ3YwS3lGdWtFVjdva2I0TVVSUThqN0hWUmQzYnkzblRfVENtZVVjMjVZc2UwQnBRcndEUWtEX1hoTVlXcy11SGpJSFo0TGpyWnVCcVh2UnFrSERjV3V4dzdVVGZIbnoxUFVGZjhTbVBla084aE5kNk1NVW9pQUctUWY2cDc3U1NmM1pIR0w?oc=5",
-      "title": "VIX 跌 12.66% 避停擺在望",
-      "market": "美股盤中走揚，標普 500 漲 0.89%、那斯達克漲 1.47%、道瓊漲 0.32%、費半漲 4.57%（皆交易中）；資金面上，美國 10 年期公債殖利率降至 4.89%，美元指數跌 0.12% 至 105.54，西德州原油期貨重挫 5.71% 至 77.23 美元，黃金期貨小漲 0.07% 至 3748.30 美元，VIX 恐慌指數降至 22.91，避險情緒明顯降溫。",
-      "news": "據路透報導，美國參議院準備通過支出法案，以避免聯邦政府關門。",
-      "tone": "偏多",
-      "watch": "若參議院順利通過支出法案、政府關門疑慮消退，避險情緒可望持續降溫；若表決生變，VIX 與美債殖利率可能再度波動。",
-      "narration": {
-        "intro": "台灣時間 3 點，市場快報。",
-        "market": "資金面上，美國 10 年期公債殖利率降到 4.89%，美元指數跌到 105.54，西德州原油期貨重挫 5.71%，避險氣氛降溫；美股盤中走揚，那斯達克漲 1.47%，費半漲 4.57%。",
-        "news": "根據路透報導，美國參議院即將通過支出法案，避免聯邦政府關門，華府停擺風險可望暫時解除。",
-        "watch": "接下來看參議院表決結果，若順利過關，避險情緒可望續降；若生變，美債與波動率恐再起伏。以上內容僅供參考，不構成投資建議。"
-      },
-      "theme": "資金動向",
-      "video": "videos/2026-12-12-0300.mp4",
-      "videoSeconds": 50.9,
-      "youtube": {
-        "id": "5miwYW6qYeo",
-        "url": "https://youtube.com/shorts/5miwYW6qYeo",
-        "privacy": "private",
-        "publishAt": "2026-12-11T19:00:00Z",
-        "uploadedAt": "2026-12-11T18:48:59+00:00"
       }
     }
   ]
