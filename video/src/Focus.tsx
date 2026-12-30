@@ -62,16 +62,19 @@ const HeroCard: React.FC<{hero: Hero}> = ({hero}) => (
 );
 
 const HookScene: React.FC<{props: FocusProps}> = ({props}) => {
-  const lines = props.question; // 和封面同一句，點進來的人馬上對得上
+  const {hero, question} = props;
+  const chart = hero.history.length > 1;
   return (
-    <div style={{display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%'}}>
-      <div style={{...useEnter(0), display: 'flex', alignItems: 'center', gap: 40, whiteSpace: 'nowrap'}}>
-        <span style={{fontSize: 76, fontWeight: 800}}>{props.hero.name}</span>
-        <span style={{fontSize: 170, fontWeight: 900, lineHeight: 1.1, color: tint(props.hero.change)}}><Pct v={props.hero.change} /></span>
+    <div style={{display: 'grid', gridTemplateColumns: chart ? 'minmax(0, 1fr) 700px' : '1fr', gap: 80, alignItems: 'center', height: '100%'}}>
+      <div>
+        <div style={{...useEnter(0), display: 'flex', alignItems: 'center', gap: 24, whiteSpace: 'nowrap', fontSize: 64, fontWeight: 800}}>
+          <span>{hero.name}</span><span style={{fontWeight: 900, color: tint(hero.change)}}><Pct v={hero.change} /></span>
+        </div>
+        <div style={{...useEnter(10), fontSize: fit(question, 900, 100), fontWeight: 900, lineHeight: 1.3, marginTop: 20, whiteSpace: 'nowrap'}}>
+          {question.map((line, i) => <div key={i}>{line}</div>)}
+        </div>
       </div>
-      <div style={{...useEnter(10), fontSize: fit(lines, 1660, 168), fontWeight: 900, lineHeight: 1.2, marginTop: 24}}>
-        {lines.map((line, i) => <div key={i} style={{whiteSpace: 'nowrap', color: i ? C.blue : C.ink}}>{line}</div>)}
-      </div>
+      {chart && <div style={useEnter(6)}><HeroChart hero={hero} width={700} height={300} delay={12} /></div>}
     </div>
   );
 };
@@ -261,32 +264,34 @@ export const Focus: React.FC<FocusProps> = (props) => {
   );
 };
 
-// YouTube 縮圖（1280×720）：主角名稱、一個大數字、一個問句。右下角留給 YouTube 的影片長度。
+// YouTube 縮圖（1280×720）：主角漲跌幅與一個問句，走勢圖放在下方、不和文字重疊。右下角留給 YouTube 的影片長度。
 export const FocusThumb: React.FC<FocusProps> = (props) => {
   setRedUp(props.redUp);
   const {hero, question} = props;
   const color = tint(hero.change);
-  const w = 1280, h = 330;
+  const w = 1280, h = 170;
   const lo = Math.min(...hero.history), hi = Math.max(...hero.history);
-  const line = hero.history.map((v, i) => `${i ? 'L' : 'M'}${(i / (hero.history.length - 1) * w).toFixed(1)},${(h - (v - lo) / (hi - lo || 1) * (h - 40)).toFixed(1)}`).join(' ');
+  const line = hero.history.map((v, i) => `${i ? 'L' : 'M'}${(i / (hero.history.length - 1) * w).toFixed(1)},${(h - 24 - (v - lo) / (hi - lo || 1) * (h - 34)).toFixed(1)}`).join(' ');
   return (
     <AbsoluteFill style={{background: BACKGROUND, color: C.ink, fontFamily: FONT}}>
       {hero.history.length > 1 && (
-        <svg width={w} height={h + 40} style={{position: 'absolute', left: 0, bottom: 0}}>
-          <path d={`${line} L${w},${h + 40} L0,${h + 40} Z`} fill={color} opacity={0.12} />
-          <path d={line} fill="none" stroke={color} strokeWidth={7} opacity={0.26} strokeLinejoin="round" />
+        <svg width={w} height={h} style={{position: 'absolute', left: 0, bottom: 0}}>
+          <path d={`${line} L${w},${h} L0,${h} Z`} fill={color} opacity={0.12} />
+          <path d={line} fill="none" stroke={color} strokeWidth={5} opacity={0.6} strokeLinejoin="round" />
         </svg>
       )}
-      <div style={{position: 'absolute', inset: '38px 56px', display: 'flex', flexDirection: 'column'}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 28, whiteSpace: 'nowrap'}}>
-          <span style={{fontSize: fit([hero.name], 440, 130), fontWeight: 900}}>{hero.name}</span>
-          <span style={{fontSize: 184, fontWeight: 900, lineHeight: 1.05, color, letterSpacing: -4}}><Pct v={hero.change} /></span>
+      <div style={{position: 'absolute', top: 44, left: 72, right: 72, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 32, fontWeight: 800}}>
+        <span style={{display: 'flex', alignItems: 'center', gap: 14}}><Logo size={48} shadow={false} />美股觀測站 <span style={{color: C.blue}}>24H</span></span>
+        <span style={{fontWeight: 600, color: C.muted}}>{props.dateLabel}</span>
+      </div>
+      <div style={{position: 'absolute', top: 158, left: 72, right: 72, whiteSpace: 'nowrap'}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 24, fontSize: 80, fontWeight: 800, lineHeight: 1.2}}>
+          <span>{hero.name}</span><span style={{fontWeight: 900, color}}><Pct v={hero.change} /></span>
         </div>
-        <div style={{fontSize: fit(question, 1140, 186), fontWeight: 900, lineHeight: 1.14, marginTop: 22, whiteSpace: 'nowrap'}}>
+        <div style={{fontSize: fit(question, 1130, 112), fontWeight: 900, lineHeight: 1.22, marginTop: 14}}>
           {question.map((text, i) => <div key={i}>{text}</div>)}
         </div>
       </div>
-      <div style={{position: 'absolute', right: 40, top: 30}}><Logo size={64} shadow={false} /></div>
     </AbsoluteFill>
   );
 };
