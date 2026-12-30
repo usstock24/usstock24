@@ -309,11 +309,74 @@ TAIWAN_FIRST_NOTE = """這是台股開盤前的 08:00，開場要從台股切入
 - 主角要從資料推得出來：美股收盤裡最突出的那一檔或那個指數，對到台灣同產業的公司；對不起來就選台積電或台股加權。
 - title 開頭就要有「台股」或台灣公司名，後面放美股的事實或數字（例如「台股今天看記憶體？美光收跌 1.41%」「台積電今天守得住 2120 元？」），不要每天用同一個問句。
 - intro 旁白：第一句就講今天台股看什麼，接著用美股的一個數字當理由（例如「今天台股先看記憶體，美光上週四又跌了 1.41%。」）。
-- intro 的 headline 第 1 行寫「台股今天」「今天台股」或台灣公司名，第 2 行是問句（例如「台股今天\n先看哪裡？」「南亞科今天\n會有壓力嗎？」）。
+- intro 的 headline 第 1 行寫「台股今天」「今天台股」或台灣公司名，第 2 行是問句，問法要跟著當天的事實寫，每天都不同，不要用「先看哪裡？」「會有壓力嗎？」這種哪天都能用的句子。
 - intro 的 contrast 第 1 張卡 symbol 留空，label 寫「今天先看」，value 寫看什麼（4 字內，例如「記憶體」「台積電」），note 寫台股的對象與最近收盤（例如「南亞科 上週四收 300 元」）；
   第 2 張卡是主角，symbol 填當作理由的那檔美股或美股指數，程式會帶入漲跌幅。
 - market 講美股發生什麼事（數字與資料裡有的原因），news 講為什麼和這個台股族群有關，旁白要出現「台股」，畫面優先用那檔台股的走勢（line）；watch 給今天看得到結果的觀察點，畫面不要和 news 用同一張走勢圖，改用 contrast 寫出觀察價位或事件。
 - 台股今天還沒開盤：只能說「先看」「可以留意」「有機會跟漲」「可能承壓」，不要說今天會漲或會跌，也不要寫成台股已經有反應。"""
+
+REPEAT_TRIES = 2  # 前幾次寫稿要求換主角；之後放行，避免當天真的只有這件大事時整支做不出來
+REPEAT_BIG_MOVE = 7.0  # 主角的美股漲跌達到這個百分比，連兩天講同一檔也合理
+
+
+def taiwan_first(slot: datetime) -> bool:
+    return slot.astimezone(TAIPEI).hour == MORNING_HOUR and not is_sunday_short(slot) and taiwan_session(slot)
+
+
+def morning_openings(slot: datetime, recent: list[dict]) -> list[dict]:
+    """之前 08:00 那幾支的開場，由新到舊（週日的下週重點不算）。"""
+    found = []
+    for report in recent:
+        at = datetime.fromisoformat(report["slot"])
+        scenes = (report.get("quick") or {}).get("scenes") or []
+        if at < slot and at.astimezone(TAIPEI).hour == MORNING_HOUR and not is_sunday_short(at) and scenes:
+            cards = scenes[0]["visual"].get("cards") or []
+            found.append({"at": at, "title": report.get("title", ""), "headline": scenes[0]["headline"],
+                          "first": " ".join(str(cards[0].get(k, "")) for k in ("label", "value", "note")) if cards else "",
+                          "hero": cards[1].get("label", "") if len(cards) > 1 else ""})
+    return sorted(found, key=lambda item: item["at"], reverse=True)
+
+
+def leads(texts: list[str], hero: str, catalog: dict) -> set[str]:
+    """開場的主角：提到的台灣公司，加上當理由的那檔美股個股（指數常常會用到，不算）。"""
+    names = {item["name"] for symbol, item in catalog.items() if symbol.endswith((".TW", ".TWO")) and any(item["name"] in t for t in texts)}
+    return names | {item["name"] for symbol, item in catalog.items() if item["name"] == hero and not symbol.startswith("^")}
+
+
+def repeat_note(slot: datetime, recent: list[dict], catalog: dict) -> str:
+    past = morning_openings(slot, recent)
+    if not past:
+        return ""
+    last = past[0]
+    who = "、".join(sorted(leads([last["title"], last["headline"], last["first"]], last["hero"], catalog)))
+    return ("- 不要和前一支 08:00 重複。上一支" + (f"的主角是{who}，" if who else "") + f"畫面標題是「{last['headline'].replace(chr(10), ' ')}」；"
+            f"今天請換另一個族群或公司、換問法。只有同一檔美股又漲跌超過 {REPEAT_BIG_MOVE:g}% 時才能再講，而且要講新的發展。")
+
+
+def repeat_problems(answer: dict, slot: datetime, recent: list[dict], catalog: dict, tries: int) -> list[str]:
+    """08:00 不重複前一支：畫面標題和問句一定要換，主角盡量換。"""
+    past = morning_openings(slot, recent) if taiwan_first(slot) else []
+    if not past:
+        return []
+
+    def clean(text: str) -> str:
+        return re.sub(r"[\s？?！!，,。]", "", text)
+
+    intro, last, problems = answer["parts"]["intro"], past[0], []
+    rows = [row for row in intro["headline"].split("\n") if row.strip()]
+    used = {clean(item["headline"]) for item in past[:10]}
+    if clean(intro["headline"]) in used or (rows and clean(rows[-1]) == clean(last["headline"].split("\n")[-1])):
+        problems.append(f"parts.intro.headline「{intro['headline'].replace(chr(10), ' ')}」和之前 08:00 的標題或問句一樣，請依今天的事實換一個問法")
+    cards = intro["visual"]["cards"]
+    hero = catalog.get(cards[1]["symbol"]) if len(cards) > 1 else None
+    if tries < REPEAT_TRIES and not (hero and abs(hero["change"]) >= REPEAT_BIG_MOVE):
+        first = " ".join(cards[0][k] for k in ("label", "value", "note")) if cards else ""
+        same = (leads([answer["title"], intro["headline"], first], hero["name"] if hero else "", catalog)
+                & leads([last["title"], last["headline"], last["first"]], last["hero"], catalog))
+        if same:
+            problems.append(f"主角「{'、'.join(sorted(same))}」和上一支 08:00 一樣，請換另一個族群或公司；這一項要整支重寫（title、五段旁白、畫面、market、news、watch 都換）")
+    return problems
+
 
 US_FUTURES = ("ES=F", "NQ=F", "YM=F")
 FUTURES_BIG_MOVE = 1.0  # 週一早上美股期貨漲跌達到這個百分比，才算有重大變化
@@ -341,8 +404,8 @@ def build_prompt(slot: datetime, now: datetime, candidates: list[dict], catalog:
         lines.append("明天台股不開盤，不要寫明天台股。")
     if is_sunday_short(slot):
         lines.append(SUNDAY_NOTE)
-    elif slot.astimezone(TAIPEI).hour == MORNING_HOUR and taiwan_session(slot):
-        lines.append(TAIWAN_FIRST_NOTE)
+    elif taiwan_first(slot):
+        lines += [TAIWAN_FIRST_NOTE, *filter(None, [repeat_note(slot, recent, catalog)])]
     if recent:
         lines += ["", "## 前幾支影片（主角不要重複）"]
         lines += [f"{datetime.fromisoformat(r['slot']).astimezone(TAIPEI):%m/%d %H:%M}｜{r.get('title', '')}｜{r.get('news', '')}" for r in recent]
@@ -611,7 +674,7 @@ def generate(slot: datetime, now: datetime, candidates: list[dict], world: dict,
     answer, problems = None, []
     for attempt in range(5):
         answer = ask(prompt, answer, problems)
-        problems = validate(answer, candidates, catalog, market_text, slot)
+        problems = validate(answer, candidates, catalog, market_text, slot) + repeat_problems(answer, slot, recent, catalog, attempt)
         if not problems:
             return build_report(answer, candidates, catalog, slot, now)
         print(f"第 {attempt + 1} 次腳本未通過檢查：", *problems, sep="\n  - ", file=sys.stderr)
