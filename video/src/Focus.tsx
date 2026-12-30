@@ -3,7 +3,7 @@ import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remo
 import {Greeting, Logo} from './Brand';
 import {C, Captions, FONT, Heading, Impacts, SHADOW, Spark, useEnter} from './Longform';
 import type {Caption, Impact, IndexSeries, Mover} from './Longform';
-import {Pct, setRedUp, tint} from './trend';
+import {Arrow, Pct, setRedUp, tint} from './trend';
 
 // 新版平日長影片（1920×1080）：一支只講一件大事。配色與元件沿用 Longform。
 type Scene = {key: string; frames: number; captions: Caption[]};
@@ -23,6 +23,20 @@ export type FocusProps = {
 const BACKGROUND = `radial-gradient(ellipse at 82% 0%, #dcefff 0%, transparent 58%), radial-gradient(ellipse at 8% 100%, #ffe9dc 0%, transparent 55%), ${C.bg}`;
 const units = (text: string) => [...text].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 0.58 : 1), 0);
 const fit = (lines: string[], width: number, max: number) => Math.min(max, Math.floor(width / Math.max(1, ...lines.map(units))));
+
+// 數字前面有 ▲▼（或正負號）就依漲跌上色：紅漲綠跌，和行情表一致。
+const SIGN = /^[▲▼+＋−－-]\s*/;
+const direction = (value: string) => (/^[▲+＋]/.test(value) ? 1 : SIGN.test(value) ? -1 : 0);
+const Figure: React.FC<{value: string}> = ({value}) => {
+  const v = direction(value);
+  if (!v) return <>{value}</>;
+  return <span style={{color: tint(v)}}><Arrow up={v > 0} style={{marginRight: '0.16em', verticalAlign: '0.1em'}} />{value.replace(SIGN, '')}</span>;
+};
+// 重點文字裡的漲跌幅（例如「跌1.59%」「漲 3%～8%」）也上色。
+const MOVE = /([漲跌升降挫▲▼]\s*\d[\d.]*%?(?:[～~-]\d[\d.]*)?%)/;
+const Colored: React.FC<{text: string}> = ({text}) => (
+  <>{text.split(MOVE).map((part, i) => (i % 2 ? <span key={i} style={{color: tint(/^[漲升▲]/.test(part) ? 1 : -1)}}>{part}</span> : part))}</>
+);
 
 const card: React.CSSProperties = {background: C.panel, border: `2px solid ${C.line}`, borderRadius: 28, boxShadow: SHADOW};
 
@@ -114,7 +128,7 @@ const Points: React.FC<{points: string[]; delay?: number; size?: number}> = ({po
   <>
     {points.map((point, i) => (
       <div key={i} style={{...useEnter(delay + i * 10), display: 'flex', gap: 24, fontSize: size, fontWeight: 700, lineHeight: 1.36, marginBottom: 32}}>
-        <span style={{color: C.blue}}>●</span><span>{point}</span>
+        <span style={{color: C.blue}}>●</span><span><Colored text={point} /></span>
       </div>
     ))}
   </>
@@ -140,7 +154,7 @@ const WhyScene: React.FC<{props: FocusProps}> = ({props}) => {
       <div style={{display: 'grid', gridTemplateColumns: `repeat(${figures.length}, 1fr)`, gap: 32, marginBottom: 48}}>
         {figures.map((f, i) => (
           <div key={i} style={{...card, ...useEnter(10 + i * 10), padding: '34px 30px', textAlign: 'center', whiteSpace: 'nowrap'}}>
-            <div style={{fontSize: size, fontWeight: 900, lineHeight: 1.15}}>{f.value}</div>
+            <div style={{fontSize: size, fontWeight: 900, lineHeight: 1.15}}><Figure value={f.value} /></div>
             <div style={{fontSize: 38, fontWeight: 700, color: C.muted, marginTop: 12}}>{f.label}</div>
           </div>
         ))}
@@ -195,7 +209,7 @@ const BriefsScene: React.FC<{props: FocusProps; active: number}> = ({props, acti
         <span style={{fontSize: 68, fontWeight: 900, color: i === active ? C.blue : C.muted}}>{i + 1}</span>
         <div>
           <div style={{fontSize: 52, fontWeight: 900, lineHeight: 1.25}}>{brief.heading}</div>
-          <div style={{fontSize: 38, fontWeight: 600, color: C.muted, marginTop: 6}}>{brief.point}<span style={{fontSize: 28, marginLeft: 22}}>來源：{brief.source}</span></div>
+          <div style={{fontSize: 38, fontWeight: 600, color: C.muted, marginTop: 6}}><Colored text={brief.point} /><span style={{fontSize: 28, marginLeft: 22}}>來源：{brief.source}</span></div>
         </div>
       </div>
     ))}
@@ -208,7 +222,7 @@ const TonightScene: React.FC<{props: FocusProps}> = ({props}) => (
     <Points points={props.tonight.points} size={60} />
     <div style={{...card, ...useEnter(40), padding: '36px 48px', marginTop: 40, borderColor: C.blue}}>
       <div style={{fontSize: 36, fontWeight: 800, color: C.blue, marginBottom: 12}}>今天的結論</div>
-      <div style={{fontSize: 60, fontWeight: 900, lineHeight: 1.35, textWrap: 'balance'}}>{props.tonight.takeaway}</div>
+      <div style={{fontSize: 60, fontWeight: 900, lineHeight: 1.35, textWrap: 'balance'}}><Colored text={props.tonight.takeaway} /></div>
     </div>
   </>
 );
