@@ -32,6 +32,8 @@ LIMITS = {  # 各段旁白字數上限（下限）
 TITLE_MAX = 26
 QUESTION_MAX = 8             # 封面問句每行字數
 HISTORY_DAYS = 62
+# 同一組的段落一次念完，語氣才連貫；組與組之間剛好是換話題的地方。
+GROUPS = [("hook", "indices"), ("what", "why", "views"), ("taiwan", "brief0", "brief1", "brief2"), ("tonight", "outro")]
 NEWS_MOVERS, NEWS_HOURS, NEWS_EACH = 3, 40, 20   # 另外抓漲跌最大的幾檔、最近幾小時、每檔幾則個股新聞
 NAMES_EN = {"MU": "Micron", "SKHY": "Hynix", "NVDA": "Nvidia", "AVGO": "Broadcom", "TSM": "TSMC", "TSLA": "Tesla", "AAPL": "Apple",
             "MSFT": "Microsoft", "AMZN": "Amazon", "META": "Meta", "GOOGL": "Google", "ANT": "Anthropic", "LLY": "Lilly", "V": "Visa", "AMD": "AMD", "SPCX": "SpaceX", "BRK.B": "Berkshire",
@@ -241,24 +243,27 @@ def build_script(now: datetime) -> tuple[dict, dict]:
 
 def hero_card(name: str, data: dict) -> dict:
     """主角的漲跌幅與近 3 個月收盤走勢；走勢最後一天要和已核對的收盤價相同，否則不畫圖。"""
-    card = {"name": name, "change": data["changes"][name], "history": [], "from": "", "to": ""}
+    card = {"name": name, "change": data["changes"][name], "history": [], "from": "", "to": "", "bars": [], "code": ""}
     index = next((i for i in data["indices"] if i["name"] == name), None)
     if index:
         rows = list(zip(index["dates"], index["history"]))
+        market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
+        card["bars"] = market["indexHistory"][lf.INDEX_NAMES.index(name)][-HISTORY_DAYS:]
     else:
         market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
         code, price = next((row[0], row[2]) for row in market["stocks"] if row[1] == name)
-        card["price"] = price
+        card.update(price=price, code=code)
         symbol = next((s[3] for s in update_market.SHARES if s[0] == code), code)
         try:
             bars, _ = update_market.daily_bars(symbol, "3mo")
             rows = [(bar[0], bar[4]) for bar in bars][-HISTORY_DAYS:]
+            card["bars"] = bars[-HISTORY_DAYS:]
         except Exception as error:  # noqa: BLE001
             print(f"警告：{name} 走勢讀取失敗（{error}），不畫走勢圖。", file=sys.stderr)
             rows = []
         if rows and abs(rows[-1][1] / price - 1) > 0.005:
             print(f"警告：{name} 走勢最後一筆 {rows[-1]} 和收盤價 {price} 不同，不畫走勢圖。", file=sys.stderr)
-            rows = []
+            rows, card["bars"] = [], []
     if rows:
         card.update(history=[v for _, v in rows], **{"from": rows[0][0][5:].replace("-", "/"), "to": rows[-1][0][5:].replace("-", "/")})
     return card
@@ -268,7 +273,7 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path) -> t
     props = {key: script[key] for key in ("title", "question", "what", "why", "views", "taiwan", "briefs", "tonight")}
     props.update(hero=hero_card(script["hero"], data), series=data["series"], marketLabel=data["marketLabel"],
                  indices=data["indices"], movers=data["movers"])
-    return lf.compose(narration_parts(script, now), props, now, out, thumb, "Focus", "FocusThumb")
+    return lf.compose(narration_parts(script, now), props, now, out, thumb, "Focus", "FocusThumb", GROUPS)
 
 
 def chapters(script: dict, scenes: list[dict]) -> list[tuple[int, str]]:

@@ -476,26 +476,44 @@ def duration(path: Path) -> float:
     return float(probe.stdout.strip())
 
 
-def speak_parts(texts: list[str], tmp: Path, out: Path) -> tuple[list[tuple[float, float]], list[list[float] | None]]:
-    """每段分開念再接起來：整篇一次念時，ElevenLabs 偶爾會漏掉最後幾句（例如結尾的訂閱口播）。
-    每段念完檢查語速，太快代表漏念，重念一次。
+MIN_RATE = 2.5      # 每秒少於這麼多字，代表時間對不上
+
+
+def speak_group(texts: list[str], tmp: Path, name: str) -> tuple[Path, list, list] | None:
+    """一組段落一次念完。每段都要檢查語速，太快代表漏念（整篇一起念時偶爾會漏掉最後幾句）。連續失敗就回傳 None。"""
+    for attempt in range(3):
+        piece = tmp / f"{name}-{attempt}.mp3"
+        spans, chars = mv.eleven_timed(texts, piece)
+        rates = [len(mv.spoken_text(text)) / max(end - start, 0.1) for text, (start, end) in zip(texts, spans)]
+        if all(rate <= MAX_RATE for rate in rates) and (len(texts) == 1 or all(chars) and min(rates) >= MIN_RATE):
+            return piece, spans, chars
+        print(f"警告：{name} 語音疑似漏念（每秒 {'、'.join(f'{r:.1f}' for r in rates)} 字），重念。", file=sys.stderr)
+    return (piece, spans, chars) if len(texts) == 1 else None
+
+
+def speak_parts(texts: list[str], tmp: Path, out: Path, sizes: list[int] | None = None) -> tuple[list[tuple[float, float]], list[list[float] | None]]:
+    """分組念再接起來。sizes：每組幾段（沒給就一段一組）。
     回傳每段在整條語音中的 (開始秒, 結束秒)，以及每個字開始念的秒數（字幕對時用）。"""
     files, spans, times, offset = [], [], [], 0.0
-    for i, text in enumerate(texts):
-        for attempt in range(3):
-            piece = tmp / f"part{i}-{attempt}.mp3"
-            timed, chars = mv.eleven_timed([text], piece)
-            start, end = timed[0]
-            rate = len(mv.spoken_text(text)) / max(end - start, 0.1)
-            if rate <= MAX_RATE:
-                break
-            print(f"警告：第 {i + 1} 段語音疑似漏念（每秒 {rate:.1f} 字），重念。", file=sys.stderr)
-        padded = tmp / f"part{i}.wav"
+    queue, at = [], 0
+    for size in sizes or [1] * len(texts):
+        queue.append(texts[at:at + size])
+        at += size
+    assert at == len(texts), "分組和段落數不符"
+    while queue:
+        group = queue.pop(0)
+        result = speak_group(group, tmp, f"part{len(files)}")
+        if result is None:
+            print("警告：這一組改成一段一段念。", file=sys.stderr)
+            queue = [[text] for text in group] + queue
+            continue
+        piece, timed, chars = result
+        padded = tmp / f"part{len(files)}.wav"
         subprocess.run([mv.tool("ffmpeg"), "-v", "error", "-y", "-i", str(piece), "-ar", "44100", "-ac", "1",
                         "-af", f"apad=pad_dur={GAP}", str(padded)], check=True)
         files.append(padded)
-        spans.append((offset + start, offset + end))
-        times.append(chars[0] and [offset + t for t in chars[0]])
+        spans += [(offset + start, offset + end) for start, end in timed]
+        times += [char and [offset + t for t in char] for char in chars]
         offset += duration(padded)  # 用接起來的檔案實際長度累加，段落越多也不會越差越遠
     listing = tmp / "parts.txt"
     listing.write_text("".join(f"file '{f}'\n" for f in files), encoding="utf-8")
@@ -512,13 +530,14 @@ def shown_impacts(impacts: list[dict], data: dict) -> list[dict]:
 
 
 def compose(parts: list[tuple[str, str]], props: dict, now: datetime, out: Path, thumb: Path | None = None,
-            composition: str = "Longform", still: str = "LongThumb") -> tuple[float, list[dict]]:
+            composition: str = "Longform", still: str = "LongThumb",
+            groups: list[tuple] | None = None) -> tuple[float, list[dict]]:
     """念稿、依語音切畫面、交給 Remotion 做成影片與縮圖。props：畫面資料（日期、分鏡、顏色、祝福在這裡補上）。"""
     mv.choose_voice(now)
     with tempfile.TemporaryDirectory(prefix="longform-") as tmp_name:
         tmp = Path(tmp_name)
         joined = tmp / "joined.wav"
-        spans, times = speak_parts([text for _, text in parts], tmp, joined)
+        spans, times = speak_parts([text for _, text in parts], tmp, joined, [len(group) for group in groups] if groups else None)
         cuts = [0.0] + [spans[i][0] for i in range(1, len(parts))] + [spans[-1][1] + 1.5]
         scenes = []
         for i, (key, text) in enumerate(parts):

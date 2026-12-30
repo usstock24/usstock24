@@ -2,12 +2,14 @@ import React from 'react';
 import {AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame} from 'remotion';
 import {Greeting, Logo} from './Brand';
 import {C, Captions, FONT, Heading, Impacts, SHADOW, Spark, useEnter} from './Longform';
+import {Candles, fit, Move} from './Covers';
+import type {Bar} from './Covers';
 import type {Caption, Impact, IndexSeries, Mover} from './Longform';
 import {Arrow, Pct, setRedUp, tint} from './trend';
 
 // 新版平日長影片（1920×1080）：一支只講一件大事。配色與元件沿用 Longform。
 type Scene = {key: string; frames: number; captions: Caption[]};
-type Hero = {name: string; change: number; price?: number; history: number[]; from: string; to: string};
+type Hero = {name: string; change: number; price?: number; history: number[]; from: string; to: string; bars: Bar[]; code: string};
 export type FocusProps = {
   dateLabel: string; title: string; question: string[]; series: string; marketLabel: string;
   hero: Hero; indices: IndexSeries[]; movers: Mover[];
@@ -21,9 +23,6 @@ export type FocusProps = {
 };
 
 const BACKGROUND = `radial-gradient(ellipse at 82% 0%, #dcefff 0%, transparent 58%), radial-gradient(ellipse at 8% 100%, #ffe9dc 0%, transparent 55%), ${C.bg}`;
-const units = (text: string) => [...text].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 0.58 : 1), 0);
-const fit = (lines: string[], width: number, max: number) => Math.min(max, Math.floor(width / Math.max(1, ...lines.map(units))));
-
 // 數字前面有 ▲▼（或正負號）就依漲跌上色：紅漲綠跌，和行情表一致。
 const SIGN = /^[▲▼+＋−－-]\s*/;
 const direction = (value: string) => (/^[▲+＋]/.test(value) ? 1 : SIGN.test(value) ? -1 : 0);
@@ -75,20 +74,27 @@ const HeroCard: React.FC<{hero: Hero}> = ({hero}) => (
   </div>
 );
 
+// 片頭和封面同一個排版：左邊漲跌幅與問句，右邊 K 線逐根畫出來。
 const HookScene: React.FC<{props: FocusProps}> = ({props}) => {
   const {hero, question} = props;
-  const chart = hero.history.length > 1;
+  const frame = useCurrentFrame();
+  const shown = interpolate(frame, [8, 60], [0.05, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.quad)});
+  const chart = hero.bars.length > 1;
   return (
-    <div style={{display: 'grid', gridTemplateColumns: chart ? 'minmax(0, 1fr) 700px' : '1fr', gap: 80, alignItems: 'center', height: '100%'}}>
-      <div>
-        <div style={{...useEnter(0), display: 'flex', alignItems: 'center', gap: 24, whiteSpace: 'nowrap', fontSize: 64, fontWeight: 800}}>
-          <span>{hero.name}</span><span style={{fontWeight: 900, color: tint(hero.change)}}><Pct v={hero.change} /></span>
-        </div>
-        <div style={{...useEnter(10), fontSize: fit(question, 900, 100), fontWeight: 900, lineHeight: 1.3, marginTop: 20, whiteSpace: 'nowrap'}}>
-          {question.map((line, i) => <div key={i}>{line}</div>)}
-        </div>
+    <div style={{display: 'grid', gridTemplateColumns: chart ? 'minmax(0, 1fr) 900px' : '1fr', gap: 60, alignItems: 'center', height: '100%'}}>
+      <div style={{whiteSpace: 'nowrap'}}>
+        <div style={{...useEnter(0), display: 'flex', alignItems: 'center', gap: 26, fontSize: 62, fontWeight: 800}}>{hero.name}<Move v={hero.change} size={74} color={tint(hero.change)} /></div>
+        <div style={{width: 90, height: 8, borderRadius: 4, background: 'linear-gradient(90deg, #ff8a5c, #ffc178)', margin: '38px 0 26px'}} />
+        <div style={{...useEnter(10), fontSize: fit(question, 730, 112), fontWeight: 900, lineHeight: 1.28}}>{question.map((line, i) => <div key={i}>{line}</div>)}</div>
       </div>
-      {chart && <div style={useEnter(6)}><HeroChart hero={hero} width={700} height={300} delay={12} /></div>}
+      {chart && (
+        <div style={{...card, ...useEnter(4), padding: '32px 44px 44px'}}>
+          <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: 30, fontSize: 32, fontWeight: 700, color: C.muted}}>
+            <span>{hero.name}{hero.code && ` ${hero.code}`}</span><span style={{fontSize: 28, fontWeight: 600}}>近兩個月</span>
+          </div>
+          <Candles bars={hero.bars} width={806} height={480} shown={shown} />
+        </div>
+      )}
     </div>
   );
 };
@@ -274,38 +280,6 @@ export const Focus: React.FC<FocusProps> = (props) => {
           </Sequence>
         );
       })}
-    </AbsoluteFill>
-  );
-};
-
-// YouTube 縮圖（1280×720）：主角漲跌幅與一個問句，走勢圖放在下方、不和文字重疊。右下角留給 YouTube 的影片長度。
-export const FocusThumb: React.FC<FocusProps> = (props) => {
-  setRedUp(props.redUp);
-  const {hero, question} = props;
-  const color = tint(hero.change);
-  const w = 1280, h = 170;
-  const lo = Math.min(...hero.history), hi = Math.max(...hero.history);
-  const line = hero.history.map((v, i) => `${i ? 'L' : 'M'}${(i / (hero.history.length - 1) * w).toFixed(1)},${(h - 24 - (v - lo) / (hi - lo || 1) * (h - 34)).toFixed(1)}`).join(' ');
-  return (
-    <AbsoluteFill style={{background: BACKGROUND, color: C.ink, fontFamily: FONT}}>
-      {hero.history.length > 1 && (
-        <svg width={w} height={h} style={{position: 'absolute', left: 0, bottom: 0}}>
-          <path d={`${line} L${w},${h} L0,${h} Z`} fill={color} opacity={0.12} />
-          <path d={line} fill="none" stroke={color} strokeWidth={5} opacity={0.6} strokeLinejoin="round" />
-        </svg>
-      )}
-      <div style={{position: 'absolute', top: 44, left: 72, right: 72, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 32, fontWeight: 800}}>
-        <span style={{display: 'flex', alignItems: 'center', gap: 14}}><Logo size={48} shadow={false} />美股觀測站 <span style={{color: C.blue}}>24H</span></span>
-        <span style={{fontWeight: 600, color: C.muted}}>{props.dateLabel}</span>
-      </div>
-      <div style={{position: 'absolute', top: 158, left: 72, right: 72, whiteSpace: 'nowrap'}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 24, fontSize: 80, fontWeight: 800, lineHeight: 1.2}}>
-          <span>{hero.name}</span><span style={{fontWeight: 900, color}}><Pct v={hero.change} /></span>
-        </div>
-        <div style={{fontSize: fit(question, 1130, 112), fontWeight: 900, lineHeight: 1.22, marginTop: 14}}>
-          {question.map((text, i) => <div key={i}>{text}</div>)}
-        </div>
-      </div>
     </AbsoluteFill>
   );
 };

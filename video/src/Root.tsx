@@ -3,8 +3,8 @@ import {Composition, Still} from 'remotion';
 import {Avatar, Banner, FacebookCover, Favicon, Share} from './Brand';
 import {Report, ReportProps, sampleProps} from './Report';
 import {QuickShort, QuickShortProps} from './QuickShort';
-import {Focus, FocusProps, FocusThumb} from './Focus';
-import {CoverA, CoverB, CoverC, CoverD} from './Covers';
+import {Focus, FocusProps} from './Focus';
+import {CoverCard, CoverPlain} from './Covers';
 import {Longform, LongformProps, LongThumb, longformSample} from './Longform';
 
 export const FPS = 30;
@@ -42,10 +42,8 @@ export const RemotionRoot: React.FC = () => (
       durationInFrames: Math.max(1, props.scenes.reduce((sum, scene) => sum + scene.frames, 0)),
     })}
   />
-  {[CoverA, CoverB, CoverC, CoverD].map((cover, i) => (
-    <Still key={i} id={`Cover${'ABCD'[i]}`} component={cover as unknown as React.FC} width={1280} height={720} />
-  ))}
-  <Still id="FocusThumb" component={FocusThumb} width={1280} height={720} defaultProps={{hero: {history: []}, question: []} as unknown as FocusProps} />
+  <Still id="FocusThumbPlain" component={CoverPlain} width={1280} height={720} defaultProps={{hero: {bars: []}, question: [], dateLabel: ''} as unknown as FocusProps} />
+  <Still id="FocusThumb" component={CoverCard} width={1280} height={720} defaultProps={{hero: {bars: []}, question: [], dateLabel: ''} as unknown as FocusProps} />
   <Composition
     id="Focus"
     component={Focus}
