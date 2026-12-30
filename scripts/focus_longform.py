@@ -24,7 +24,7 @@ import generate_report as g  # noqa: E402
 import make_longform as lf  # noqa: E402
 import update_market  # noqa: E402
 
-TOTAL_CHARS = (1000, 1450)   # 全片旁白字數，約 4～5 分鐘
+TOTAL_CHARS = (1000, 1340)   # 全片旁白字數，約 4～5 分鐘
 LIMITS = {  # 各段旁白字數上限（下限）
     "hook": (45, 100), "indices": (50, 110), "what": (110, 240), "why": (130, 270), "views": (110, 240),
     "taiwan": (140, 290), "brief": (45, 100), "tonight": (70, 170),
@@ -34,7 +34,7 @@ QUESTION_MAX = 8             # 封面問句每行字數
 HISTORY_DAYS = 62
 NEWS_MOVERS, NEWS_HOURS, NEWS_EACH = 3, 40, 20   # 另外抓漲跌最大的幾檔、最近幾小時、每檔幾則個股新聞
 NAMES_EN = {"MU": "Micron", "SKHY": "Hynix", "NVDA": "Nvidia", "AVGO": "Broadcom", "TSM": "TSMC", "TSLA": "Tesla", "AAPL": "Apple",
-            "MSFT": "Microsoft", "AMZN": "Amazon", "META": "Meta", "GOOGL": "Google", "ANT": "Anthropic", "LLY": "Lilly", "V": "Visa",
+            "MSFT": "Microsoft", "AMZN": "Amazon", "META": "Meta", "GOOGL": "Google", "ANT": "Anthropic", "LLY": "Lilly", "V": "Visa", "AMD": "AMD", "SPCX": "SpaceX", "BRK.B": "Berkshire",
             "XOM": "Exxon", "WMT": "Walmart", "JPM": "JPMorgan", "ORCL": "Oracle", "NFLX": "Netflix"}
 
 
@@ -83,7 +83,7 @@ FIELDS = """這支影片的重點是「一支只講一件大事」。先從資�
 - briefs：剛好 3 則，主題以外最重要的新聞，每則 55～80 字，直接講發生什麼事和為什麼重要。heading 12 字以內，point 20 字以內。
 - tonight（今晚看什麼，90～140 字）：今晚到明天值得留意的 1 到 2 件事，最後一句總結今天的主題。points 2 條，每條 20 字以內。takeaway 是畫面上的一句話結論，直接回答 title 的問題，34 字以內。資料沒有明確時間就不要說時間。影片會自動加上免責聲明與訂閱口播，不必寫。
 
-source 寫消息來源（例如 Yahoo、路透）。全片旁白合計約 1100 到 1350 字。"""
+source 寫消息來源（例如 Yahoo、路透）。全片旁白合計約 1100 到 1280 字，同一件事只講一次。"""
 
 
 def system_prompt() -> str:

@@ -50,7 +50,7 @@ jobs:
           ELEVENLABS_TEMPO: "1.0"
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           NOW: ${{ inputs.now }}
-        run: python scripts/focus_longform.py ${NOW:+--now "$NOW"} --out preview/longform.mp4 ${{ inputs.script_only && '--script-only' || '' }}
+        run: python scripts/focus_longform.py ${NOW:+--now "$NOW"} --script try-focus.json --out preview/longform.mp4 ${{ inputs.script_only && '--script-only' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
