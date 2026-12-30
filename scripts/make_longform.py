@@ -513,6 +513,7 @@ def shown_impacts(impacts: list[dict], data: dict) -> list[dict]:
 
 def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | None = None) -> tuple[float, list[dict]]:
     parts = narration_parts(script, now)
+    mv.choose_voice(now)
     with tempfile.TemporaryDirectory(prefix="longform-") as tmp_name:
         tmp = Path(tmp_name)
         joined = tmp / "joined.wav"

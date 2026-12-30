@@ -1122,6 +1122,9 @@ def render_video(slot: str) -> None:
         print("短影音：超過 10 分鐘未完成，略過（快報已寫入）。")
         return
     if result.returncode == 0:
+        for line in result.stderr.splitlines():
+            if line.startswith(("旁白", "警告")):  # 用了哪個聲音、音量多少，留在執行紀錄裡
+                print(line)
         print("短影音：" + result.stdout.strip().splitlines()[-1])
         upload_youtube(slot)
     else:

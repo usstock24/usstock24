@@ -22,6 +22,7 @@ import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -158,6 +159,21 @@ ELEVEN_API = "https://api.elevenlabs.io/v1"
 ELEVEN_DEFAULT_MODEL = "eleven_v4"
 ELEVEN_DEFAULT_HOURS = "all"  # 每小時都用；想省額度可在 .env 設 ELEVENLABS_HOURS=7,14,16,22
 ELEVEN_DEFAULT_TEMPO = "1.0"  # 念完後加快的倍率（ffmpeg atempo，不變音調），.env 可用 ELEVENLABS_TEMPO 調整
+
+
+# 2026-12-31 起，長影片和 Shorts 的旁白從 Lucy 換成 Hsin-Yi；之前日期的影片重做時仍用 Lucy。
+# 要換回來把 VOICE_FROM 改成 None。ELEVENLABS_VOICE_ID 設成別的聲音（試聽）時不會被換掉。
+LUCY, HSIN_YI = "r4thHOi5MAZw256OxDPJ", "sZB4Q3GDBENMlfIYbV8M"
+VOICE_FROM = "2026-12-31"
+
+
+def choose_voice(at: datetime) -> None:
+    """依影片日期（台灣時間）決定旁白聲音。"""
+    day = at.astimezone(ZoneInfo("Asia/Taipei")).date().isoformat()
+    if VOICE_FROM and day >= VOICE_FROM and os.environ.get("ELEVENLABS_VOICE_ID", "").strip() == LUCY:
+        os.environ["ELEVENLABS_VOICE_ID"] = HSIN_YI
+    voice = os.environ.get("ELEVENLABS_VOICE_ID", "")
+    print(f"旁白聲音：{ {LUCY: 'Lucy', HSIN_YI: 'Hsin-Yi'}.get(voice, '其他')}（{day}）", file=sys.stderr)
 
 
 def eleven_request(path: str, body: dict | None = None) -> bytes:
@@ -477,6 +493,8 @@ def main() -> None:
     parts = list(narration)
     lines_for = quick_captions if report.get("quick") else split_captions
     eleven = use_eleven(slot.hour, args.tts)
+    if eleven:
+        choose_voice(slot)
     print(f"語音：{'ElevenLabs' if eleven else 'macOS ' + args.voice}", file=sys.stderr)
 
     with tempfile.TemporaryDirectory(prefix="market-video-") as tmp_name:
