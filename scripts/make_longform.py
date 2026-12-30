@@ -511,8 +511,9 @@ def shown_impacts(impacts: list[dict], data: dict) -> list[dict]:
              **({"change": changes[i["name"]]} if i["name"] in changes else {})} for i in impacts]
 
 
-def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | None = None) -> tuple[float, list[dict]]:
-    parts = narration_parts(script, now)
+def compose(parts: list[tuple[str, str]], props: dict, now: datetime, out: Path, thumb: Path | None = None,
+            composition: str = "Longform", still: str = "LongThumb") -> tuple[float, list[dict]]:
+    """念稿、依語音切畫面、交給 Remotion 做成影片與縮圖。props：畫面資料（日期、分鏡、顏色、祝福在這裡補上）。"""
     mv.choose_voice(now)
     with tempfile.TemporaryDirectory(prefix="longform-") as tmp_name:
         tmp = Path(tmp_name)
@@ -529,35 +530,19 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
         audio = tmp / "narration.wav"
         mv.finish_audio(joined, audio, seconds)
         local = now.astimezone(TAIPEI)
-        props = {
-            "dateLabel": f"{local.year} 年 {local.month} 月 {local.day} 日 星期{WEEKDAYS[local.weekday()]}",
-            "title": script["title"],
-            "series": data["series"],
-            "marketLabel": data["marketLabel"],
-            "moversLabel": data["moversLabel"],
-            "indices": data["indices"],
-            "movers": data["movers"],
-            "news": [{**{k: s[k] for k in ("heading", "source", "points")},
-                      "impacts": shown_impacts(s["impacts"], data)} for s in script["news"]],
-            "changeLabel": "昨" if data["kind"] == "daily" else "上週",
-            "taiwan": {k: script["taiwan"][k] for k in ("heading", "source", "points")},
-            "closing": script["closing"],
-            "scenes": scenes,
-            "redUp": red_up(local),
-        }
+        props = {**props, "dateLabel": f"{local.year} 年 {local.month} 月 {local.day} 日 星期{WEEKDAYS[local.weekday()]}",
+                 "scenes": scenes, "redUp": red_up(local)}
         if greetings.greeting(now):
             props["greeting"] = greetings.greeting(now)
-        if data.get("calendar"):
-            props["calendar"] = data["calendar"]
         props_file = tmp / "props.json"
         props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.with_name(out.stem + "-scenes.json").write_text(json.dumps(scenes, ensure_ascii=False), encoding="utf-8")
         if thumb:
-            subprocess.run([mv.tool("npx"), "remotion", "still", "src/index.ts", "LongThumb", str(thumb),
+            subprocess.run([mv.tool("npx"), "remotion", "still", "src/index.ts", still, str(thumb),
                             f"--props={props_file}", "--log=error"], cwd=ROOT / "video", check=True)
         silent = tmp / "silent.mp4"
-        subprocess.run([mv.tool("npx"), "remotion", "render", "src/index.ts", "Longform", str(silent),
+        subprocess.run([mv.tool("npx"), "remotion", "render", "src/index.ts", composition, str(silent),
                         f"--props={props_file}", "--codec=h264", "--log=error", "--concurrency=100%"],
                        cwd=ROOT / "video", check=True)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -565,6 +550,25 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | Non
                         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(out)],
                        check=True)
     return seconds, scenes
+
+
+def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path | None = None) -> tuple[float, list[dict]]:
+    props = {
+        "title": script["title"],
+        "series": data["series"],
+        "marketLabel": data["marketLabel"],
+        "moversLabel": data["moversLabel"],
+        "indices": data["indices"],
+        "movers": data["movers"],
+        "news": [{**{k: s[k] for k in ("heading", "source", "points")},
+                  "impacts": shown_impacts(s["impacts"], data)} for s in script["news"]],
+        "changeLabel": "昨" if data["kind"] == "daily" else "上週",
+        "taiwan": {k: script["taiwan"][k] for k in ("heading", "source", "points")},
+        "closing": script["closing"],
+    }
+    if data.get("calendar"):
+        props["calendar"] = data["calendar"]
+    return compose(narration_parts(script, now), props, now, out, thumb)
 
 
 def chapters(script: dict, scenes: list[dict], kind: str = "daily") -> list[tuple[int, str]]:

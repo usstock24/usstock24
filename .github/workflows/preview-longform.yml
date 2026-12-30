@@ -45,12 +45,12 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          ELEVENLABS_VOICE_ID: sZB4Q3GDBENMlfIYbV8M
           ELEVENLABS_MODEL: eleven_v4
           ELEVENLABS_TEMPO: "1.0"
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
           NOW: ${{ inputs.now }}
-        run: python scripts/make_longform.py ${NOW:+--now "$NOW"} --out preview/longform.mp4 ${{ inputs.script_only && '--script-only' || '' }}
+        run: python scripts/focus_longform.py ${NOW:+--now "$NOW"} --out preview/longform.mp4 ${{ inputs.script_only && '--script-only' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""新版平日長影片（樣片）：一支只講一件大事，約 4 分半。
+
+開場直接講重點 → 行情 15 秒帶過 → 今天的主題（發生什麼事、為什麼、不同看法）→ 和台股的關係 → 三則快訊 → 今晚看什麼。
+資料收集、數字核對、配音與合成都沿用 make_longform.py。
+
+用法：python scripts/focus_longform.py --now 2026-12-30T06:53:00+08:00 --out preview/longform.mp4 [--script-only]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import compare  # noqa: E402
+import direction  # noqa: E402
+import generate_report as g  # noqa: E402
+import make_longform as lf  # noqa: E402
+import update_market  # noqa: E402
+
+TOTAL_CHARS = (1000, 1450)   # 全片旁白字數，約 4～5 分鐘
+LIMITS = {  # 各段旁白字數上限（下限）
+    "hook": (45, 100), "indices": (50, 110), "what": (110, 240), "why": (130, 270), "views": (110, 240),
+    "taiwan": (140, 290), "brief": (45, 100), "tonight": (70, 170),
+}
+TITLE_MAX = 26
+QUESTION_MAX = 8             # 封面問句每行字數
+HISTORY_DAYS = 62
+
+
+def obj(**properties) -> dict:
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
+TEXT = {"type": "string"}
+TEXTS = {"type": "array", "items": TEXT}
+IMPACT = obj(name=TEXT, reason=TEXT, direction={"type": "string", "enum": ["up", "down", "unknown"]})
+SCHEMA = obj(
+    title=TEXT,
+    hero=TEXT,
+    question=TEXTS,
+    hook=TEXT,
+    indices=TEXT,
+    what=obj(heading=TEXT, points=TEXTS, source=TEXT, narration=TEXT),
+    why=obj(heading=TEXT, figures={"type": "array", "items": obj(value=TEXT, label=TEXT)}, points=TEXTS, source=TEXT, narration=TEXT),
+    views=obj(heading=TEXT, worry=TEXTS, hope=TEXTS, source=TEXT, narration=TEXT),
+    taiwan=obj(heading=TEXT, points=TEXTS, impacts={"type": "array", "items": IMPACT}, narration=TEXT),
+    briefs={"type": "array", "items": obj(heading=TEXT, point=TEXT, source=TEXT, narration=TEXT)},
+    tonight=obj(points=TEXTS, narration=TEXT),
+)
+
+FIELDS = """這支影片的重點是「一支只講一件大事」。先從資料裡選出昨晚美股最值得講的一件事當主題，條件依序是：
+1. 有一檔知名個股或一個指數明顯漲跌，而且資料裡找得到原因。2. 台灣投資人會關心。3. 資料夠多，講得出原因和不同看法。
+
+觀眾多半只看前兩分半鐘，所以重點放前面，不要賣關子，不要說「我們馬上來看」「第一則來看」這類空話。每一句都要有新資訊。
+
+各欄位：
+- title：影片標題，26 字以內，寫成一個完整、看得懂的問句或「事件＋問句」，只講這個主題，不要用空格把好幾件事串在一起。要有公司或指數名稱，有明顯漲跌就寫出漲跌幅。例如「輝達為什麼大跌 5.21%？大客戶開始找別人了嗎」。問的問題影片裡一定要回答到，不可以誇大。
+- hero：這個主題的主角，只能從「可用的主角」清單照抄一個名稱。
+- question：封面上的大字問句，1 到 2 行，每行 8 字以內，和 title 呼應但更短，例如 ["大客戶", "要跑了？"]。不要放數字（漲跌幅會自動顯示）。
+- hook（開場，50～80 字）：第一句直接講主角發生什麼事和漲跌幅，接著講為什麼值得關心，最後一句是「這裡是美股觀測站，」加上今天要回答的問題。不要說早安、不要報日期。
+- indices（行情，60～95 字）：用一兩句講完四大指數昨晚的漲跌幅（四個都要講），再用一句話說整體氣氛。不要講其他數字。
+- what（發生什麼事，130～200 字）：把事情說清楚：誰、做了什麼、市場怎麼反應。heading 14 字以內；points 2 到 3 條，每條 18 字以內。
+- why（為什麼、影響多大，150～230 字）：解釋原因，用一般人聽得懂的話講明白背後的道理，專有名詞第一次出現要用半句話解釋。figures 放 1 到 3 個最關鍵的數字：value 是數字（照抄資料，例如「3%～8%」），label 是 10 字以內的說明；不要放主角當天的漲跌幅（畫面已經有）。points 1 到 2 條，每條 18 字以內。
+- views（不同看法，130～200 字）：資料裡看法偏空和偏多的理由都要講，說清楚是誰的看法；資料只有單邊看法時，另一邊可以寫資料裡相關的事實（例如需求仍在成長），不要自己編。worry（擔心的理由）和 hope（樂觀的理由）各 1 到 2 條，每條 16 字以內。最後用一句話回答 title 的問題；答案還不確定就老實說還看不出來，以及要看什麼才知道。
+- taiwan（跟台股的關係，170～250 字）：這個主題和昨晚的美股，今天可能影響台灣哪些公司或族群、為什麼。heading 14 字以內；points 2 條，每條 18 字以內。impacts 放 2 到 3 個可能受影響的台灣個股或大盤（大盤寫「加權指數」），旁白要有提到，8 字以內；direction 依新聞推估，up 可能漲、down 可能跌、unknown 看不準；reason 寫理由（不會顯示）。只能講資料裡有的公司，或大家都知道做同一種產品的台灣公司（例如記憶體的南亞科、華邦電），不要牽強。
+- briefs：剛好 3 則，主題以外最重要的新聞，每則 55～80 字，直接講發生什麼事和為什麼重要。heading 12 字以內，point 20 字以內。
+- tonight（今晚看什麼，90～140 字）：今晚到明天值得留意的 1 到 2 件事，最後一句總結今天的主題。points 2 條，每條 20 字以內。資料沒有明確時間就不要說時間。影片會自動加上免責聲明與訂閱口播，不必寫。
+
+source 寫消息來源（例如 Yahoo、路透）。全片旁白合計約 1100 到 1350 字。"""
+
+
+def system_prompt() -> str:
+    return ("你是台灣財經 YouTube 頻道「美股觀測站 24H」的主編，負責平日早上 7:30 的橫式影片「美股收盤總整理」。\n"
+            "這是一支四分半鐘的影片，觀眾是台灣的上班族投資人，早上通勤時收看。說話像一個懂市場的朋友在解釋，清楚、不誇張。\n\n"
+            + lf.RULES + compare.RULES + "\n\n" + FIELDS)
+
+
+def ask(source: str, heroes: list[str], feedback: str | None) -> dict:
+    import anthropic
+
+    content = f"{source}\n\n## 可用的主角\n{'、'.join(heroes)}"
+    if feedback:
+        content += f"\n\n## 上一版未通過檢查，請修正\n{feedback}"
+    with anthropic.Anthropic().beta.messages.stream(
+        model=g.MODEL, max_tokens=24000, system=system_prompt(), messages=[{"role": "user", "content": content}],
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
+        betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+    ) as stream:
+        response = stream.get_final_message()
+    if response.stop_reason in ("refusal", "max_tokens"):
+        raise RuntimeError(f"Claude 未完成腳本（{response.stop_reason}）")
+    return json.loads("".join(b.text for b in response.content if b.type == "text"))
+
+
+def narration_parts(script: dict, now: datetime | None = None) -> list[tuple[str, str]]:
+    parts = [("hook", script["hook"]), ("indices", script["indices"])]
+    parts += [(key, script[key]["narration"]) for key in ("what", "why", "views", "taiwan")]
+    parts += [(f"brief{i}", brief["narration"]) for i, brief in enumerate(script["briefs"])]
+    greeting = lf.greetings.spoken(now) if now else ""
+    parts += [("tonight", script["tonight"]["narration"]), ("outro", lf.NOTICE + greeting + lf.OUTRO)]
+    return [(key, text.strip()) for key, text in parts]
+
+
+def validate(script: dict, source: str, data: dict) -> list[str]:
+    problems, changes = [], data["changes"]
+    if script["hero"] not in changes:
+        problems.append(f"hero「{script['hero']}」不在可用的主角清單裡")
+    elif f"{abs(changes[script['hero']]):.2f}" not in script["hook"]:
+        problems.append(f"hook 要講到主角的漲跌幅 {changes[script['hero']]:+.2f}%")
+    if len(script["title"]) > TITLE_MAX:
+        problems.append(f"title 有 {len(script['title'])} 字，不可超過 {TITLE_MAX} 字")
+    if not re.search(r"[？?嗎]", script["title"]):
+        problems.append("title 要有問句")
+    if not 1 <= len(script["question"]) <= 2 or any(len(line) > QUESTION_MAX for line in script["question"]):
+        problems.append(f"question 要 1 到 2 行，每行 {QUESTION_MAX} 字以內")
+    if re.search(r"\d", "".join(script["question"])):
+        problems.append("question 不要放數字")
+    if "早安" in script["hook"] or re.search(r"\d+ ?月 ?\d+ ?日", script["hook"]):
+        problems.append("hook 不要說早安、不要報日期，直接講重點")
+    missing = [f"{i['name']} {abs(i['change']):.2f}%" for i in data["indices"] if f"{abs(i['change']):.2f}" not in script["indices"]]
+    if missing:
+        problems.append(f"indices 要講到四大指數的漲跌幅，還缺：{'、'.join(missing)}")
+    if len(script["briefs"]) != 3:
+        problems.append("briefs 要剛好 3 則")
+
+    texts, total = {"title": script["title"], "question": "".join(script["question"])}, 0
+    for key, text in narration_parts(script):
+        if key == "outro":
+            continue
+        total += len(text)
+        low, high = LIMITS[key.rstrip("012")]
+        if not low <= len(text) <= high:
+            problems.append(f"{key} 的旁白有 {len(text)} 字，要在 {low}～{high} 字之間")
+        texts[key] = text
+    if not TOTAL_CHARS[0] <= total <= TOTAL_CHARS[1]:
+        problems.append(f"全片旁白共 {total} 字，要在 {TOTAL_CHARS[0]}～{TOTAL_CHARS[1]} 字之間")
+
+    def lines(name: str, items: list[str], count: tuple[int, int], size: int) -> None:
+        if not count[0] <= len(items) <= count[1]:
+            problems.append(f"{name} 要有 {count[0]} 到 {count[1]} 條（目前 {len(items)} 條）")
+        for i, item in enumerate(items):
+            texts[f"{name}[{i}]"] = item
+            if len(item) > size:
+                problems.append(f"{name}[{i}] 有 {len(item)} 字，不可超過 {size} 字")
+
+    lines("what.points", script["what"]["points"], (2, 3), 22)
+    lines("why.points", script["why"]["points"], (1, 2), 22)
+    lines("why.figures 的 value", [f["value"] for f in script["why"]["figures"]], (1, 3), 12)
+    lines("why.figures 的 label", [f["label"] for f in script["why"]["figures"]], (1, 3), 13)
+    lines("views.worry", script["views"]["worry"], (1, 2), 20)
+    lines("views.hope", script["views"]["hope"], (1, 2), 20)
+    lines("taiwan.points", script["taiwan"]["points"], (2, 2), 22)
+    lines("tonight.points", script["tonight"]["points"], (2, 2), 24)
+    lines("heading", [script[k]["heading"] for k in ("what", "why", "views", "taiwan")], (4, 4), 16)
+    lines("briefs.heading", [b["heading"] for b in script["briefs"]], (3, 3), 15)
+    lines("briefs.point", [b["point"] for b in script["briefs"]], (3, 3), 24)
+    impacts = script["taiwan"]["impacts"]
+    if not 2 <= len(impacts) <= 3 or len({i["name"] for i in impacts}) != len(impacts):
+        problems.append("taiwan.impacts 要有 2 到 3 個不同的名稱")
+    for impact in impacts:
+        if impact["name"] not in script["taiwan"]["narration"] and impact["name"] != "加權指數":
+            problems.append(f"taiwan.impacts 的「{impact['name']}」在旁白沒有提到")
+        if len(impact["name"]) > 8:
+            problems.append(f"taiwan.impacts 的「{impact['name']}」太長")
+
+    allowed = g.numbers_in(source) | g.ALWAYS_ALLOWED
+    for field, text in texts.items():
+        for level in lf.LEVEL.findall(text):
+            problems.append(f"{field} 寫了指數點位「{level}」，請刪掉，只講漲跌幅（%）")
+        for number in g.numbers_in(text):
+            if number not in allowed:
+                problems.append(f"{field} 中的數字「{number}」在資料裡找不到")
+        problems += direction.problems(field, text, changes)
+        problems += [f"{field} 出現不可使用的字眼「{word}」" for word in g.BANNED_WORDS if word in text]
+        if (clash := compare.mixed(text)):
+            problems.append(f"{field}：{clash}")
+    return problems
+
+
+def build_script(now: datetime) -> tuple[dict, dict]:
+    source, data = lf.collect(now, "daily")
+    feedback = None
+    for attempt in range(lf.SCRIPT_ATTEMPTS):
+        script = ask(source, list(data["changes"]), feedback)
+        problems = validate(script, source, data)
+        if not problems:
+            return script, data
+        print(f"第 {attempt + 1} 次腳本未通過：", *problems, sep="\n  - ", file=sys.stderr)
+        feedback = ("\n".join(f"- {p}" for p in problems)
+                    + "\n\n請以下面的上一版為底稿，只修改上面列出的問題，其他文字原封不動。"
+                      "資料裡找不到的數字請刪掉或改成不含數字的說法，不要換成另一個新數字。\n\n### 上一版\n"
+                    + json.dumps(script, ensure_ascii=False))
+    raise RuntimeError(f"腳本 {lf.SCRIPT_ATTEMPTS} 次都未通過檢查")
+
+
+def hero_card(name: str, data: dict) -> dict:
+    """主角的漲跌幅與近 3 個月收盤走勢；走勢最後一天要和已核對的收盤價相同，否則不畫圖。"""
+    card = {"name": name, "change": data["changes"][name], "history": [], "from": "", "to": ""}
+    index = next((i for i in data["indices"] if i["name"] == name), None)
+    if index:
+        rows = list(zip(index["dates"], index["history"]))
+    else:
+        market = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
+        code, price = next((row[0], row[2]) for row in market["stocks"] if row[1] == name)
+        card["price"] = price
+        symbol = next((s[3] for s in update_market.STOCKS if s[0] == code), code)
+        try:
+            bars, _ = update_market.daily_bars(symbol, "3mo")
+            rows = [(bar[0], bar[4]) for bar in bars][-HISTORY_DAYS:]
+        except Exception as error:  # noqa: BLE001
+            print(f"警告：{name} 走勢讀取失敗（{error}），不畫走勢圖。", file=sys.stderr)
+            rows = []
+        if rows and abs(rows[-1][1] / price - 1) > 0.005:
+            print(f"警告：{name} 走勢最後一筆 {rows[-1]} 和收盤價 {price} 不同，不畫走勢圖。", file=sys.stderr)
+            rows = []
+    if rows:
+        card.update(history=[v for _, v in rows], **{"from": rows[0][0][5:].replace("-", "/"), "to": rows[-1][0][5:].replace("-", "/")})
+    return card
+
+
+def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path) -> tuple[float, list[dict]]:
+    props = {key: script[key] for key in ("title", "question", "what", "why", "views", "taiwan", "briefs", "tonight")}
+    props.update(hero=hero_card(script["hero"], data), series=data["series"], marketLabel=data["marketLabel"],
+                 indices=data["indices"], movers=data["movers"])
+    return lf.compose(narration_parts(script, now), props, now, out, thumb, "Focus", "FocusThumb")
+
+
+def chapters(script: dict, scenes: list[dict]) -> list[tuple[int, str]]:
+    names = {"hook": "今天的重點", "indices": "四大指數與個股", "tonight": "今晚看什麼", "brief0": "其他三則快訊",
+             **{key: script[key]["heading"] for key in ("what", "why", "views", "taiwan")}}
+    out, frame = [], 0
+    for scene in scenes:
+        if scene["key"] in names:
+            out.append((frame // lf.FPS, names[scene["key"]]))
+        frame += scene["frames"]
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--now")
+    parser.add_argument("--out", type=Path, default=ROOT / "preview" / "longform.mp4")
+    parser.add_argument("--script", type=Path, help="直接用這份稿子，不重新寫")
+    parser.add_argument("--script-only", action="store_true")
+    args = parser.parse_args()
+    args.out = args.out.resolve()
+    g.load_env_file()
+    now = datetime.fromisoformat(args.now) if args.now else datetime.now(lf.TAIPEI)
+    if args.script:
+        source, data = lf.collect(now, "daily")
+        script = json.loads(args.script.read_text(encoding="utf-8"))
+        if problems := validate(script, source, data):
+            print("提醒，稿子和現在的資料有出入：", *problems, sep="\n  - ", file=sys.stderr)
+    else:
+        script, data = build_script(now)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.with_suffix(".json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
+    sizes = {key: len(text) for key, text in narration_parts(script)}
+    print("各段字數：", sizes, "合計：", sum(sizes.values()))
+    if args.script_only:
+        return
+    seconds, scenes = render(script, data, now, args.out, args.out.with_suffix(".png"))
+    print("章節：", " / ".join(f"{t // 60}:{t % 60:02d} {name}" for t, name in chapters(script, scenes)))
+    print(f"長影片完成：{args.out}（{seconds / 60:.1f} 分鐘）")
+
+
+if __name__ == "__main__":
+    main()
