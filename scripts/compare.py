@@ -44,7 +44,15 @@ GROUPS = {
 }
 OTHER_ASSETS = {"原油", "黃金", "匯率", "殖利率", "比特幣", "恐慌指數"}
 MOVES = re.compile(r"漲|跌|挫|反彈|走高|走低")
-WORDS = re.compile(r"比(?!特幣|重|例|率|賽|方)|卻|反而|反倒|倒是|抗跌|跑[贏輸]|沒有?跟上|唱反調|方向相反|兩樣情|脫鉤|不同調|落差|差距|[仍還]是?[漲跌]|依然|依舊|照樣")
+# 「比較特別」「比較難判斷」是形容程度，不是拿兩個市場對比；「跌得比較深」「和費半比較」仍然算
+_DEGREE = r"較(?:特別|特殊|難|不容易|容易|複雜|單純|直接|間接|明確|清楚)"
+WORDS = re.compile(r"比(?!特幣|重|例|率|賽|方|" + _DEGREE + r")|卻|反而|反倒|倒是|抗跌|跑[贏輸]|沒有?跟上|唱反調|方向相反|兩樣情|脫鉤|不同調|落差|差距|[仍還]是?[漲跌]|依然|依舊|照樣")
+
+
+def _named(sentence: str) -> str:
+    """點名是哪個字，重寫時才知道要改哪裡。"""
+    word = WORDS.search(sentence)
+    return f"「{word.group()}」" if word else ""
 
 
 def mixed(text: str, strict: bool = False) -> str | None:
@@ -56,10 +64,10 @@ def mixed(text: str, strict: bool = False) -> str | None:
         assets = [name for name in found if name in OTHER_ASSETS]
         if assets and len(found) > 1 and (WORDS.search(sentence) or strict):
             return (f"「{' '.join(sentence.split())}」把{'、'.join(found)}寫成反差，但它們是不同商品，方向不同不是矛盾；"
-                    "請拿掉對比的字眼，改說可能的影響，或只講其中一個")
+                    f"請拿掉對比的字眼{_named(sentence)}，改說可能的影響，或只講其中一個")
         found = [name for name in found if name not in OTHER_ASSETS]
         if len(found) > 1 and (WORDS.search(sentence) or (strict and "期貨" in found)):
-            return f"「{' '.join(sentence.split())}」把{'、'.join(found)}放在一起對比，但時間點或基準不同，不能比較"
+            return f"「{' '.join(sentence.split())}」把{'、'.join(found)}放在一起對比，但時間點或基準不同，不能比較；請拿掉對比的字眼{_named(sentence)}，或拆成兩句分開講"
         tw, us = GROUPS["台股"].search(sentence), GROUPS["美股"].search(sentence)
         if tw and us and tw.start() < us.start() and len(MOVES.findall(sentence)) > 1:
             return (f"「{' '.join(sentence.split())}」先講台股漲跌、再拿美股漲跌對照，順序反了；"
