@@ -16,7 +16,7 @@ export type FocusProps = {
   what: {heading: string; points: string[]; source: string};
   why: {heading: string; points: string[]; source: string; figures: {value: string; label: string}[]};
   views: {heading: string; worry: string[]; hope: string[]; source: string};
-  taiwan: {heading: string; points: string[]; impacts: Impact[]};
+  taiwan: {heading: string; points: string[]; impacts: Impact[]; closeTitle?: string};
   briefs: {heading: string; point: string; source: string}[];
   tonight: {label: string; points: string[]; takeaway: string};
   scenes: Scene[]; greeting?: string; redUp?: boolean;
@@ -192,7 +192,7 @@ const TaiwanScene: React.FC<{props: FocusProps}> = ({props}) => (
     <Heading label={props.taiwan.heading} />
     <div style={{display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 510px', gap: 56, alignItems: 'start'}}>
       <div><Points points={props.taiwan.points} size={58} /></div>
-      <Impacts impacts={props.taiwan.impacts} delay={26} changeLabel="" />
+      <Impacts impacts={props.taiwan.impacts} delay={26} changeLabel="" title={props.taiwan.closeTitle} />
     </div>
   </>
 );

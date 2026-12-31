@@ -124,9 +124,10 @@ const StocksScene: React.FC<{props: LongformProps}> = ({props}) => {
 
 // 這則新聞可能影響的個股或大盤：左邊外框標籤是推估（▲ 可能漲／▼ 可能跌），右邊是已經發生的漲跌幅（昨／上週），看不準的標灰色「受影響」。
 const INDEX_EN: Record<string, string> = {'標普 500': 'S&P 500', '那斯達克': 'Nasdaq', '道瓊': 'Dow Jones', '費城半導體': 'SOX'};
-export const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: string}> = ({impacts, delay, changeLabel}) => (
+// title：收盤後才做的影片改列實際收盤（例如「今天收盤」），不標可能漲跌
+export const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: string; title?: string}> = ({impacts, delay, changeLabel, title}) => (
   <div style={{...useEnter(delay), background: '#fff', border: `3px solid ${C.line}`, borderRadius: 28, padding: '22px 34px 20px'}}>
-    <div style={{fontSize: 38, fontWeight: 800, color: C.blue, marginBottom: 8}}>可能影響</div>
+    <div style={{fontSize: 38, fontWeight: 800, color: C.blue, marginBottom: 8}}>{title ?? '可能影響'}</div>
     {impacts.map(({name, direction, change, price, label}, i) => {
       const value = direction === 'up' ? 1 : direction === 'down' ? -1 : 0;
       return (
@@ -140,9 +141,9 @@ export const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: s
             )}
           </div>
           <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, marginTop: 6, whiteSpace: 'nowrap'}}>
-            <span style={{color: value ? tint(value) : C.muted, border: `3px solid ${value ? tint(value) : C.muted}`, borderRadius: 999, padding: '4px 20px', display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 34, fontWeight: 800}}>
+            {!title && <span style={{color: value ? tint(value) : C.muted, border: `3px solid ${value ? tint(value) : C.muted}`, borderRadius: 999, padding: '4px 20px', display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 34, fontWeight: 800}}>
               {value !== 0 && <Arrow up={value > 0} />}{value > 0 ? '可能漲' : value < 0 ? '可能跌' : '受影響'}
-            </span>
+            </span>}
             {change !== undefined && (
               <span style={{fontSize: 38, fontWeight: 800, color: tint(change), marginLeft: 'auto'}}>
                 <span style={{fontSize: 30, fontWeight: 700, color: C.muted, marginRight: 12}}>{label ?? changeLabel}</span><Pct v={change} />
@@ -152,7 +153,7 @@ export const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: s
         </div>
       );
     })}
-    <div style={{fontSize: 26, color: C.muted, marginTop: 8}}>可能漲跌依新聞推估，僅供參考</div>
+    {!title && <div style={{fontSize: 26, color: C.muted, marginTop: 8}}>可能漲跌依新聞推估，僅供參考</div>}
   </div>
 );
 
