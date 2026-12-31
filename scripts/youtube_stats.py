@@ -8,7 +8,8 @@
     python3 scripts/youtube_stats.py --since 2026-12-29     指定起始日
 
 觀看數是即時的，其他數字由 YouTube 統計，通常晚兩三天。「留下來看」是 engagedViews ÷ views，
-和 YouTube 工作室的「續看比率」相近但不保證相同。
+和 YouTube 工作室的「續看比率」相近但不保證相同，只用在 Shorts。曝光與點閱率 YouTube 沒有開放讀取，要到工作室看。
+有人重複播放、看完比例超過 100% 的影片，不列入各組的平均看、看完比例、第 3 秒和第 10 秒。
 """
 from __future__ import annotations
 
@@ -32,9 +33,9 @@ SCOPES = ["https://www.googleapis.com/auth/yt-analytics.readonly", "https://www.
 TAIPEI = timezone(timedelta(hours=8))
 FIRST_DAY = "2026-12-08"
 METRICS = ["views", "engagedViews", "averageViewDuration", "averageViewPercentage", "likes", "shares", "subscribersGained"]
-THUMBNAIL = ["videoThumbnailImpressions", "videoThumbnailImpressionsClickRate"]  # 曝光與點閱率；讀不到就略過
 SOURCES = {"SHORTS": "Shorts 動態", "YT_SEARCH": "YouTube 搜尋", "YT_CHANNEL": "頻道頁", "EXT_URL": "外部連結", "NO_LINK_OTHER": "直接或不明",
-           "SUBSCRIBER": "訂閱與首頁", "RELATED_VIDEO": "推薦影片", "NOTIFICATION": "通知", "YT_OTHER_PAGE": "其他 YouTube 頁面", "PLAYLIST": "播放清單"}
+           "SUBSCRIBER": "訂閱與首頁", "RELATED_VIDEO": "推薦影片", "NOTIFICATION": "通知", "YT_OTHER_PAGE": "其他 YouTube 頁面", "PLAYLIST": "播放清單",
+           "SHORTS_CONTENT_LINKS": "Shorts 裡的連結", "HASHTAGS": "主題標籤"}
 SHORT_MAX = 180      # 秒；超過就是長影片
 NEW_LONG_MAX = 330   # 新版長影片約 4 分半；退回舊版時約 6 到 7 分鐘
 # Shorts 各階段的起始日：12/29 起 08:00 用台股開場並加大音量，12/31 起旁白換成 Hsin-Yi
@@ -71,7 +72,14 @@ def average(rows: list[dict], value) -> float | None:
 
 
 def kept(row: dict) -> float | None:
-    return row["engagedViews"] / row["views"] if row.get("views") and row.get("engagedViews") is not None else None
+    """留下來看的比例；長影片的 engagedViews 意思不同，不算。"""
+    if row["kind"].startswith("長影片") or not row.get("views") or row.get("engagedViews") is None:
+        return None
+    return row["engagedViews"] / row["views"]
+
+
+def replayed(row: dict) -> bool:
+    return (row.get("averageViewPercentage") or 0) > 100
 
 
 def summary(rows: list[dict]) -> list[dict]:
@@ -79,10 +87,11 @@ def summary(rows: list[dict]) -> list[dict]:
     out = []
     for key in sorted({(r["kind"], r["period"]) for r in rows}):
         mine = [r for r in rows if (r["kind"], r["period"]) == key]
+        once = [r for r in mine if not replayed(r)]
         out.append({"kind": key[0], "period": key[1], "videos": len(mine), "now": sum(r["now"] for r in mine), "views": sum(r.get("views") or 0 for r in mine),
-                    "kept": average(mine, kept), "seconds": average(mine, lambda r: r.get("averageViewDuration")),
-                    "at3": average(mine, lambda r: r.get("at3")), "at10": average(mine, lambda r: r.get("at10")),
-                    "watched": average(mine, lambda r: r.get("averageViewPercentage")), "subs": sum(r.get("subscribersGained") or 0 for r in mine)})
+                    "kept": average(mine, kept), "seconds": average(once, lambda r: r.get("averageViewDuration")),
+                    "at3": average(once, lambda r: r.get("at3")), "at10": average(once, lambda r: r.get("at10")),
+                    "watched": average(once, lambda r: r.get("averageViewPercentage")), "subs": sum(r.get("subscribersGained") or 0 for r in mine)})
     return out
 
 
@@ -160,28 +169,19 @@ def public_videos(youtube, uploads: str, since: date) -> list[dict]:
 
 
 def collect(since: date) -> dict:
-    from googleapiclient.errors import HttpError
     youtube, uploads, analytics = connect()
     videos = public_videos(youtube, uploads, since)
     stats: dict[str, dict] = {}
-    for metrics in (METRICS, THUMBNAIL):
-        for start in range(0, len(videos), 50):
-            chosen = "video==" + ",".join(v["id"] for v in videos[start:start + 50])
-            try:
-                for row in query(analytics, metrics, dimensions="video", filters=chosen):
-                    stats.setdefault(row["video"], {}).update(row)
-            except HttpError as error:
-                if metrics is METRICS:
-                    raise
-                print(f"（曝光與點閱率讀不到，請看 YouTube 工作室：{problem(error)[:120]}）", file=sys.stderr)
-                break
+    for start in range(0, len(videos), 50):
+        chosen = "video==" + ",".join(v["id"] for v in videos[start:start + 50])
+        stats.update({row["video"]: row for row in query(analytics, METRICS, dimensions="video", filters=chosen)})
     rows = []
     for video in videos:
         length, row = seconds(video["contentDetails"]["duration"]), stats.get(video["id"], {})
         curve = query(analytics, ["audienceWatchRatio"], dimensions="elapsedVideoTimeRatio", filters="video==" + video["id"]) if row.get("views") else []
         kind, period = group(when(video), length)
         rows.append({"id": video["id"], "title": video["snippet"]["title"], "kind": kind, "period": period, "published": when(video).isoformat(),
-                     "length": length, "now": int(video["statistics"].get("viewCount", 0)), **{k: row.get(k) for k in METRICS + THUMBNAIL},
+                     "length": length, "now": int(video["statistics"].get("viewCount", 0)), **{k: row.get(k) for k in METRICS},
                      "at3": at_second(curve, 3, length), "at10": at_second(curve, 10, length), "curve": curve})
     rows.sort(key=lambda r: r["published"], reverse=True)
     sources = query(analytics, ["views", "averageViewPercentage"], dimensions="insightTrafficSourceType")
@@ -193,15 +193,15 @@ def show(data: dict) -> None:
     pct = lambda x: "－" if x is None else f"{x * 100:.0f}%"  # noqa: E731
     num = lambda x, unit="": "－" if x is None else f"{x:.0f}{unit}"  # noqa: E731
     print(f"{data['time']}　觀看是即時數字，其他由 YouTube 統計（晚兩三天）\n")
-    print("各組（依已統計觀看數加權；第 3、10 秒超過 100% 是有人重播）\n類型｜階段｜支數｜觀看｜已統計｜留下來看｜平均看｜看完比例｜第3秒｜第10秒｜新訂閱")
+    print("各組（依已統計觀看數加權；第 3、10 秒略超過 100% 是有人重播）\n類型｜階段｜支數｜觀看｜已統計｜留下來看｜平均看｜看完比例｜第3秒｜第10秒｜新訂閱")
     for g in data["groups"]:
         print("｜".join([g["kind"], g["period"] or "－", str(g["videos"]), str(g["now"]), str(g["views"]), pct(g["kept"]), num(g["seconds"], "秒"),
                          num(g["watched"], "%"), pct(g["at3"]), pct(g["at10"]), str(g["subs"])]))
-    print("\n公開｜類型｜觀看｜已統計｜留下來看｜平均看｜看完比例｜第3秒｜第10秒｜曝光｜點閱率｜新訂閱｜標題")
+    print("\n公開｜類型｜觀看｜已統計｜留下來看｜平均看｜看完比例｜第3秒｜第10秒｜新訂閱｜標題")
     for r in data["videos"]:
         print("｜".join([f"{datetime.fromisoformat(r['published']):%m/%d %H:%M}", r["kind"], str(r["now"]), num(r["views"]), pct(kept(r)),
                          num(r["averageViewDuration"], "秒"), num(r["averageViewPercentage"], "%"), pct(r["at3"]), pct(r["at10"]),
-                         num(r[THUMBNAIL[0]]), "－" if r[THUMBNAIL[1]] is None else str(r[THUMBNAIL[1]]), num(r["subscribersGained"]), r["title"][:24]]))
+                         num(r["subscribersGained"]), r["title"][:24]]))
     print("\n從哪裡看到（全部影片）")
     for s in data["sources"]:
         print(f"{SOURCES.get(s['insightTrafficSourceType'], s['insightTrafficSourceType'])}：{s['views']} 次，平均看完 {s['averageViewPercentage']:.0f}%")

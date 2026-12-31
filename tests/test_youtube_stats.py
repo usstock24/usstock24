@@ -28,6 +28,10 @@ class Stats(unittest.TestCase):
         found = ys.summary(rows)[0]
         self.assertEqual((found["videos"], found["views"], found["kept"], found["at10"], found["subs"]), (3, 400, 0.4, None, 3))
         self.assertIsNone(ys.summary(rows[2:])[0]["kept"])
+        rows.append({**base, "views": 1000, "engagedViews": 1000, "averageViewPercentage": 384, "averageViewDuration": 130})  # 有人重複播放
+        found = ys.summary(rows)[0]
+        self.assertEqual((found["views"], found["watched"], found["seconds"]), (1400, 50, 10))
+        self.assertIsNone(ys.kept({**rows[0], "kind": "長影片 一週回顧"}))
 
     def test_seconds(self):
         self.assertEqual([ys.seconds(t) for t in ("PT45S", "PT6M46S", "PT1H2S")], [45, 406, 3602])
