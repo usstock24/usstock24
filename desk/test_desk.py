@@ -186,7 +186,7 @@ try:
         at = datetime.now(TPE) - timedelta(minutes=mins); a, b = day(at.date().isoformat(), at.hour, vid)
         a['slot'] = b['slot'] = at.strftime('%Y-%m-%dT%H:%M:00+08:00'); b['youtube']['publishAt'] = at.isoformat()
         data['threads']['drafts'].append(a); data['reports']['reports'].append(b); return at.strftime('%Y%m%d-%H%M')
-    new = add(60, 'new'); add(5, 'fresh'); add(300, 'stale'); time.sleep(10.5)      # 草稿 10 秒內不重讀
+    new = add(1, 'new'); add(-5, 'fresh'); add(300, 'stale'); time.sleep(10.5)      # 草稿 10 秒內不重讀
     assert cron() == []                                                       # 還沒有手機登記
     st = post('push-on', endpoint=end + 'a', keys=keys).json(); assert st['devices'] == 1 and post('push-on', endpoint=end + 'a', keys=keys).json()['devices'] == 1
     assert post('push-test', endpoint=end + 'a').ok and opened(pushed.pop(), st['pushKey'])['title'] == '測試通知' and post('push-test', endpoint=end + 'zz').status_code == 400

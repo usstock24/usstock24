@@ -47,7 +47,7 @@ function html(t, status = 200) {
 }
 
 // ---- 手機提醒 ----
-const SOON = 10 * 60e3, AGAIN = 30 * 60e3, STALE = 4 * 3600e3;      // YouTube 公開 10 分鐘後還沒發就提醒，再過 30 分鐘提醒第二次；超過 4 小時就不提醒
+const AGAIN = 20 * 60e3 - 30e3, STALE = 4 * 3600e3;      // YouTube 一公開就提醒，20 分鐘後還沒發提醒第二次（少 30 秒，避免檢查時間差一點就晚 5 分鐘）；超過 4 小時就不提醒
 const PUSH_HOSTS = /^(fcm\.googleapis\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com)$/;
 const url64 = (b) => b64(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 const unurl64 = (s) => unb64(s.replace(/-/g, "+").replace(/_/g, "/"));
@@ -305,7 +305,7 @@ export class Desk extends DurableObject {
     try { posts = await this.posts(); } catch (e) { return console.warn("提醒：讀不到草稿", e.name); }
     for (const p of posts) {
       const wait = now - p.at, left = p.items.filter((i) => !i.rec.posted), k = "nudge:" + p.key;
-      if (!p.open || wait < SOON || wait > STALE || !left.length || p.items.some((i) => i.rec.job?.on)) continue;
+      if (!p.open || wait > STALE || !left.length || p.items.some((i) => i.rec.job?.on)) continue;
       const n = (await this.db.get(k)) || { times: 0, last: 0 };
       if (n.times >= 2 || (n.times && now - n.last < this.again)) continue;
       await this.db.put(k, { times: n.times + 1, last: now });
