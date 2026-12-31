@@ -10,7 +10,7 @@ export const FONT = '"PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans
 
 export type Caption = {text: string; from: number; to: number};
 type Scene = {key: string; frames: number; captions: Caption[]};
-export type Impact = {name: string; direction: 'up' | 'down' | 'unknown'; change?: number}; // change＝實際漲跌幅，沒有行情就不顯示
+export type Impact = {name: string; direction: 'up' | 'down' | 'unknown'; change?: number; price?: number; label?: string}; // change＝實際漲跌幅，沒有行情就不顯示；price＝收盤價（台股），label＝漲跌的期間
 type Section = {heading: string; source: string; points: string[]; impacts?: Impact[]};
 export type IndexSeries = {name: string; close: number; change: number; history: number[]; dates: string[]};
 export type Mover = {code: string; name: string; price: number; change: number};
@@ -127,12 +127,17 @@ const INDEX_EN: Record<string, string> = {'標普 500': 'S&P 500', '那斯達克
 export const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: string}> = ({impacts, delay, changeLabel}) => (
   <div style={{...useEnter(delay), background: '#fff', border: `3px solid ${C.line}`, borderRadius: 28, padding: '22px 34px 20px'}}>
     <div style={{fontSize: 38, fontWeight: 800, color: C.blue, marginBottom: 8}}>可能影響</div>
-    {impacts.map(({name, direction, change}, i) => {
+    {impacts.map(({name, direction, change, price, label}, i) => {
       const value = direction === 'up' ? 1 : direction === 'down' ? -1 : 0;
       return (
         <div key={name} style={{padding: '11px 0', borderTop: i ? `2px solid ${C.line}` : 'none'}}>
-          <div style={{fontSize: 46, fontWeight: 800, lineHeight: 1.25, whiteSpace: 'nowrap'}}>
-            {name}{INDEX_EN[name] && <span style={{fontSize: 30, fontWeight: 700, color: C.muted, marginLeft: 12}}>{INDEX_EN[name]}</span>}
+          <div style={{fontSize: 46, fontWeight: 800, lineHeight: 1.25, whiteSpace: 'nowrap', display: 'flex', alignItems: 'baseline', height: 58}}>
+            {/* 有股價時名稱最多用 236px，名稱長就縮小 */}
+            <span style={price === undefined ? {} : {fontSize: Math.min(46, Math.floor(236 / name.length))}}>{name}</span>
+            {INDEX_EN[name] && <span style={{fontSize: 30, fontWeight: 700, color: C.muted, marginLeft: 12}}>{INDEX_EN[name]}</span>}
+            {price !== undefined && (
+              <span style={{fontSize: 38, color: tint(change ?? 0), marginLeft: 'auto', fontVariantNumeric: 'tabular-nums'}}>{price.toLocaleString('en-US', {maximumFractionDigits: 2})}</span>
+            )}
           </div>
           <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, marginTop: 6, whiteSpace: 'nowrap'}}>
             <span style={{color: value ? tint(value) : C.muted, border: `3px solid ${value ? tint(value) : C.muted}`, borderRadius: 999, padding: '4px 20px', display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 34, fontWeight: 800}}>
@@ -140,7 +145,7 @@ export const Impacts: React.FC<{impacts: Impact[]; delay: number; changeLabel: s
             </span>
             {change !== undefined && (
               <span style={{fontSize: 38, fontWeight: 800, color: tint(change), marginLeft: 'auto'}}>
-                <span style={{fontSize: 30, fontWeight: 700, color: C.muted, marginRight: 12}}>{changeLabel}</span><Pct v={change} />
+                <span style={{fontSize: 30, fontWeight: 700, color: C.muted, marginRight: 12}}>{label ?? changeLabel}</span><Pct v={change} />
               </span>
             )}
           </div>

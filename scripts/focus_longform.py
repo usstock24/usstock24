@@ -18,6 +18,7 @@ import compare  # noqa: E402
 import direction  # noqa: E402
 import generate_report as g  # noqa: E402
 import make_longform as lf  # noqa: E402
+import taiwan_prices  # noqa: E402
 import update_market  # noqa: E402
 
 TOTAL_CHARS = (1000, 1340)   # 全片旁白字數，約 4～5 分鐘
@@ -306,6 +307,9 @@ def render(script: dict, data: dict, now: datetime, out: Path, thumb: Path) -> t
     props.update(hero=hero_card(script["hero"], data), series=data["series"], marketLabel=data["marketLabel"],
                  indices=data["indices"], movers=data["movers"])
     props["tonight"] = {**script["tonight"], "label": tonight_label(now)}
+    impacts = script["taiwan"]["impacts"]
+    prices = taiwan_prices.lookup([i["name"] for i in impacts], now)
+    props["taiwan"] = {**script["taiwan"], "impacts": [{"name": i["name"], "direction": i["direction"], **prices.get(i["name"], {})} for i in impacts]}
     return lf.compose(narration_parts(script, now), props, now, out, thumb, "Focus", "FocusThumb", GROUPS)
 
 
