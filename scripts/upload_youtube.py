@@ -234,6 +234,37 @@ def set_cover(youtube, video_id: str, video: Path) -> bool:
 LONG_TAGS = ["美股", "美股收盤", "美股盤後", "美股懶人包", "台股", "財經新聞", "聯準會", "那斯達克", "標普500", "費城半導體"]
 
 
+# 上傳後馬上設的封面，YouTube 會收下，但影片還在處理時不會套用到 Shorts 頁面（12/17～12/31 的 Shorts 都沒套用）。
+# 所以處理完之後要再設一次：上傳滿 3 分鐘、100 分鐘內的，每次排程都重設（重複設沒有影響）。
+RECOVER_FROM, RECOVER_UNTIL = 3, 100  # 分鐘
+
+
+def cover_due(reports: list[dict], now: datetime) -> list[dict]:
+    """剛上傳不久、需要再設一次封面的 Shorts。"""
+    due = []
+    for report in reports:
+        uploaded = (report.get("youtube") or {}).get("uploadedAt")
+        if uploaded and report.get("video"):
+            age = (now - datetime.fromisoformat(uploaded)).total_seconds() / 60
+            if RECOVER_FROM <= age <= RECOVER_UNTIL:
+                due.append(report)
+    return due
+
+
+def recover() -> int:
+    due = [r for r in cover_due(json.loads(REPORTS_FILE.read_text(encoding="utf-8"))["reports"], datetime.now(timezone.utc))
+           if (ROOT / r["video"]).exists()]
+    creds = credentials(interactive=False) if due else None
+    if creds is None:
+        print("Shorts 封面：沒有需要補設的影片。" if not due else "Shorts 封面：尚未授權，略過。")
+        return 0
+    from googleapiclient.discovery import build
+    youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    done = [set_cover(youtube, r["youtube"]["id"], ROOT / r["video"]) for r in due]
+    print(f"Shorts 封面：處理完後補設 {sum(done)}／{len(done)} 支")
+    return 0 if all(done) else 1
+
+
 def upload_longform(video: Path, thumb: Path, script: dict, chapters: list, day: datetime, publish: datetime, creds,
                     notify: bool = True, series: str = "美股收盤總整理") -> str:
     """每日橫式長影片：預約 publish 公開、附章節與縮圖、通知訂閱者。"""
@@ -288,7 +319,11 @@ def main() -> int:
     parser.add_argument("--auto", action="store_true", help="排程用：尚未授權或已上傳就略過")
     parser.add_argument("--force", action="store_true", help="已上傳過也再上傳一次")
     parser.add_argument("--cover", type=Path, metavar="MP4", help="只替已上傳的這則 Shorts 補設封面（用這個影片檔的開場畫面）")
+    parser.add_argument("--recover", action="store_true", help="排程用：替剛上傳、已處理完的 Shorts 再設一次封面")
     args = parser.parse_args()
+
+    if args.recover:
+        return recover()
 
     if args.auth:
         credentials(interactive=True, force_login=True)

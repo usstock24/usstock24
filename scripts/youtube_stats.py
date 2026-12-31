@@ -181,7 +181,7 @@ def collect(since: date) -> dict:
         curve = query(analytics, ["audienceWatchRatio"], dimensions="elapsedVideoTimeRatio", filters="video==" + video["id"]) if row.get("views") else []
         kind, period = group(when(video), length)
         rows.append({"id": video["id"], "title": video["snippet"]["title"], "kind": kind, "period": period, "published": when(video).isoformat(),
-                     "length": length, "now": int(video["statistics"].get("viewCount", 0)), **{k: row.get(k) for k in METRICS},
+                     "length": length, "cover": kind.startswith("長") or "shortsAspectRatio" in video["snippet"]["thumbnails"], "now": int(video["statistics"].get("viewCount", 0)), **{k: row.get(k) for k in METRICS},
                      "at3": at_second(curve, 3, length), "at10": at_second(curve, 10, length), "curve": curve})
     rows.sort(key=lambda r: r["published"], reverse=True)
     sources = query(analytics, ["views", "averageViewPercentage"], dimensions="insightTrafficSourceType")
@@ -202,6 +202,9 @@ def show(data: dict) -> None:
         print("｜".join([f"{datetime.fromisoformat(r['published']):%m/%d %H:%M}", r["kind"], str(r["now"]), num(r["views"]), pct(kept(r)),
                          num(r["averageViewDuration"], "秒"), num(r["averageViewPercentage"], "%"), pct(r["at3"]), pct(r["at10"]),
                          num(r["subscribersGained"]), r["title"][:24]]))
+    missing = [r for r in data["videos"] if not r.get("cover", True)]
+    if missing:
+        print(f"\n⚠️ 封面沒有套用到 Shorts 頁面：{len(missing)} 支（最近一支 {datetime.fromisoformat(missing[0]['published']):%m/%d %H:%M}）")
     print("\n從哪裡看到（全部影片）")
     for s in data["sources"]:
         print(f"{SOURCES.get(s['insightTrafficSourceType'], s['insightTrafficSourceType'])}：{s['views']} 次，平均看完 {s['averageViewPercentage']:.0f}%")

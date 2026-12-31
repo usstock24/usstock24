@@ -133,6 +133,12 @@ jobs:
         continue-on-error: true
         run: python scripts/guess.py
 
+      # YouTube 處理完影片後再設一次封面；太早設不會套用到 Shorts 頁面。
+      - name: 補設 Shorts 封面
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python scripts/upload_youtube.py --recover
+
       - name: 刪除授權檔
         if: always()
         run: rm -rf .secrets
