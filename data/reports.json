@@ -1,6 +1,162 @@
 {
-  "updatedAt": "2026-12-31T07:47:26+08:00",
+  "updatedAt": "2026-12-31T13:40:01+08:00",
   "reports": [
+    {
+      "slot": "2026-12-31T14:00:00+08:00",
+      "published": "2026-12-31T04:35:12Z",
+      "approx": false,
+      "source": "Reuters",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNMkF0elRIakw4V0NmeFFla2VLbmR5REJwSEl5RTVkem9jTDZvRUxRMUJaczZwNlE5TWhFUUFoNXpKam1hczNZQTlpS1JLWmg2NGgyU1JIcXUwRjJMeWNxTUN0bU5ld09UcERENTFmanNiRGM2TVljcTZCZ0cwUER3Y3h1SWFyOXRlYmlZclRxQUlSZC1jZks1NEJDQmU3dGdTNXBFb29ORUdaVmpjZGQxNDFKSQ?oc=5",
+      "title": "台股跌 0.62% 誰拖累？台積電跌 1.15%",
+      "market": "台股加權指數今天收跌 0.62%，台積電跌 1.15% 收 2150 元，南亞科跌 3.88%、台塑化跌 3.41%，台達電則逆勢上漲 2.29%。",
+      "news": "據 Reuters 報導，美國正考慮對伊朗發動新一波攻擊，西德州原油今天下午漲 3.71% 至 79.19 美元，油價上漲可能加重通膨壓力。",
+      "tone": "偏空",
+      "watch": "今晚留意台積電 ADR 能否止跌（昨晚收跌 0.35%），以及西德州原油在 79.19 美元的漲勢能否延續。",
+      "conclusion": "台積電走弱拖累大盤，台達電漲也撐不住。",
+      "narration": {
+        "intro": "台股收跌 0.62%，權值王台積電跌 1.15%。",
+        "market": "台積電收 2150 元，南亞科跌 3.88%，台達電卻漲 2.29%。",
+        "news": "Reuters 報導美國考慮再打伊朗，原油漲 3.71%，通膨壓力可能升高。",
+        "watch": "今晚看台積電 ADR，昨晚跌 0.35%，能不能止跌。",
+        "conclusion": "台積電走弱拖累大盤，台達電漲也撐不住。跨年快樂，倒數許願，記得留一個給自己！訂閱頻道，每天早上看懂美股怎麼影響台股。"
+      },
+      "quick": {
+        "dataTime": "12/31 13:40",
+        "scenes": [
+          {
+            "key": "intro",
+            "headline": "台股收跌\n誰拖累的？",
+            "visual": {
+              "kind": "contrast",
+              "cards": [
+                {
+                  "label": "台股加權",
+                  "value": "-0.62%",
+                  "change": -0.62,
+                  "note": "今天收盤"
+                },
+                {
+                  "label": "台積電",
+                  "value": "-1.15%",
+                  "change": -1.15,
+                  "note": "今天收盤"
+                }
+              ]
+            }
+          },
+          {
+            "key": "market",
+            "headline": "南亞科重挫\n台達電逆勢漲",
+            "visual": {
+              "kind": "bars",
+              "items": [
+                {
+                  "name": "台積電",
+                  "when": "今天收盤",
+                  "change": -1.15
+                },
+                {
+                  "name": "南亞科",
+                  "when": "今天收盤",
+                  "change": -3.88
+                },
+                {
+                  "name": "台達電",
+                  "when": "今天收盤",
+                  "change": 2.29
+                }
+              ]
+            }
+          },
+          {
+            "key": "news",
+            "headline": "傳美考慮打伊朗\n原油大漲",
+            "visual": {
+              "kind": "line",
+              "label": "西德州原油 今天 13:04",
+              "value": 79.19,
+              "digits": 2,
+              "unit": "美元",
+              "change": 3.71,
+              "chart": {
+                "values": [
+                  81.91,
+                  77.2,
+                  77.52,
+                  76.08,
+                  78.34,
+                  81.51,
+                  81.25,
+                  81.94,
+                  84.34,
+                  81.29,
+                  80.93,
+                  79.89,
+                  78.93,
+                  76.36,
+                  79.19
+                ],
+                "level": 76.36,
+                "note": "近 15 日走勢，最後一點是今天 13:04，虛線是前一次收盤價"
+              }
+            }
+          },
+          {
+            "key": "watch",
+            "headline": "台積電 ADR\n今晚能止跌？",
+            "visual": {
+              "kind": "line",
+              "label": "台積電 ADR 昨晚收盤",
+              "value": 341.38,
+              "digits": 2,
+              "unit": "美元",
+              "change": -0.35,
+              "chart": {
+                "values": [
+                  341.43,
+                  324.26,
+                  330.97,
+                  323.2,
+                  317.41,
+                  333.4,
+                  357.07,
+                  355.06,
+                  358.04,
+                  347.09,
+                  349.85,
+                  348.11,
+                  348.03,
+                  342.59,
+                  341.38
+                ],
+                "level": 341.38,
+                "note": "近 15 個交易日收盤，虛線是昨晚收盤價"
+              }
+            }
+          },
+          {
+            "key": "conclusion",
+            "headline": "台積電拖累大盤\n台達電撐不住",
+            "visual": {
+              "kind": "end",
+              "label": "訂閱就能",
+              "title": "每天早上看懂美股",
+              "when": "怎麼影響台股",
+              "greeting": "跨年快樂"
+            }
+          }
+        ]
+      },
+      "video": "videos/2026-12-31-1400.mp4",
+      "videoSeconds": 39.7,
+      "youtube": {
+        "id": "N9pVk9NQqJM",
+        "url": "https://youtube.com/shorts/N9pVk9NQqJM",
+        "privacy": "private",
+        "publishAt": "2026-12-31T06:00:00Z",
+        "uploadedAt": "2026-12-31T05:42:20+00:00"
+      }
+    },
     {
       "slot": "2026-12-31T08:00:00+08:00",
       "published": "2026-12-30T21:24:36Z",
@@ -5685,34 +5841,6 @@
         "privacy": "private",
         "publishAt": "2026-12-11T21:00:00Z",
         "uploadedAt": "2026-12-11T20:55:17+00:00"
-      }
-    },
-    {
-      "slot": "2026-12-12T04:00:00+08:00",
-      "published": "2026-12-11T18:52:51Z",
-      "approx": false,
-      "source": "CNBC",
-      "url": "https://www.cnbc.com/2026/12/11/iran-oil-trump-blockade-strait-hormuz.html",
-      "title": "費半飆 4.49% 伊朗封鎖風險浮現",
-      "market": "美股盤中交易中，費城半導體指數漲 4.49%，那斯達克漲 1.24%、標普 500 漲 0.60%、道瓊漲 0.04%；西德州原油期貨交易中重挫 6.01%，VIX 恐慌指數跌 11.02%，歐股今日已收盤，德國 DAX 收跌 1.13%。",
-      "news": "據 CNBC 報導，美國對伊朗的海上封鎖在德黑蘭石油收入逐漸枯竭之際，可能引發局勢升級；一旦中東爆發重大軍事衝突，先前壓低油價的原油供給預測將被推翻。",
-      "tone": "偏多",
-      "watch": "市場接下來關注中東局勢是否升級，若衝突擴大，近期壓低油價的供給預測可能被推翻、油價恐反彈，半導體領漲的反彈能否延續到收盤也是焦點。",
-      "narration": {
-        "intro": "台灣時間 4 點，市場快報。",
-        "market": "美股盤中科技股領漲，那斯達克漲 1.24%，標普 500 漲 0.60%，道瓊僅漲 0.04%。西德州原油重挫 6.01%，跌幅比稍早擴大，VIX 恐慌指數跌 11.02%。",
-        "news": "CNBC 報導，美國對伊朗的海上封鎖可能引發衝突升級，一旦中東爆發重大軍事衝突，壓低油價的供給預測將被推翻。",
-        "watch": "接下來留意中東局勢，若衝突升級，油價可能反彈，半導體漲勢能否延續到收盤也是焦點。以上內容僅供參考，不構成投資建議。"
-      },
-      "theme": "盤中快訊",
-      "video": "videos/2026-12-12-0400.mp4",
-      "videoSeconds": 53.2,
-      "youtube": {
-        "id": "HS1nDe0sCZs",
-        "url": "https://youtube.com/shorts/HS1nDe0sCZs",
-        "privacy": "private",
-        "publishAt": "2026-12-11T20:00:00Z",
-        "uploadedAt": "2026-12-11T19:48:54+00:00"
       }
     }
   ]
