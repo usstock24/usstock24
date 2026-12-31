@@ -14,3 +14,5 @@ dist/
 preview-test/
 # Cloudflare 本機暫存
 .wrangler/
+# YouTube 成效（只留在自己的電腦）
+stats/

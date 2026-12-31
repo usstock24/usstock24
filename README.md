@@ -147,6 +147,7 @@ python3 scripts/update_market.py
 自動上傳的整點由 GitHub Variables 的 `YOUTUBE_UPLOAD_HOURS` 決定（沒設定＝重點時段；`all`＝每個整點；也可寫 `7,9,14`；目前設為 `main`），平日全市場休市時 09:00 那則一律上傳。快報做好影片後，會自動以**私人**狀態上傳 YouTube，並**預約在該整點自動公開**；在那之前可到 YouTube Studio 攔下有問題的影片。每日三報都會通知訂閱者。上傳後在 `data/reports.json` 該則加上 `youtube`（影片網址）。想改回手動公開，把 `scripts/upload_youtube.py` 的 `PUBLISH_AT_SLOT` 改成 `False`。
 
 - 第一次：在 Google Cloud 建立 OAuth 用戶端（桌面應用程式），下載成 `.secrets/youtube-client.json`，再執行 `python3 scripts/upload_youtube.py --auth` 登入授權。`.secrets/` 已列在 `.gitignore`。
+- 看成效（只能讀，和上傳分開授權）：第一次執行 `python3 scripts/youtube_stats.py --auth`，之後執行 `python3 scripts/youtube_stats.py`，結果存在自己電腦的 `stats/`，不會提交。
 - 尚未授權時排程會略過上傳，不影響快報與影片。
 - `--print --slot 2026-12-08T07` 只印出標題與說明，可用於手動上傳。
 - Google 規定未通過 API 稽核的專案，API 上傳的影片會被鎖定為私人；通過稽核後把 `PUBLISH_AT_SLOT` 改為 `True`，影片會在整點自動公開。
