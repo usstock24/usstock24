@@ -50,6 +50,16 @@ class Focus(unittest.TestCase):
         data = {"changes": {}, "indices": []}
         return [p for p in focus.validate(script, "", data, now) if "休市" in p]
 
+    def test_slightly_long_is_accepted_later(self):
+        script, data = copy.deepcopy(SCRIPT), {"changes": {}, "indices": []}
+        long = lambda n, slack: (script["briefs"][2].update(narration="字" * n),  # noqa: E731
+                                 any("brief2 的旁白" in p for p in focus.validate(script, "", data, THU, slack)))[1]
+        self.assertTrue(long(102, 0))
+        self.assertFalse(long(102, focus.SLACK))
+        self.assertTrue(long(115, focus.SLACK))
+        script["briefs"][2]["narration"] = "上漲 98.76%。" + "字" * 60
+        self.assertTrue(any("98.76" in p for p in focus.validate(script, "", data, THU, focus.SLACK)))  # 數字照樣要核對
+
     def test_closed_days(self):
         taiwan, tonight = {"taiwan": "今天可能影響台灣的南亞科。"}, {"tonight": "今晚看美光。"}
         self.assertFalse(self.closed_problems(THU, **taiwan, **tonight))

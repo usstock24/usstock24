@@ -25,6 +25,7 @@ LIMITS = {  # 各段旁白字數上限（下限）
     "hook": (45, 100), "indices": (50, 110), "what": (110, 240), "why": (130, 270), "views": (110, 240),
     "taiwan": (140, 290), "brief": (45, 100), "tonight": (70, 170),
 }
+SLACK_FROM, SLACK = 3, 0.1      # 第 3 次起，旁白字數超過上限一成以內就接受；只差幾個字不該整支退回舊版
 TITLE_MAX = 26
 QUESTION_MAX = 8             # 封面問句每行字數
 HISTORY_DAYS = 62
@@ -142,7 +143,8 @@ def narration_parts(script: dict, now: datetime | None = None) -> list[tuple[str
     return [(key, text.strip()) for key, text in parts]
 
 
-def validate(script: dict, source: str, data: dict, now: datetime) -> list[str]:
+def validate(script: dict, source: str, data: dict, now: datetime, slack: float = 0) -> list[str]:
+    """slack：旁白字數上限可以多幾成。數字、方向、用詞的檢查不受影響。"""
     problems, changes = [], data["changes"]
     if script["hero"] not in changes:
         problems.append(f"hero「{script['hero']}」不在可用的主角清單裡")
@@ -170,10 +172,10 @@ def validate(script: dict, source: str, data: dict, now: datetime) -> list[str]:
             continue
         total += len(text)
         low, high = LIMITS[key.rstrip("012")]
-        if not low <= len(text) <= high:
+        if not low <= len(text) <= high * (1 + slack):
             problems.append(f"{key} 的旁白有 {len(text)} 字，要在 {low}～{high} 字之間")
         texts[key] = text
-    if not TOTAL_CHARS[0] <= total <= TOTAL_CHARS[1]:
+    if not TOTAL_CHARS[0] <= total <= TOTAL_CHARS[1] * (1 + slack):
         problems.append(f"全片旁白共 {total} 字，要在 {TOTAL_CHARS[0]}～{TOTAL_CHARS[1]} 字之間")
 
     def lines(name: str, items: list[str], count: tuple[int, int], size: int) -> None:
@@ -256,7 +258,7 @@ def build_script(now: datetime) -> tuple[dict, dict]:
     feedback = None
     for attempt in range(lf.SCRIPT_ATTEMPTS):
         script = ask(source, list(data["changes"]), feedback, now)
-        problems = validate(script, source, data, now)
+        problems = validate(script, source, data, now, SLACK if attempt + 1 >= SLACK_FROM else 0)
         if not problems:
             return script, data
         print(f"第 {attempt + 1} 次腳本未通過：", *problems, sep="\n  - ", file=sys.stderr)
