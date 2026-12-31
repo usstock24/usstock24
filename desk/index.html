@@ -219,7 +219,7 @@ function draw() {
   drawList();
   const p = post(); $('body').hidden = !p; $('empty').hidden = !!p;
   if (!p) { $('empty').textContent = '還沒有貼文。12/28 早上 08:00 起，每支 Shorts 的貼文會自動出現在這裡。'; return; }
-  $('title').textContent = p.title; $('when').textContent = (p.open ? 'YouTube 已公開' : 'YouTube 還沒公開') + '・' + day(p.at); $('missing').hidden = !p.missing;
+  $('title').textContent = p.title; $('when').textContent = (p.open ? 'YouTube 已公開' : 'YouTube 還沒公開') + '・' + day(p.at) + nudged(p.nudge); $('missing').hidden = !p.missing;
   $('video').hidden = $('get').hidden = !p.video; $('none').hidden = !!p.video;
   if (p.video) { if ($('video').src !== p.video) $('video').src = p.video; $('get').href = p.video; } else $('video').removeAttribute('src');
   const t = targets(), left = p.items.filter(i => !i.posted);
@@ -267,6 +267,11 @@ $('fbForm').onsubmit = e => connect(e, 'connect', {app: $('app').value, secret: 
 $('thForm').onsubmit = e => connect(e, 'connect-threads', {token: $('thTok').value, secret: $('thSecret').value});
 for (const [id, what] of [['fbOff', 'page'], ['thOff', 'threads']]) $(id).onclick = async () => { if (confirm('移除後要重新連接才能直接發布，確定嗎？')) { await run('disconnect', {what}); setup(); } };
 // ---- 手機提醒 ----
+function nudged(n) {      // 這支 Shorts 的提醒有沒有送到手機的通知服務
+  if (!n) return '';
+  const last = (n.log || []).slice(-1)[0], at = new Date(last ? last.at : n.last).toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
+  return !last || last.got.includes('ok') ? `・手機提醒 ${at} 已送出` : `・手機提醒 ${at} 沒有送成`;
+}
 const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

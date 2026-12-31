@@ -192,6 +192,7 @@ try:
     assert post('push-test', endpoint=end + 'a').ok and opened(pushed.pop(), st['pushKey'])['title'] == '測試通知' and post('push-test', endpoint=end + 'zz').status_code == 400
     mode['push'] = 500; assert len(cron()) == 1                               # 沒送成，下次重試
     mode['push'] = 201; got = [opened(p, st['pushKey']) for p in cron()]; assert got == [{'id': new, 'title': '可以發 FB、Threads 了', 'body': '標題new'}], got
+    n = next(p for p in state()['posts'] if p['key'] == new)['nudge']; assert n['times'] == 1 and [x['got'] for x in n['log']] == [['fail'], ['ok']] and state()['phones'] == ['127.0.0.1'], n
     assert cron() == [] and post('manual', id=new + '-fb').ok; time.sleep(1.6)      # 不連續吵；發了一邊，只提醒另一邊
     got = [opened(p, st['pushKey'])['title'] for p in cron()]; assert got == ['還沒發到 Threads'], got
     time.sleep(1.6); assert cron() == []                                      # 最多兩次

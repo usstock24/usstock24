@@ -267,9 +267,10 @@ export class Desk extends DurableObject {
   rec(id) { return this.db.get("rec:" + id).then((r) => r || {}); }
   async state() {
     const [p, t, inline, clip] = [await this.open("page"), await this.open("threads"), !!(await this.db.get("inline")), (await this.db.get("clip")) !== false];
-    const posts = (await this.posts()).map((d) => ({ ...d, items: d.items.map(({ id, kind, text, comment, answer, topic, rec }) =>
+    const subs = await this.db.list({ prefix: "push:" }), nudges = await this.db.list({ prefix: "nudge:" });
+    const posts = (await this.posts()).map((d) => ({ ...d, nudge: nudges.get("nudge:" + d.key), items: d.items.map(({ id, kind, text, comment, answer, topic, rec }) =>
       ({ id, kind, text, comment, answer, topic, edited: "draft" in rec || "reply" in rec, posted: rec.posted, job: rec.job && { on: rec.job.on, say: rec.job.say, error: rec.job.error } })) }));
-    return { posts, page: p && p.name, threads: t && "@" + t.name, until: t && t.until, inline, clip, pushKey: (await this.vapid()).pub, devices: (await this.db.list({ prefix: "push:" })).size };
+    return { posts, page: p && p.name, threads: t && "@" + t.name, until: t && t.until, inline, clip, pushKey: (await this.vapid()).pub, devices: subs.size, phones: [...subs.values()].map((s) => new URL(s.endpoint).hostname) };
   }
 
   // ---- 手機提醒 ----
@@ -312,7 +313,8 @@ export class Desk extends DurableObject {
       const where = left.map((i) => (i.kind === "fb" ? "FB" : "Threads")).join("、");
       const msg = { id: p.key, title: n.times || left.length < p.items.length ? `還沒發到 ${where}` : `可以發 ${where} 了`, body: p.title };
       const got = await Promise.all([...subs].map(async ([key, s]) => { const r = await this.push(s, msg); if (r === "gone") await this.db.delete(key); return r; }));
-      if (!got.includes("ok")) await this.db.put(k, n);      // 全都沒送成，下次再試
+      const log = [...(n.log || []), { at: now, got }].slice(-5);      // 留紀錄，沒收到時查得到是沒送出還是手機沒顯示
+      await this.db.put(k, got.includes("ok") ? { times: n.times + 1, last: now, log } : { ...n, log });      // 全都沒送成，下次再試
     }
     for (const [k] of await this.db.list({ prefix: "nudge:" })) if (!posts.some((p) => "nudge:" + p.key === k)) await this.db.delete(k);
   }
